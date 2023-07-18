@@ -1,0 +1,143 @@
+{
+  "identifier" : "4D8F3349",
+  "nonRenewingSubscriptions" : [
+
+  ],
+  "products" : [
+    {
+      "displayPrice" : "49.99",
+      "familyShareable" : true,
+      "internalID" : "6451395543",
+      "localizations" : [
+        {
+          "description" : "Unlocks every Premium feature Forever!",
+          "displayName" : "Lifetime",
+          "locale" : "en_US"
+        }
+      ],
+      "productID" : "Mi_Speaks.Premium_Lifetime",
+      "referenceName" : "Premium-Lifetime",
+      "type" : "NonConsumable"
+    }
+  ],
+  "settings" : {
+    "_applicationInternalID" : "6451395651",
+    "_developerTeamID" : "8ZVSPZYSVF",
+    "_failTransactionsEnabled" : false,
+    "_lastSynchronizedDate" : 711343954.01269305,
+    "_locale" : "en_US",
+    "_storefront" : "USA",
+    "_storeKitErrors" : [
+      {
+        "current" : null,
+        "enabled" : false,
+        "name" : "Load Products"
+      },
+      {
+        "current" : null,
+        "enabled" : false,
+        "name" : "Purchase"
+      },
+      {
+        "current" : null,
+        "enabled" : false,
+        "name" : "Verification"
+      },
+      {
+        "current" : null,
+        "enabled" : false,
+        "name" : "App Store Sync"
+      },
+      {
+        "current" : null,
+        "enabled" : false,
+        "name" : "Subscription Status"
+      },
+      {
+        "current" : null,
+        "enabled" : false,
+        "name" : "App Transaction"
+      },
+      {
+        "current" : null,
+        "enabled" : false,
+        "name" : "Manage Subscriptions Sheet"
+      },
+      {
+        "current" : null,
+        "enabled" : false,
+        "name" : "Refund Request Sheet"
+      },
+      {
+        "current" : null,
+        "enabled" : false,
+        "name" : "Offer Code Redeem Sheet"
+      }
+    ]
+  },
+  "subscriptionGroups" : [
+    {
+      "id" : "21363737",
+      "localizations" : [
+
+      ],
+      "name" : "Mi Speaks Premium",
+      "subscriptions" : [
+        {
+          "adHocOffers" : [
+
+          ],
+          "codeOffers" : [
+
+          ],
+          "displayPrice" : "4.99",
+          "familyShareable" : true,
+          "groupNumber" : 1,
+          "internalID" : "6451395536",
+          "introductoryOffer" : null,
+          "localizations" : [
+            {
+              "description" : "Unlocks every Premium feature each month",
+              "displayName" : "Monthly",
+              "locale" : "en_US"
+            }
+          ],
+          "productID" : "Mi_Speaks.Premium_Monthly",
+          "recurringSubscriptionPeriod" : "P1M",
+          "referenceName" : "Premium-Monthly",
+          "subscriptionGroupID" : "21363737",
+          "type" : "RecurringSubscription"
+        },
+        {
+          "adHocOffers" : [
+
+          ],
+          "codeOffers" : [
+
+          ],
+          "displayPrice" : "29.99",
+          "familyShareable" : true,
+          "groupNumber" : 2,
+          "internalID" : "6451395632",
+          "introductoryOffer" : null,
+          "localizations" : [
+            {
+              "description" : "Unlocks every Premium feature each year",
+              "displayName" : "Yearly",
+              "locale" : "en_US"
+            }
+          ],
+          "productID" : "Mi_Speaks.Premium_Yearly",
+          "recurringSubscriptionPeriod" : "P1Y",
+          "referenceName" : "Premium-Yearly",
+          "subscriptionGroupID" : "21363737",
+          "type" : "RecurringSubscription"
+        }
+      ]
+    }
+  ],
+  "version" : {
+    "major" : 3,
+    "minor" : 0
+  }
+}
