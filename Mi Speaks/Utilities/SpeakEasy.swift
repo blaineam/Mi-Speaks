@@ -14,19 +14,24 @@ import SwiftUI
 internal class SpeakEasy: NSObject, ObservableObject {
     internal var errorDescription: String? = nil
     @Published var speech: String = ""
+    @Published var speechId: UUID = UUID()
+    
     private let synthesizer: AVSpeechSynthesizer = AVSpeechSynthesizer()
     private var usableVoices: [AVSpeechSynthesisVoice] = AVSpeechSynthesisVoice.speechVoices().filter {
-        $0.language == UserDefaults.standard.stringArray(forKey: "AppleLanguages")?.first
+        return $0.language.contains(UserDefaults.standard.stringArray(forKey: "AppleLanguages")?.first ?? "en")
       }.sorted(by: { a, b in
           a.name < b.name
       })
     @Published var isSpeaking: Bool = false
     @Published var isPaused: Bool = false
     @Published var isShowingSpeakingErrorAlert: Bool = false
+    @Published var spokenPosition: Int = 0
     @Published var playbackPosition: Int?
     @Published var attributedSpeech: AttributedString?
     
     @Published var turbo = false
+    
+    private var speakingSpeech: String = ""
     
     private var windowSize: Int = 1_000
     private var currentWindow: Int = 0
@@ -64,25 +69,34 @@ internal class SpeakEasy: NSObject, ObservableObject {
     }
     
     func fetchPersonalVoices() {
-        if #available(iOS 17.0, *) {
-            AVSpeechSynthesizer.requestPersonalVoiceAuthorization() { status in
-                if status == .authorized {
-                    self.usableVoices = AVSpeechSynthesisVoice.speechVoices().filter { $0.language == UserDefaults.standard.stringArray(forKey: "AppleLanguages")?.first
-                    }.sorted(by: { a, b in
-                        a.name < b.name
-                    })
-                }
-            }
-        }
+//        if #available(iOS 17.0, *) {
+//            AVSpeechSynthesizer.requestPersonalVoiceAuthorization() { status in
+//                if status == .authorized {
+//                    self.usableVoices = AVSpeechSynthesisVoice.speechVoices().filter { $0.language == UserDefaults.standard.stringArray(forKey: "AppleLanguages")?.first
+//                    }.sorted(by: { a, b in
+//                        a.name < b.name
+//                    })
+//                }
+//            }
+//        }
+        
+        self.usableVoices = AVSpeechSynthesisVoice.speechVoices().filter {
+            return $0.language.contains(UserDefaults.standard.stringArray(forKey: "AppleLanguages")?.first ?? "en")
+        }.sorted(by: { a, b in
+            a.name < b.name
+        })
     }
     
     internal func voiceByName(name: String) -> AVSpeechSynthesisVoice {
-        return AVSpeechSynthesisVoice.speechVoices().first(where: { voice in  voice.name == name}) ?? usableVoices.first!
+        return AVSpeechSynthesisVoice.speechVoices().first(where: { voice in  voice.name == name}) ?? usableVoices.first ?? AVSpeechSynthesisVoice(language: UserDefaults.standard.stringArray(forKey: "AppleLanguages")?.first)!
     }
     
     internal func setup() {
         objectWillChange.send()
         UserDefaults.standard.setValue(self.speech, forKey: "Mi-Speaks-Speech")
+        if self.speech.count >= self.spokenPosition {
+            self.speakingSpeech = String(self.speech[self.speech.index(self.speech.startIndex, offsetBy: self.spokenPosition)...])
+        }
         if self.speech.count >= self.windowSize {
             let endIndex = self.speech.index(self.speech.startIndex, offsetBy: self.windowSize)
             self.attributedSpeech = AttributedString(stringLiteral: String(self.speech[...endIndex]))
@@ -96,7 +110,7 @@ internal class SpeakEasy: NSObject, ObservableObject {
     internal func speak(_ voice: String) {
         do {
             self.setup()
-            let utterance = AVSpeechUtterance(string: speech)
+            let utterance = AVSpeechUtterance(string: speakingSpeech)
             utterance.voice = voiceByName(name: voice)
             if turbo {
                 utterance.rate = min(AVSpeechUtteranceMaximumSpeechRate, AVSpeechUtteranceDefaultSpeechRate * turboConstant)
@@ -113,9 +127,9 @@ internal class SpeakEasy: NSObject, ObservableObject {
     
     internal func share(_ voice: String, fileURL: URL) {
         do {
-            if #available(iOS 17.0, *), (voiceByName(name: voice).voiceTraits.contains(.isPersonalVoice) ) {
-                throw "Apple prohibts the use of your Personal Voice in this way."
-            }
+//            if #available(iOS 17.0, *), (voiceByName(name: voice).voiceTraits.contains(.isPersonalVoice) ) {
+//                throw "Apple prohibts the use of your Personal Voice in this way."
+//            }
             
             self.setup()
             let utterance = AVSpeechUtterance(string: speech)
@@ -234,13 +248,17 @@ extension SpeakEasy: AVSpeechSynthesizerDelegate {
         self.isPaused = false
         try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
         clearHighlight()
+        if self.spokenPosition >= self.speech.count - 2 {
+            self.spokenPosition = 0
+        }
     }
     
     func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, willSpeakRangeOfSpeechString characterRange: NSRange, utterance: AVSpeechUtterance) {
+        self.spokenPosition = (self.speech.count - self.speakingSpeech.count) + characterRange.location
         let workingWindow = min(self.speech.count,self.windowSize)
-        let scaledChunk = Int(characterRange.location / workingWindow)
+        let scaledChunk = Int(self.spokenPosition / workingWindow)
         
-        let scaledStart = characterRange.location - Int( scaledChunk * workingWindow)
+        let scaledStart = self.spokenPosition - Int( scaledChunk * workingWindow)
         objectWillChange.send()
         let startIndex = self.speech.index(self.speech.startIndex, offsetBy: scaledChunk * workingWindow)
         let offset = (scaledChunk * workingWindow) + workingWindow - 1
@@ -248,7 +266,6 @@ extension SpeakEasy: AVSpeechSynthesizerDelegate {
         if offset < self.speech.count {
             endIndex = self.speech.index(self.speech.startIndex, offsetBy: offset)
         }
-        print(" scaledChunk: \(scaledChunk),  offset: \(offset), strLen: \(self.speech.count) ")
         self.attributedSpeech = AttributedString(stringLiteral: String(self.speech[startIndex...endIndex]))
         self.attributedSpeech?.backgroundColor = .clear
         self.attributedSpeech?.font = .title
@@ -258,6 +275,10 @@ extension SpeakEasy: AVSpeechSynthesizerDelegate {
             highlight(range)
             let percentage = Float(scaledStart) / Float(text.characters.count)
             self.playbackPosition = Int(percentage * 1000)
+        }
+        
+        if self.spokenPosition + characterRange.length >= self.speech.count - 1 {
+            self.spokenPosition = 0
         }
     }
 }

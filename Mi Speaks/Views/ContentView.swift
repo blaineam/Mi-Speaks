@@ -14,16 +14,26 @@ struct ContentView: View {
     @EnvironmentObject
     private var entitlementManager: EntitlementManager
     
+    @EnvironmentObject
+    private var speechesManager: SpeechesManager
+    
     @StateObject var spek: SpeakEasy = SpeakEasy()
+
+    @FocusState private var focused: Bool
     var prep: Preparations = Preparations()
     @State private var selectedItems = [PhotosPickerItem]()
     @State private var selectedImages = [Image]()
     @State var showHelp = false
     @State var openFile = false
+    @State var speechesView = false
     @State var editText = false
     @State var showPremium = false
+    @State var didStartEditing = false
+    @State var speechSelected = false
+    @State var cursorPosition = 0
     @State var textHeight = 0
-    @SceneStorage("ContentView.selectedVoice") private var selectedVoiceName: String = SpeakEasy().voiceNames.first!
+    @State private var uiTextView: UITextView?
+    @SceneStorage("ContentView.selectedVoice") private var selectedVoiceName: String = SpeakEasy().voiceNames.first ?? AVSpeechSynthesisVoice(language: UserDefaults.standard.stringArray(forKey: "AppleLanguages")?.first)?.name ?? ""
     
     var body: some View {
         VStack {
@@ -36,6 +46,16 @@ struct ContentView: View {
             }
             .font(.title)
             HStack {
+                Spacer()
+                Button {
+                    if !entitlementManager.hasPremium {
+                        showPremium = true
+                        return
+                    }
+                    self.speechesView.toggle()
+                } label: {
+                    Image(systemName: "folder")
+                }
                 Spacer()
                 Button {
                     self.openFile.toggle()
@@ -81,10 +101,14 @@ struct ContentView: View {
                     }
                 }
             } else {
-                TextField("What would you like to say?", text: $spek.speech, axis: .vertical)
-                    .font(.title)
-                .textFieldStyle(.roundedBorder)
+                SpeechEditor(text: $spek.speech, cursorPosition: $cursorPosition)
+                .focused($focused)
+                .font(.title)
                 .frame(maxHeight: .infinity)
+                .onChange(of: cursorPosition) { position in
+                    self.speechesManager.update(id: spek.speechId, playbackPosition: position)
+                    spek.spokenPosition = position
+                }
             }
             HStack {
                 Button(action: {
@@ -157,6 +181,9 @@ struct ContentView: View {
         .sheet(isPresented: $showPremium, content: {
             PremiumView()
         })
+        .sheet(isPresented: $speechesView, content: {
+            SpeechesView(spek: spek, speechSelected: $speechSelected)
+        })
         .onChange(of: entitlementManager.hasPremium) { hasPremium in
             if hasPremium {
                 showPremium = false
@@ -173,6 +200,10 @@ struct ContentView: View {
             switch result {
             case .success(let url):
                 spek.speech = prep.pdf(file: url.first!)
+                if entitlementManager.hasPremium {
+                    let newSpeech = speechesManager.add(speech: spek.speech)
+                    spek.speechId = newSpeech.id
+                }
             case .failure(let error):
                 print(error)
             }
@@ -192,42 +223,121 @@ struct ContentView: View {
                         }
                     }
                 }
+                
+                if entitlementManager.hasPremium {
+                    let newSpeech = speechesManager.add(speech: spek.speech)
+                    spek.speechId = newSpeech.id
+                }
             }
         }
-        .onChange(of: spek.speech) { _ in
+        .onChange(of: spek.speech) { newSpeech in
+            self.speechesView = false
+            
             if !entitlementManager.hasPremium && spek.speech.count > 255 {
-                spek.speech = String(spek.speech[...spek.speech.index(spek.speech.startIndex, offsetBy: 254)])
+                spek.speech = String(spek.speech.prefix(254))
                 self.showPremium = true
             }
+            if self.speechSelected {
+                self.speechSelected = false
+            } else if entitlementManager.hasPremium {
+                speechesManager.update(id: spek.speechId, speech: newSpeech)
+            }
+            
             self.editText = true
             spek.setup()
             spek.stop()
         }
+        .onChange(of: spek.spokenPosition) { newPosition in
+            speechesManager.update(id: spek.speechId, playbackPosition: newPosition)
+        }
         .padding()
         .tint(.accentColor)
+        .onAppear {
+            focused = true
+        }
     }
 }
 
-struct TextViewWrapper: UIViewRepresentable {
-    var attributedText: NSAttributedString
+struct SpeechEditor: UIViewRepresentable {
+    @Binding var text: String
+    @Binding var cursorPosition: Int
+    func makeCoordinator() -> Coordinator {
+        Coordinator()
+    }
     
     func makeUIView(context: Context) -> UITextView {
-        let uiView = UITextView()
-
-        uiView.backgroundColor = .clear
-        uiView.textContainerInset = .zero
-        uiView.isEditable = false
-        uiView.isScrollEnabled = false
-        uiView.textContainer.lineFragmentPadding = 0
+        context.coordinator.textView
+    }
+    func updateUIView(_ uiView: UITextView, context: Context) {
+        let selectedRange = uiView.selectedRange
+        uiView.text = text
+        uiView.selectedRange = selectedRange
         
-        return uiView
+        context.coordinator.textChanged = { string in
+            text = string
+        }
+        context.coordinator.cursorPositionChanged = { int in
+            cursorPosition = int
+       }
     }
     
-    func updateUIView(_ uiView: UITextView, context: Context) {
-        uiView.attributedText = attributedText
+    class Coordinator: NSObject, UITextViewDelegate {
+        var cursorPositionChanged: ((Int)->Void)?
+        
+        lazy var textView: UITextView = {
+            let textView = UITextView()
+            textView.font = .preferredFont(from: .title)
+            textView.delegate = self
+            return textView
+        }()
+        
+        var textChanged: ((String) -> ())?
+        
+        func textViewDidChange(_ textView: UITextView) {
+            textChanged?(textView.text)
+        }
+
+        func textViewDidChangeSelection(_ textView: UITextView) {
+            var cursorPosition = 0
+            if let selectedRange = textView.selectedTextRange {
+                cursorPosition = textView.offset(from: textView.beginningOfDocument, to: selectedRange.start)
+            }
+            cursorPositionChanged?(cursorPosition)
+        }
     }
 }
 
-#Preview {
-    ContentView()
+extension UIFont {
+    class func preferredFont(from font: Font) -> UIFont {
+        let uiFont: UIFont
+        
+        switch font {
+        case .largeTitle:
+            uiFont = UIFont.preferredFont(forTextStyle: .largeTitle)
+        case .title:
+            uiFont = UIFont.preferredFont(forTextStyle: .title1)
+        case .title2:
+            uiFont = UIFont.preferredFont(forTextStyle: .title2)
+        case .title3:
+            uiFont = UIFont.preferredFont(forTextStyle: .title3)
+        case .headline:
+            uiFont = UIFont.preferredFont(forTextStyle: .headline)
+        case .subheadline:
+            uiFont = UIFont.preferredFont(forTextStyle: .subheadline)
+        case .callout:
+            uiFont = UIFont.preferredFont(forTextStyle: .callout)
+        case .caption:
+            uiFont = UIFont.preferredFont(forTextStyle: .caption1)
+        case .caption2:
+            uiFont = UIFont.preferredFont(forTextStyle: .caption2)
+        case .footnote:
+            uiFont = UIFont.preferredFont(forTextStyle: .footnote)
+        case .body:
+            fallthrough
+        default:
+            uiFont = UIFont.preferredFont(forTextStyle: .body)
+        }
+        
+        return uiFont
+    }
 }
