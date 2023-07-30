@@ -15,12 +15,17 @@ struct MiSpeaksApp: App {
 
     @StateObject
     private var purchaseManager: PurchaseManager
+    
+    @StateObject
+    private var speechesManager: SpeechesManager
 
     init() {
         let entitlementManager = EntitlementManager()
         let purchaseManager = PurchaseManager(entitlementManager: entitlementManager)
+        let speechesManager = SpeechesManager()
         self._entitlementManager = StateObject(wrappedValue: entitlementManager)
         self._purchaseManager = StateObject(wrappedValue: purchaseManager)
+        self._speechesManager = StateObject(wrappedValue: speechesManager)
     }
 
     
@@ -29,6 +34,7 @@ struct MiSpeaksApp: App {
             ContentView()
                 .environmentObject(entitlementManager)
                 .environmentObject(purchaseManager)
+                .environmentObject(speechesManager)
                 .task {
                     await purchaseManager.updatePurchasedProducts()
                 }

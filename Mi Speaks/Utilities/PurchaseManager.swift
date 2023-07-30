@@ -39,7 +39,9 @@ class PurchaseManager: NSObject, ObservableObject {
 
     func loadProducts() async throws {
         guard !self.productsLoaded else { return }
-        self.products = try await Product.products(for: productIds)
+        self.products = try await Product.products(for: productIds).sorted(by: { a, b in
+            a.price < b.price
+        })
         self.productsLoaded = true
     }
 

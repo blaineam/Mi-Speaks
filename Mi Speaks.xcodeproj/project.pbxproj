@@ -24,6 +24,9 @@
 		0DC7D7C02A6355A50065EE97 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 0DC7D7BF2A6355A50065EE97 /* Assets.xcassets */; };
 		0DC7D7C32A6355A50065EE97 /* Preview Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 0DC7D7C22A6355A50065EE97 /* Preview Assets.xcassets */; };
 		0DFC24412A6641D8001AECB8 /* HelpView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0DFC24402A6641D8001AECB8 /* HelpView.swift */; };
+		BC40D3332A7426E000418728 /* SpeechesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC40D3322A7426E000418728 /* SpeechesView.swift */; };
+		BC40D3352A7427AB00418728 /* SpeechesManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC40D3342A7427AB00418728 /* SpeechesManager.swift */; };
+		BC40D3372A74297500418728 /* Array+Ext.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC40D3362A74297500418728 /* Array+Ext.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -73,6 +76,9 @@
 		0DC7D7BF2A6355A50065EE97 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		0DC7D7C22A6355A50065EE97 /* Preview Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = "Preview Assets.xcassets"; sourceTree = "<group>"; };
 		0DFC24402A6641D8001AECB8 /* HelpView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HelpView.swift; sourceTree = "<group>"; };
+		BC40D3322A7426E000418728 /* SpeechesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpeechesView.swift; sourceTree = "<group>"; };
+		BC40D3342A7427AB00418728 /* SpeechesManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpeechesManager.swift; sourceTree = "<group>"; };
+		BC40D3362A74297500418728 /* Array+Ext.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Array+Ext.swift"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -117,6 +123,7 @@
 				0DC7D7BD2A6355A20065EE97 /* ContentView.swift */,
 				0D2F44DB2A663216006A5C05 /* PremiumView.swift */,
 				0DFC24402A6641D8001AECB8 /* HelpView.swift */,
+				BC40D3322A7426E000418728 /* SpeechesView.swift */,
 			);
 			path = Views;
 			sourceTree = "<group>";
@@ -137,6 +144,7 @@
 			isa = PBXGroup;
 			children = (
 				0DA093C72A6476660002641F /* UIApplication+Ext.swift */,
+				BC40D3362A74297500418728 /* Array+Ext.swift */,
 			);
 			path = Extensions;
 			sourceTree = "<group>";
@@ -148,6 +156,7 @@
 				0D80B1FC2A65A97200224DB8 /* Preparations.swift */,
 				0D2F44D22A6624FB006A5C05 /* EntitlementManager.swift */,
 				0D2F44D42A662553006A5C05 /* PurchaseManager.swift */,
+				BC40D3342A7427AB00418728 /* SpeechesManager.swift */,
 			);
 			path = Utilities;
 			sourceTree = "<group>";
@@ -228,6 +237,8 @@
 				0D80B1F42A6590FD00224DB8 /* PBXTargetDependency */,
 			);
 			name = "Mi Speaks";
+			packageProductDependencies = (
+			);
 			productName = "Mi Speaks";
 			productReference = 0DC7D7B82A6355A20065EE97 /* Mi Speaks.app */;
 			productType = "com.apple.product-type.application";
@@ -259,6 +270,8 @@
 				Base,
 			);
 			mainGroup = 0DC7D7AF2A6355A20065EE97;
+			packageReferences = (
+			);
 			productRefGroup = 0DC7D7B92A6355A20065EE97 /* Products */;
 			projectDirPath = "";
 			projectRoot = "";
@@ -311,7 +324,10 @@
 				0DC7D7BE2A6355A20065EE97 /* ContentView.swift in Sources */,
 				0DFC24412A6641D8001AECB8 /* HelpView.swift in Sources */,
 				0D2F44D32A6624FB006A5C05 /* EntitlementManager.swift in Sources */,
+				BC40D3332A7426E000418728 /* SpeechesView.swift in Sources */,
 				0D9C13882A65C5280083B541 /* Preparations.swift in Sources */,
+				BC40D3352A7427AB00418728 /* SpeechesManager.swift in Sources */,
+				BC40D3372A74297500418728 /* Array+Ext.swift in Sources */,
 				0D2F44DC2A663216006A5C05 /* PremiumView.swift in Sources */,
 				0DC7D7BC2A6355A20065EE97 /* MiSpeaksApp.swift in Sources */,
 			);
@@ -540,7 +556,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.0;
+				MARKETING_VERSION = 1.1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = "com.blaineam.Mi-Speaks";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;
@@ -575,7 +591,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.0;
+				MARKETING_VERSION = 1.1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = "com.blaineam.Mi-Speaks";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;
