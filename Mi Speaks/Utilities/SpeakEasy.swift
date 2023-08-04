@@ -262,11 +262,15 @@ extension SpeakEasy: AVSpeechSynthesizerDelegate {
         objectWillChange.send()
         let startIndex = self.speech.index(self.speech.startIndex, offsetBy: scaledChunk * workingWindow)
         let offset = (scaledChunk * workingWindow) + workingWindow - 1
+        
         var endIndex = self.speech.endIndex
         if offset < self.speech.count {
             endIndex = self.speech.index(self.speech.startIndex, offsetBy: offset)
+            self.attributedSpeech = AttributedString(stringLiteral: String(self.speech[startIndex...endIndex]))
+        } else {
+            self.attributedSpeech = AttributedString(stringLiteral: String(self.speech[startIndex...]))
         }
-        self.attributedSpeech = AttributedString(stringLiteral: String(self.speech[startIndex...endIndex]))
+        
         self.attributedSpeech?.backgroundColor = .clear
         self.attributedSpeech?.font = .title
         self.currentWindow = scaledChunk
