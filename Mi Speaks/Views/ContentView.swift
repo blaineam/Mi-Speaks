@@ -94,9 +94,9 @@ struct ContentView: View {
                                 }
                             }
                         }
-                    }.onChange(of: spek.playbackPosition) { position in
+                    }.onChange(of: spek.cursorPercentage) { percentage in
                         withAnimation {
-                            proxy.scrollTo(position, anchor: .center)
+                            proxy.scrollTo(percentage, anchor: .center)
                         }
                     }
                 }
@@ -107,7 +107,7 @@ struct ContentView: View {
                 .frame(maxHeight: .infinity)
                 .onChange(of: cursorPosition) { position in
                     self.speechesManager.update(id: spek.speechId, playbackPosition: position)
-                    spek.spokenPosition = position
+                    spek.playbackPosition = position
                 }
             }
             HStack {
@@ -162,7 +162,15 @@ struct ContentView: View {
                         }
                     }
                 }
-                
+                Spacer()
+                Text(
+                    String(
+                        spek.playbackPercentage
+                    )
+                    +
+                    "%"
+                )
+                Spacer()
                 Button {
                     self.showHelp.toggle()
                 } label: {
@@ -247,7 +255,7 @@ struct ContentView: View {
             spek.setup()
             spek.stop()
         }
-        .onChange(of: spek.spokenPosition) { newPosition in
+        .onChange(of: spek.playbackPosition) { newPosition in
             speechesManager.update(id: spek.speechId, playbackPosition: newPosition)
         }
         .padding()

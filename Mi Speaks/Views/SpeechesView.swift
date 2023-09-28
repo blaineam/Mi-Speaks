@@ -34,7 +34,7 @@ struct SpeechesView: View {
                     ForEach(self.speechesManager.speeches) { speech in
                         Button {
                             spek.speech = speech.manuscript
-                            spek.spokenPosition = speech.playbackPosition
+                            spek.playbackPosition = speech.playbackPosition
                             spek.speechId = speech.id
                             self.speechSelected = true
                             dismiss()

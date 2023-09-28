@@ -97,10 +97,10 @@ struct PremiumView: View {
                     }
                     Spacer()
                     HStack{
-                        Link(destination: URL(string: "https://millers.cloud/privacy-policy")!) {
+                        Link(destination: URL(string: "https://wemiller.com/privacy")!) {
                             Text("Privacy Policy").font(.body).foregroundColor(.primary)
                         }
-                        Link(destination: URL(string: "https://millers.cloud/terms-of-service")!) {
+                        Link(destination: URL(string: "https://wemiller.com/terms")!) {
                             Text("Terms of Service").font(.body).foregroundColor(.primary)
                         }
                     }
