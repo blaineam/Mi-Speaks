@@ -33,7 +33,8 @@ struct ContentView: View {
     @State var cursorPosition = 0
     @State var textHeight = 0
     @State private var uiTextView: UITextView?
-    @SceneStorage("ContentView.selectedVoice") private var selectedVoiceName: String = SpeakEasy().voiceNames.first ?? AVSpeechSynthesisVoice(language: UserDefaults.standard.stringArray(forKey: "AppleLanguages")?.first)?.name ?? ""
+    @SceneStorage("ContentView.selectedVoice") private var selectedVoiceName: String = SpeakEasy().voiceNames.first ?? AVSpeechSynthesisVoice(language: 
+                                                                                                                                                UserDefaults.standard.stringArray(forKey: "AppleLanguages")?.first)?.name ?? ""
     
     var body: some View {
         VStack {

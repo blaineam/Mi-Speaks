@@ -9,10 +9,10 @@ import SwiftUI
 
 struct Speech: Codable, Identifiable {
     var id = UUID()
-    var manuscript: String = ""
+    var length: Int = 0
     var playbackPosition: Int = 0
     var playbackPercentage: Int {
-        guard self.manuscript.count > 0 else {
+        guard length > 0 else {
             return 0
         }
         return Int(
@@ -22,7 +22,7 @@ struct Speech: Codable, Identifiable {
                 )
                 /
                 Double(
-                    self.manuscript.count
+                    length
                 )
             )
             *
@@ -40,23 +40,27 @@ class SpeechesManager: ObservableObject {
     @Published var selectedSpeach: Int? = nil
     
     func add(speech: String) -> Speech {
-        let newSpeech = Speech(manuscript: speech)
+        let newSpeech = Speech(length: speech.count)
+        ADadta.shared.store(speech, forKey: "Mi-Speaks-Speech-" + newSpeech.id.uuidString)
         self.speeches.append(newSpeech)
         return newSpeech
     }
     
     func remove(at: Int) {
+        ADadta.shared.remove("Mi-Speaks-Speech-" + self.speeches[at].id.uuidString)
         self.speeches.remove(at: at)
     }
     
     func remove(id: UUID) {
+        ADadta.shared.remove("Mi-Speaks-Speech-" + id.uuidString)
         self.speeches.removeAll { speech in
             return speech.id == id
         }
     }
     
     func update(at: Int, speech: String) {
-        self.speeches[at].manuscript = speech
+        ADadta.shared.store(speech, forKey: "Mi-Speaks-Speech-" + self.speeches[at].id.uuidString)
+        self.speeches[at].length = speech.count
     }
     
     func update(at: Int, playbackPosition: Int) {
@@ -67,7 +71,7 @@ class SpeechesManager: ObservableObject {
         if let index = self.find(id: id) {
             self.update(at: index, speech: speech)
         } else {
-            self.speeches.append(Speech(id: id, manuscript: speech))
+            _ = self.add(speech: speech)
         }
     }
     
@@ -79,12 +83,6 @@ class SpeechesManager: ObservableObject {
     
     func get(at: Int) -> Speech {
         return self.speeches[at]
-    }
-    
-    func find(speech: String) -> Int? {
-        return self.speeches.firstIndex { storedSpeech in
-            return storedSpeech.manuscript == speech
-        }
     }
     
     func find(id: UUID) -> Int? {
