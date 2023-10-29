@@ -18,6 +18,7 @@
 		0D80B1F52A6590FD00224DB8 /* Mi Speaks Share.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 0D80B1EB2A6590FD00224DB8 /* Mi Speaks Share.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		0D9C13882A65C5280083B541 /* Preparations.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0D9C13872A65C5280083B541 /* Preparations.swift */; };
 		0D9C13892A65C5280083B541 /* Preparations.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0D9C13872A65C5280083B541 /* Preparations.swift */; };
+		0D9CED902AEE0BF600CF0B06 /* ADadta.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0D9CED8F2AEE0BF600CF0B06 /* ADadta.swift */; };
 		0DA093C82A6476660002641F /* UIApplication+Ext.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0DA093C72A6476660002641F /* UIApplication+Ext.swift */; };
 		0DC7D7BC2A6355A20065EE97 /* MiSpeaksApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0DC7D7BB2A6355A20065EE97 /* MiSpeaksApp.swift */; };
 		0DC7D7BE2A6355A20065EE97 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0DC7D7BD2A6355A20065EE97 /* ContentView.swift */; };
@@ -69,6 +70,7 @@
 		0D9C13852A65B3730083B541 /* Mi Speaks.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = "Mi Speaks.entitlements"; sourceTree = "<group>"; };
 		0D9C13862A65B3B10083B541 /* Mi Speaks Share.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = "Mi Speaks Share.entitlements"; sourceTree = "<group>"; };
 		0D9C13872A65C5280083B541 /* Preparations.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; name = Preparations.swift; path = "Mi Speaks/Utilities/Preparations.swift"; sourceTree = SOURCE_ROOT; };
+		0D9CED8F2AEE0BF600CF0B06 /* ADadta.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ADadta.swift; sourceTree = "<group>"; };
 		0DA093C72A6476660002641F /* UIApplication+Ext.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "UIApplication+Ext.swift"; sourceTree = "<group>"; };
 		0DC7D7B82A6355A20065EE97 /* Mi Speaks.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "Mi Speaks.app"; sourceTree = BUILT_PRODUCTS_DIR; };
 		0DC7D7BB2A6355A20065EE97 /* MiSpeaksApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MiSpeaksApp.swift; sourceTree = "<group>"; };
@@ -152,6 +154,7 @@
 		0DA093C62A64764C0002641F /* Utilities */ = {
 			isa = PBXGroup;
 			children = (
+				0D9CED8F2AEE0BF600CF0B06 /* ADadta.swift */,
 				0D64F2D02A64509900AC9862 /* SpeakEasy.swift */,
 				0D80B1FC2A65A97200224DB8 /* Preparations.swift */,
 				0D2F44D22A6624FB006A5C05 /* EntitlementManager.swift */,
@@ -328,6 +331,7 @@
 				0D9C13882A65C5280083B541 /* Preparations.swift in Sources */,
 				BC40D3352A7427AB00418728 /* SpeechesManager.swift in Sources */,
 				BC40D3372A74297500418728 /* Array+Ext.swift in Sources */,
+				0D9CED902AEE0BF600CF0B06 /* ADadta.swift in Sources */,
 				0D2F44DC2A663216006A5C05 /* PremiumView.swift in Sources */,
 				0DC7D7BC2A6355A20065EE97 /* MiSpeaksApp.swift in Sources */,
 			);
@@ -556,7 +560,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.2.0;
+				MARKETING_VERSION = 1.2.1;
 				PRODUCT_BUNDLE_IDENTIFIER = "com.blaineam.Mi-Speaks";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;
@@ -591,7 +595,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.2.0;
+				MARKETING_VERSION = 1.2.1;
 				PRODUCT_BUNDLE_IDENTIFIER = "com.blaineam.Mi-Speaks";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;

@@ -106,7 +106,7 @@ internal class SpeakEasy: NSObject, ObservableObject {
 
     override init() {
         super.init()
-        self.speech = UserDefaults.standard.string(forKey: "Mi-Speaks-Speech") ?? ""
+        self.speech = ADadta.shared.string("Mi-Speaks-Speech") ?? ""
         processSpeechQueue()
         self.setup()
         AVSpeechSynthesisVoice.speechVoices()
@@ -121,7 +121,7 @@ internal class SpeakEasy: NSObject, ObservableObject {
         }
         if let newSpeech: String = defaults.string(forKey: "Mi-Speaks-New-Speech") {
             self.speech = newSpeech
-            UserDefaults.standard.setValue(newSpeech, forKey: "Mi-Speaks-Speech")
+            ADadta.shared.store(newSpeech, forKey: "Mi-Speaks-Speech")
             defaults.removeObject(forKey: "Mi-Speaks-New-Speech")
             defaults.synchronize()
             self.stop()
@@ -154,7 +154,7 @@ internal class SpeakEasy: NSObject, ObservableObject {
     
     internal func setup() {
         objectWillChange.send()
-        UserDefaults.standard.setValue(self.speech, forKey: "Mi-Speaks-Speech")
+        ADadta.shared.store(self.speech, forKey: "Mi-Speaks-Speech")
         if self.speech.count > 0 {
             self.speechChunks = self.speech.split(by: self.windowSize)
             self.speakingSpeech = self.speechChunks[self.currentChunk]

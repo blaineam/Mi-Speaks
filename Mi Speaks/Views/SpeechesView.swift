@@ -23,7 +23,7 @@ struct SpeechesView: View {
             VStack(alignment: .trailing, content: {
                 Button {
                     let newSpeech = speechesManager.add(speech: "")
-                    spek.speech = newSpeech.manuscript
+                    spek.speech = (ADadta.shared.string("Mi-Speaks-Speech-" + newSpeech.id.uuidString) ?? "")
                     spek.speechId = newSpeech.id
                     self.speechSelected = true
                     dismiss()
@@ -33,14 +33,14 @@ struct SpeechesView: View {
                 List {
                     ForEach(self.speechesManager.speeches) { speech in
                         Button {
-                            spek.speech = speech.manuscript
+                            spek.speech = (ADadta.shared.string("Mi-Speaks-Speech-" + speech.id.uuidString) ?? "")
                             spek.playbackPosition = speech.playbackPosition
                             spek.speechId = speech.id
                             self.speechSelected = true
                             dismiss()
                         } label: {
                             HStack {
-                                Text(speech.manuscript.prefix(30) + (speech.manuscript.count > 30 ? "..." : "")).font(.title2).foregroundColor(.none)
+                                Text((ADadta.shared.string("Mi-Speaks-Speech-" + speech.id.uuidString) ?? "").prefix(30) + ((ADadta.shared.string("Mi-Speaks-Speech-" + speech.id.uuidString) ?? "").count > 30 ? "..." : "")).font(.title2).foregroundColor(.none)
                                 Spacer()
                                 Text(
                                     String(
