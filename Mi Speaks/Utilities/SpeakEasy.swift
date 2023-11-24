@@ -73,6 +73,9 @@ internal class SpeakEasy: NSObject, ObservableObject {
     
     private var lastUsedVoice: String?;
     
+    
+    private var playedCount: Int = 0
+    
     func calcPlaybackPercentage() -> Int {
         guard self.speech.count > 0 else {
             return 0
@@ -319,7 +322,7 @@ extension SpeakEasy: AVSpeechSynthesizerDelegate {
         
         try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
         clearHighlight()
-        if self.playbackPosition >= self.speech.count - 2 || self.currentChunkPrecise == (self.speechChunks.count - 1){
+        if self.playedCount >= self.speech.count - 2{
             print("speaking finished")
             self.playbackPosition = 0
             self.playbackPercentage = self.calcPlaybackPercentage()
@@ -342,6 +345,7 @@ extension SpeakEasy: AVSpeechSynthesizerDelegate {
         )
         +
         characterRange.location
+        self.playedCount = self.playbackPosition + characterRange.length
         self.playbackPercentage = self.calcPlaybackPercentage()
         self.attributedSpeech = AttributedString(stringLiteral: self.speakingSpeech)
         self.attributedSpeech?.backgroundColor = .clear
