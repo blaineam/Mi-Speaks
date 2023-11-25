@@ -73,8 +73,7 @@ internal class SpeakEasy: NSObject, ObservableObject {
     
     private var lastUsedVoice: String?;
     
-    
-    private var playedCount: Int = 0
+    @Published var playedCount: Int = 0
     
     func calcPlaybackPercentage() -> Int {
         guard self.speech.count > 0 else {
