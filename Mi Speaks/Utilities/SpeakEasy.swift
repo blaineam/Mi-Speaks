@@ -17,42 +17,20 @@ internal class SpeakEasy: NSObject, ObservableObject {
     @Published var speechId: UUID = UUID()
     
     private var speechChunks: [String] = []
-    private var playingChunk: Int = 0
-    private var currentChunk: Int {
+    private var determineChunkFromPlaybackPosition: Int {
         guard self.speechChunks.count > 0 && self.speech.count > 0 else {
             return 0
         }
         let chunk = Int(
             ceil(
-                (
                     Double(self.playbackPosition)
                     /
-                    Double(self.speech.count)
-                )
-                *
-                Double(self.speechChunks.count)
+                    Double(self.windowSize)
             )
         )
-        return min(chunk, self.speechChunks.count - 1)
+        return max(0, min(chunk - 1, self.speechChunks.count - 1))
     }
-    private var currentChunkPrecise: Int {
-        guard self.speechChunks.count > 0 && self.speech.count > 0 else {
-            return 0
-        }
-        let chunk = Int(
-            floor(
-                (
-                    Double(self.playbackPosition)
-                    /
-                    Double(self.speech.count)
-                )
-                *
-                Double(self.speechChunks.count)
-            )
-        )
-        return min(chunk, self.speechChunks.count - 1)
-    }
-    
+    private var playingChunk: Int = 0
     private let synthesizer: AVSpeechSynthesizer = AVSpeechSynthesizer()
     private var usableVoices: [AVSpeechSynthesisVoice] = AVSpeechSynthesisVoice.speechVoices().filter {
         return $0.language.contains(UserDefaults.standard.stringArray(forKey: "AppleLanguages")?.first ?? "en")
@@ -157,19 +135,25 @@ internal class SpeakEasy: NSObject, ObservableObject {
     internal func setup() {
         objectWillChange.send()
         ADadta.shared.store(self.speech, forKey: "Mi-Speaks-Speech")
+        if !self.isSpeaking {
+            self.playingChunk = self.determineChunkFromPlaybackPosition
+        } else {
+            self.playingChunk += 1
+        }
+        
+        print("playingChunk: \(self.playingChunk)")
         if self.speech.count > 0 {
             self.speechChunks = self.speech.split(by: self.windowSize)
-            self.speakingSpeech = self.speechChunks[self.currentChunk]
-            self.playingChunk = self.currentChunk
+            self.speakingSpeech = self.speechChunks[min(self.speechChunks.count - 1, self.playingChunk)]
         }
+        
         if !self.isSpeaking && self.speechChunks.count > 0 {
-            self.speakingSpeech = self.speechChunks[self.currentChunkPrecise]
-            self.playingChunk = self.currentChunkPrecise
             let chunkSpokenPosition = max(0, self.playbackPosition % self.windowSize)
             if (self.speakingSpeech.count - 1 >= chunkSpokenPosition) {
                 self.speakingSpeech = String(self.speakingSpeech[self.speakingSpeech.index(self.speakingSpeech.startIndex, offsetBy: chunkSpokenPosition)...])
             }
         }
+        
         self.attributedSpeech = AttributedString(stringLiteral: self.speakingSpeech)
         self.attributedSpeech?.backgroundColor = .clear
         self.attributedSpeech?.font = .title
@@ -321,7 +305,7 @@ extension SpeakEasy: AVSpeechSynthesizerDelegate {
         
         try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
         clearHighlight()
-        if self.playedCount >= self.speech.count - 2{
+        if self.playingChunk >= self.speechChunks.count - 1{
             print("speaking finished")
             self.playbackPosition = 0
             self.playbackPercentage = self.calcPlaybackPercentage()
