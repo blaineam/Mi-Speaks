@@ -15,6 +15,9 @@ struct ContentView: View {
     private var entitlementManager: EntitlementManager
     
     @EnvironmentObject
+    private var purchaseManager: PurchaseManager
+    
+    @EnvironmentObject
     private var speechesManager: SpeechesManager
     
     @StateObject var spek: SpeakEasy = SpeakEasy()
@@ -107,14 +110,13 @@ struct ContentView: View {
                 .font(.title)
                 .frame(maxHeight: .infinity)
                 .onChange(of: cursorPosition) { position in
-                    self.speechesManager.update(id: spek.speechId, playbackPosition: position)
                     spek.playbackPosition = position
                 }
             }
             HStack {
                 Button(action: {
-                    if spek.isSpeaking {
-                        spek.pause()
+                    if spek.isSpeaking && !spek.isPaused {
+                        spek.stop()
                     } else if spek.isPaused {
                         spek.resume()
                     } else {
@@ -125,14 +127,7 @@ struct ContentView: View {
                     Image(systemName: spek.isSpeaking ? "pause" : "play")
                 })
                 
-                if spek.isSpeaking || spek.isPaused {
-                    Spacer()
-                    Button(action: {
-                        spek.stop()
-                    }, label: {
-                        Image(systemName: "stop")
-                    })
-                } else {
+                if !spek.isSpeaking && !spek.isPaused {
                     Spacer()
                     Button(action: {
                         if !entitlementManager.hasPremium {
@@ -166,7 +161,7 @@ struct ContentView: View {
                 Spacer()
                 Text(
                     String(
-                        spek.playbackPercentage
+                        spek.calcPlaybackPercentage()
                     )
                     +
                     "%"
@@ -188,10 +183,10 @@ struct ContentView: View {
             }
         }
         .sheet(isPresented: $showPremium, content: {
-            PremiumView()
+            PremiumView().environmentObject(self.entitlementManager).environmentObject(self.purchaseManager)
         })
         .sheet(isPresented: $speechesView, content: {
-            SpeechesView(spek: spek, speechSelected: $speechSelected)
+            SpeechesView(spek: spek, speechSelected: $speechSelected).environmentObject(self.speechesManager)
         })
         .onChange(of: entitlementManager.hasPremium) { hasPremium in
             if hasPremium {
@@ -225,7 +220,9 @@ struct ContentView: View {
                         Task {
                             if let data = try? await item.loadTransferable(type: Data.self), let uiImage = UIImage(data: data), let image = uiImage.cgImage {
                                 prep.image(image) { text in
-                                    spek.speech += text
+                                    DispatchQueue.main.async {
+                                        spek.speech += text
+                                    }
                                     continuation.resume()
                                 }
                             }
