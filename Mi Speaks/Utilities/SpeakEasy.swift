@@ -42,12 +42,11 @@ internal class SpeakEasy: NSObject, ObservableObject {
     @Published var isStopping: Bool = false
     @Published var isShowingSpeakingErrorAlert: Bool = false
     @Published var playbackPosition: Int = 0
+    private var initialPosition: Int = 0
     @Published var cursorPercentage: Int?
     @Published var attributedSpeech: AttributedString?
     
     @Published var turbo = false
-    
-    @Published var playbackPercentage: Int = 0
     
     private var lastUsedVoice: String?;
     
@@ -57,7 +56,7 @@ internal class SpeakEasy: NSObject, ObservableObject {
         guard self.speech.count > 0 else {
             return 0
         }
-        return Int(
+        let percent = Int(
             (
                 Double(
                     self.playbackPosition
@@ -70,10 +69,10 @@ internal class SpeakEasy: NSObject, ObservableObject {
             *
             100
         )
+        return min(percent, 100)
     }
     
     private var speakingSpeech: String = ""
-    
     private var windowSize: Int = 1_000
     private var currentWindow: Int = 0
     private var turboConstant: Float = 1.25
@@ -86,6 +85,15 @@ internal class SpeakEasy: NSObject, ObservableObject {
 
     override init() {
         super.init()
+        #if targetEnvironment(macCatalyst)
+            windowSize = 10_000
+        #else
+            if UIDevice.current.model == "iPad" {
+                windowSize = 5_000
+            } else {
+                windowSize = 1_000
+            }
+        #endif
         self.speech = ADadta.shared.string("Mi-Speaks-Speech") ?? ""
         processSpeechQueue()
         self.setup()
@@ -141,7 +149,6 @@ internal class SpeakEasy: NSObject, ObservableObject {
             self.playingChunk += 1
         }
         
-        print("playingChunk: \(self.playingChunk)")
         if self.speech.count > 0 {
             self.speechChunks = self.speech.split(by: self.windowSize)
             self.speakingSpeech = self.speechChunks[min(self.speechChunks.count - 1, self.playingChunk)]
@@ -171,6 +178,7 @@ internal class SpeakEasy: NSObject, ObservableObject {
             try AVAudioSession.sharedInstance().setActive(true)
             setupCommandCenter()
             self.lastUsedVoice = voice;
+            self.initialPosition = self.playbackPosition
             self.synthesizer.speak(utterance)
         } catch let error {
             self.errorDescription = error.localizedDescription
@@ -305,15 +313,11 @@ extension SpeakEasy: AVSpeechSynthesizerDelegate {
         
         try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
         clearHighlight()
-        if self.playingChunk >= self.speechChunks.count - 1{
-            print("speaking finished")
+        if self.playingChunk >= self.speechChunks.count - 1 && !self.isStopping{
             self.playbackPosition = 0
-            self.playbackPercentage = self.calcPlaybackPercentage()
         } else if !self.isStopping {
-            print("speaking next chunk")
             self.speak(self.lastUsedVoice ?? "")
         } else {
-            print("speaking stopped")
             self.isStopping = false
         }
         self.isSpeaking = false
@@ -321,15 +325,18 @@ extension SpeakEasy: AVSpeechSynthesizerDelegate {
     }
     
     func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, willSpeakRangeOfSpeechString characterRange: NSRange, utterance: AVSpeechUtterance) {
-        self.playbackPosition = (
+        let chunkposition = (
             self.playingChunk
             *
             self.windowSize
         )
+        
+        
+        self.playbackPosition = chunkposition + (self.initialPosition - chunkposition)
         +
         characterRange.location
+        
         self.playedCount = self.playbackPosition + characterRange.length
-        self.playbackPercentage = self.calcPlaybackPercentage()
         self.attributedSpeech = AttributedString(stringLiteral: self.speakingSpeech)
         self.attributedSpeech?.backgroundColor = .clear
         self.attributedSpeech?.font = .title
