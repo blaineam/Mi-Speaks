@@ -10,11 +10,31 @@ import CoreData
 import Foundation
 
 class ADadta {
-    static let shared = ADadta(destination: FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0])
+    static let shared = ADadta(destination: FileManager.default.url(forUbiquityContainerIdentifier: nil)?.appending(path: "Documents") ?? FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0])
 
     private var Destination: URL
     init(destination: URL) {
         Destination = destination
+        let legacySpeechDirectory = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+        let legacySpeeches = try? FileManager.default.contentsOfDirectory(atPath: legacySpeechDirectory.path())
+        for legacySpeech in legacySpeeches ?? [] {
+            try? FileManager.default.moveItem(at: legacySpeechDirectory.appending(path: legacySpeech) , to: destination.appending(path: legacySpeech))
+            print("Restoring \(legacySpeech)")
+        }
+    }
+    
+    func getAll() -> [String: [Any]?]?  {
+        do {
+            let items = try FileManager.default.contentsOfDirectory(at: self.Destination, includingPropertiesForKeys: nil)
+            var output: [String: [Any]?] = [:]
+            for item in items {
+                output[item.lastPathComponent] = NSArray(contentsOf: item) as? [Any]
+            }
+            return output
+        } catch {
+            print("Error: \(error)")
+            return nil
+        }
     }
 
     func store(_ array: [Any], forKey: String) {

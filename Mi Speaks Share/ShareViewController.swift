@@ -13,75 +13,71 @@ import UniformTypeIdentifiers
 class ShareViewController: UIViewController {
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
-        Task {
-            var urls: [URL] = []
-            var speech: String?
-            for item in extensionContext!.inputItems as! [NSExtensionItem] {
-                await withCheckedContinuation { continuation in
-                    Task {
-                        if let attachments = item.attachments {
-                            for itemProvider in attachments {
-                                await withCheckedContinuation { continuationInner in
-                                    Task {
-                                        if itemProvider.hasItemConformingToTypeIdentifier(UTType.text.identifier) {
-                                             let item = try? await itemProvider.loadItem(forTypeIdentifier: UTType.text.identifier)
-                                            if let string = (item as! NSString).utf8String{
-                                                print("speech: \(string)")
-                                                speech = String(utf8String: string)
-                                            }
-                                            continuationInner.resume()
-                                        } else
-                                        if itemProvider.hasItemConformingToTypeIdentifier(UTType.pdf.identifier) {
-                                             let item = try? await itemProvider.loadItem(forTypeIdentifier: UTType.pdf.identifier)
-                                            if let url = (item as! NSURL).absoluteURL{
-                                                print("url: \(url)")
-                                                urls.append(url)
-                                            }
-                                            continuationInner.resume()
-                                        } else if itemProvider.hasItemConformingToTypeIdentifier(UTType.png.identifier) {
-                                            let item = try? await itemProvider.loadItem(forTypeIdentifier: UTType.png.identifier)
-                                           if let url = (item as! NSURL).absoluteURL{
-                                               print("url: \(url)")
-                                               urls.append(url)
-                                           }
-                                           continuationInner.resume()
-                                       }else if itemProvider.hasItemConformingToTypeIdentifier(UTType.jpeg.identifier) {
-                                           let item = try? await itemProvider.loadItem(forTypeIdentifier: UTType.jpeg.identifier)
-                                          if let url = (item as! NSURL).absoluteURL {
-                                              print("url: \(url)")
-                                              urls.append(url)
-                                          }
-                                          continuationInner.resume()
-                                      }  else {
-                                           continuationInner.resume()
-                                       }
-                                    }
-                                }
-                            }
-                            continuation.resume()
-                        } else {
-                            continuation.resume()
-                        }
+        let itemProviders = extensionContext!.inputItems.map({ item in
+            return (item as? NSExtensionItem)?.attachments?.compactMap { $0 }
+        }).compactMap{ $0 }.reduce([], +)
+        
+        var iteration = 0
+        var urls: [URL] = []
+        for itemProvider in itemProviders {
+            if itemProvider.hasItemConformingToTypeIdentifier(UTType.text.identifier) {
+                itemProvider.loadItem(forTypeIdentifier: UTType.text.identifier) { item, _ in
+                    iteration += 1
+                    if let string = (item as! NSString).utf8String {
+                        print("speech: \(string)")
+                        self.finishSharing(urls: nil, speech: String(utf8String: string), iteration: iteration, count: itemProviders.count)
                     }
                 }
-            }
-            if speech != nil {
-                UserDefaults(suiteName: "group.com.blaineam.Mi-Speaks")?.set(speech,forKey: "Mi-Speaks-New-Speech")
-                    UserDefaults(suiteName: "group.com.blaineam.Mi-Speaks")?.synchronize()
-                self.finishSharing()
-                
-            } else {
-                Preparations().batch(urls) { text in
-                    UserDefaults(suiteName: "group.com.blaineam.Mi-Speaks")?.set(text,forKey: "Mi-Speaks-New-Speech")
-                    UserDefaults(suiteName: "group.com.blaineam.Mi-Speaks")?.synchronize()
-                    self.finishSharing()
+            } else if itemProvider.hasItemConformingToTypeIdentifier(UTType.pdf.identifier) {
+                itemProvider.loadItem(forTypeIdentifier: UTType.pdf.identifier) { item, _ in
+                    iteration += 1
+                    if let url = (item as! NSURL).absoluteURL{
+                        print("url: \(url)")
+                        urls.append(url)
+                        self.finishSharing(urls: urls, speech: nil, iteration: iteration, count: itemProviders.count)
+                    }
                 }
+            } else if itemProvider.hasItemConformingToTypeIdentifier(UTType.png.identifier) {
+                itemProvider.loadItem(forTypeIdentifier: UTType.png.identifier) { item, _ in
+                    iteration += 1
+                    if let url = (item as! NSURL).absoluteURL{
+                        print("url: \(url)")
+                        urls.append(url)
+                        self.finishSharing(urls: urls, speech: nil, iteration: iteration, count: itemProviders.count)
+                    }
+                }
+            } else if itemProvider.hasItemConformingToTypeIdentifier(UTType.jpeg.identifier) {
+                itemProvider.loadItem(forTypeIdentifier: UTType.jpeg.identifier) { item, _ in
+                    iteration += 1
+                    if let url = (item as! NSURL).absoluteURL{
+                        print("url: \(url)")
+                        urls.append(url)
+                        self.finishSharing(urls: urls, speech: nil, iteration: iteration, count: itemProviders.count)
+                    }
+                }
+            } else {
+                iteration += 1
+                self.finishSharing(urls: nil, speech: nil, iteration: iteration, count: itemProviders.count)
             }
-            
         }
     }
     
-    func finishSharing() {
+    func finishSharing(urls: [URL]?, speech: String?, iteration: Int, count: Int) {
+        if (iteration < count) {
+            return
+        }
+        
+        if speech != nil {
+            UserDefaults(suiteName: "group.com.blaineam.Mi-Speaks")?.set(speech,forKey: "Mi-Speaks-New-Speech")
+                UserDefaults(suiteName: "group.com.blaineam.Mi-Speaks")?.synchronize()
+            
+        } else if urls != nil {
+            Preparations().batch(urls!) { text in
+                UserDefaults(suiteName: "group.com.blaineam.Mi-Speaks")?.set(text,forKey: "Mi-Speaks-New-Speech")
+                UserDefaults(suiteName: "group.com.blaineam.Mi-Speaks")?.synchronize()
+            }
+        }
+        
         let alertWindow = UIWindow(frame: UIScreen.main.bounds)
 
         let alertController = UIAlertController(title: "Completed", message: "Mi Speaks processed your text and it will be available when you open the Mi Speaks App.", preferredStyle: UIAlertController.Style.alert)
