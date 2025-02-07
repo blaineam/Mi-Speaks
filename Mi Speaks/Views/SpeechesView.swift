@@ -68,6 +68,8 @@ struct SpeechesView: View {
                         }))
                     }
                 }
-            })
+            }).onAppear() {
+                self.speechesManager.restore()
+            }
     }
 }

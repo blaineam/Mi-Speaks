@@ -95,7 +95,7 @@ internal class SpeakEasy: NSObject, ObservableObject {
             }
         #endif
         self.speech = ADadta.shared.string("Mi-Speaks-Speech") ?? ""
-        processSpeechQueue()
+        _ = processSpeechQueue()
         self.setup()
         AVSpeechSynthesisVoice.speechVoices()
         self.synthesizer.delegate = self
