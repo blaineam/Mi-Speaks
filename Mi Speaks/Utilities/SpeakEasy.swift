@@ -47,6 +47,7 @@ internal class SpeakEasy: NSObject, ObservableObject {
     @Published var attributedSpeech: AttributedString?
     
     @Published var turbo = false
+    @Published var playbackSpeed: Float = 1.0
     
     private var lastUsedVoice: String?;
     
@@ -76,6 +77,7 @@ internal class SpeakEasy: NSObject, ObservableObject {
     private var windowSize: Int = 1_000
     private var currentWindow: Int = 0
     private var turboConstant: Float = 1.25
+    public var availablePlaybackSpeeds: [Float] = [0.5, 0.75, 1.0, 1.25, 1.5, 1.75, 2.0]
     
     public var voiceNames: [String] {
         usableVoices.map { voice in
@@ -175,6 +177,8 @@ internal class SpeakEasy: NSObject, ObservableObject {
             utterance.voice = voiceByName(name: voice)
             if turbo {
                 utterance.rate = min(AVSpeechUtteranceMaximumSpeechRate, AVSpeechUtteranceDefaultSpeechRate * turboConstant)
+            } else if playbackSpeed != 1.0 {
+                utterance.rate = min(AVSpeechUtteranceMaximumSpeechRate, AVSpeechUtteranceDefaultSpeechRate * playbackSpeed)
             }
             try AVAudioSession.sharedInstance().setCategory(.playback, mode: .default)
             try AVAudioSession.sharedInstance().setActive(true)
@@ -204,6 +208,8 @@ internal class SpeakEasy: NSObject, ObservableObject {
             
             if turbo {
                 utterance.rate = min(AVSpeechUtteranceMaximumSpeechRate, AVSpeechUtteranceDefaultSpeechRate * turboConstant)
+            } else if playbackSpeed != 1.0 {
+                utterance.rate = min(AVSpeechUtteranceMaximumSpeechRate, AVSpeechUtteranceDefaultSpeechRate * playbackSpeed)
             }
             try? FileManager.default.removeItem(at: fileURL)
             var output: AVAudioFile?
@@ -313,17 +319,22 @@ extension SpeakEasy: AVSpeechSynthesizerDelegate {
     
     func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) {
         
-        try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
         clearHighlight()
         if self.playingChunk >= self.speechChunks.count - 1 && !self.isStopping{
             self.playbackPosition = 0
+            try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+            self.isSpeaking = false
+            self.isPaused = false
         } else if !self.isStopping {
-            self.speak(self.lastUsedVoice ?? "")
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) {
+                self.speak(self.lastUsedVoice ?? "")
+            }
         } else {
+            try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
             self.isStopping = false
+            self.isSpeaking = false
+            self.isPaused = false
         }
-        self.isSpeaking = false
-        self.isPaused = false
     }
     
     func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, willSpeakRangeOfSpeechString characterRange: NSRange, utterance: AVSpeechUtterance) {
@@ -353,15 +364,36 @@ extension SpeakEasy: AVSpeechSynthesizerDelegate {
 
 extension String {
     func split(by length: Int) -> [String] {
-        var startIndex = self.startIndex
-        var results = [Substring]()
-
-        while startIndex < self.endIndex {
-            let endIndex = self.index(startIndex, offsetBy: length, limitedBy: self.endIndex) ?? self.endIndex
-            results.append(self[startIndex..<endIndex])
-            startIndex = endIndex
+        guard self.count > length else { return [self] }
+        
+        var results = [String]()
+        var currentStart = self.startIndex
+        
+        while currentStart < self.endIndex {
+            var chunkEnd = self.index(currentStart, offsetBy: length, limitedBy: self.endIndex) ?? self.endIndex
+            
+            if chunkEnd < self.endIndex {
+                let maxSearchBack = min(100, self.distance(from: currentStart, to: chunkEnd))
+                var searchIndex = self.index(chunkEnd, offsetBy: -maxSearchBack)
+                var lastGoodBreak = chunkEnd
+                
+                while searchIndex < chunkEnd {
+                    let char = self[searchIndex]
+                    if char == " " || char == "\n" || char == "." || char == "!" || char == "?" {
+                        lastGoodBreak = self.index(after: searchIndex)
+                    }
+                    searchIndex = self.index(after: searchIndex)
+                }
+                
+                if lastGoodBreak != chunkEnd && lastGoodBreak > currentStart {
+                    chunkEnd = lastGoodBreak
+                }
+            }
+            
+            results.append(String(self[currentStart..<chunkEnd]))
+            currentStart = chunkEnd
         }
-
-        return results.map { String($0) }
+        
+        return results
     }
 }
