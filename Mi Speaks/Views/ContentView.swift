@@ -98,21 +98,31 @@ struct ContentView: View {
             .font(.title)
             if !self.editText && !spek.speech.isEmpty {
                 VStack(spacing: 10) {
-                    ScrollView {
-                        Group {
-                            if let attributedText = spek.attributedSpeech {
-                                Text(attributedText)
-                            } else {
-                                Text(spek.speech)
-                                    .font(.title)
+                    ScrollViewReader { proxy in
+                        ScrollView {
+                            LazyVStack(spacing: 12) {
+                                ForEach(Array(spek.visibleSentences.enumerated()), id: \.element.id) { index, sentence in
+                                    SentenceView(
+                                        sentence: sentence,
+                                        isCenter: sentence.isActive,
+                                        onTap: {
+                                            if !spek.isSpeaking && !spek.isPaused {
+                                                self.editText = true
+                                            }
+                                        }
+                                    )
+                                    .id(sentence.id)
+                                }
+                            }
+                            .padding()
+                        }
+                        .onChange(of: spek.currentSentenceIndex) { _ in
+                            if let activeSentence = spek.visibleSentences.first(where: { $0.isActive }) {
+                                withAnimation(.easeInOut(duration: 0.5)) {
+                                    proxy.scrollTo(activeSentence.id, anchor: .center)
+                                }
                             }
                         }
-                        .highPriorityGesture(TapGesture(count: 1).onEnded({ _ in
-                            if !spek.isSpeaking && !spek.isPaused {
-                                self.editText = true
-                            }
-                        }))
-                        .padding()
                     }
                     
                     // Media player controls
@@ -125,7 +135,7 @@ struct ContentView: View {
                         .disabled(spek.isSpeaking || spek.isPaused)
                         
                         HStack {
-                            Text("0:00")
+                            Text("Sentence \(spek.currentSentenceIndex + 1)")
                                 .font(.caption)
                                 .foregroundColor(.secondary)
                             Spacer()
@@ -458,5 +468,70 @@ extension UIFont {
         }
         
         return uiFont
+    }
+}
+
+struct SentenceView: View {
+    let sentence: SentenceSegment
+    let isCenter: Bool
+    let onTap: () -> Void
+    
+    var body: some View {
+        ZStack {
+            if sentence.currentWordRange != nil && isCenter {
+                // Highlighted word version
+                highlightedText()
+            } else {
+                // Regular text
+                Text(sentence.text)
+                    .font(isCenter ? .title : .title2)
+                    .foregroundColor(isCenter ? .primary : .secondary)
+            }
+        }
+        .opacity(fadeOpacity())
+        .scaleEffect(isCenter ? 1.0 : 0.95)
+        .animation(.easeInOut(duration: 0.3), value: isCenter)
+        .onTapGesture {
+            onTap()
+        }
+    }
+    
+    @ViewBuilder
+    private func highlightedText() -> some View {
+        let text = sentence.text as NSString
+        let wordRange = sentence.currentWordRange ?? NSRange(location: 0, length: 0)
+        
+        if wordRange.location >= 0 && wordRange.location + wordRange.length <= text.length {
+            let beforeWord = text.substring(with: NSRange(location: 0, length: wordRange.location))
+            let currentWord = text.substring(with: wordRange)
+            let afterWord = text.substring(with: NSRange(location: wordRange.location + wordRange.length, 
+                                                        length: text.length - (wordRange.location + wordRange.length)))
+            
+            HStack(spacing: 0) {
+                Text(beforeWord)
+                Text(currentWord)
+                    .padding(.horizontal, 4)
+                    .padding(.vertical, 2)
+                    .background(
+                        RoundedRectangle(cornerRadius: 8)
+                            .fill(Color.accentColor.opacity(0.3))
+                    )
+                Text(afterWord)
+            }
+                .font(.title)
+                .foregroundColor(.primary)
+        } else {
+            Text(sentence.text)
+                .font(.title)
+                .foregroundColor(.primary)
+        }
+    }
+    
+    private func fadeOpacity() -> Double {
+        if isCenter {
+            return 1.0
+        } else {
+            return 0.6
+        }
     }
 }
