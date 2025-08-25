@@ -124,17 +124,25 @@ internal class SpeakEasy: NSObject, ObservableObject {
     }
     
     internal func setup() {
-        objectWillChange.send()
         ADadta.shared.store(self.speech, forKey: "Mi-Speaks-Speech")
         
-        self.totalCharacters = self.speech.count
-        self.attributedSpeech = AttributedString(stringLiteral: self.speech)
-        self.attributedSpeech?.backgroundColor = .clear
-        self.attributedSpeech?.font = .title
-        
-        // Update slider position
-        if totalCharacters > 0 {
-            sliderPosition = Float(playbackPosition) / Float(totalCharacters)
+        DispatchQueue.main.async {
+            self.totalCharacters = self.speech.count
+            
+            // Only create AttributedString for smaller documents to avoid performance issues
+            if self.speech.count < 50_000 {
+                self.attributedSpeech = AttributedString(stringLiteral: self.speech)
+                self.attributedSpeech?.backgroundColor = .clear
+                self.attributedSpeech?.font = .title
+            } else {
+                // For large documents, use plain text
+                self.attributedSpeech = nil
+            }
+            
+            // Update slider position
+            if self.totalCharacters > 0 {
+                self.sliderPosition = Float(self.playbackPosition) / Float(self.totalCharacters)
+            }
         }
     }
 
@@ -432,23 +440,31 @@ extension SpeakEasy: AVSpeechSynthesizerDelegate {
     }
     
     func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, willSpeakRangeOfSpeechString characterRange: NSRange, utterance: AVSpeechUtterance) {
-        self.playbackPosition = self.initialPosition + characterRange.location
-        self.playedCount = self.playbackPosition + characterRange.length
+        let newPosition = self.initialPosition + characterRange.location
+        let newPlayedCount = newPosition + characterRange.length
         
         DispatchQueue.main.async { [weak self] in
             guard let self = self else { return }
             
-            // Update slider position
+            self.playbackPosition = newPosition
+            self.playedCount = newPlayedCount
+            
+            // Update slider position (throttle updates for performance)
             if self.totalCharacters > 0 {
-                self.sliderPosition = Float(self.playbackPosition) / Float(self.totalCharacters)
+                let newSliderPosition = Float(self.playbackPosition) / Float(self.totalCharacters)
+                if abs(newSliderPosition - self.sliderPosition) > 0.01 {
+                    self.sliderPosition = newSliderPosition
+                }
             }
             
-            // Highlight current word in full text
-            let fullTextRange = NSRange(location: self.playbackPosition, length: characterRange.length)
-            self.currentWordRange = fullTextRange
-            
-            if let text = self.attributedSpeech, let range = Range(fullTextRange, in: text) {
-                self.highlight(range)
+            // Only highlight for smaller documents
+            if let text = self.attributedSpeech {
+                let fullTextRange = NSRange(location: self.playbackPosition, length: characterRange.length)
+                self.currentWordRange = fullTextRange
+                
+                if let range = Range(fullTextRange, in: text) {
+                    self.highlight(range)
+                }
             }
         }
     }
