@@ -45,7 +45,7 @@ internal class SpeakEasy: NSObject, ObservableObject {
     @Published var playbackPosition: Int = 0
     private var initialPosition: Int = 0
     @Published var cursorPercentage: Int?
-    @Published var shouldScrollToChunkStart: Bool = false
+    @Published var chunkStartPercentage: Int?
     @Published var attributedSpeech: AttributedString?
     
     @Published var turbo = false
@@ -304,7 +304,7 @@ extension SpeakEasy: AVSpeechSynthesizerDelegate {
         if self.playingChunk != self.previousChunk {
             self.previousChunk = self.playingChunk
             DispatchQueue.main.async {
-                self.shouldScrollToChunkStart = true
+                self.chunkStartPercentage = self.playingChunk * 100
             }
         }
     }
