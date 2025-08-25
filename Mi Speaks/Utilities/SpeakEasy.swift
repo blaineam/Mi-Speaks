@@ -33,7 +33,7 @@ internal class SpeakEasy: NSObject, ObservableObject {
     @Published var visibleSentences: [SentenceSegment] = []
     @Published var currentSentenceIndex: Int = 0
     @Published var currentWordInSentence: NSRange?
-    private let visibleSentenceCount = 7 // Show 7 sentences at a time
+    @Published var visibleSentenceCount = 10 // Dynamic based on screen size
     private let synthesizer: AVSpeechSynthesizer = AVSpeechSynthesizer()
     private var usableVoices: [AVSpeechSynthesisVoice] = AVSpeechSynthesisVoice.speechVoices().filter {
         return $0.language.contains(UserDefaults.standard.stringArray(forKey: "AppleLanguages")?.first ?? "en")
@@ -190,7 +190,7 @@ internal class SpeakEasy: NSObject, ObservableObject {
         }
     }
     
-    private func updateVisibleSentences() {
+    func updateVisibleSentences() {
         guard !allSentences.isEmpty else {
             visibleSentences = []
             return
@@ -330,6 +330,15 @@ internal class SpeakEasy: NSObject, ObservableObject {
             }
             try? FileManager.default.removeItem(at: fileURL)
             var output: AVAudioFile?
+            
+            // Use M4A format with standard settings
+            let settings: [String: Any] = [
+                AVFormatIDKey: kAudioFormatMPEG4AAC,
+                AVSampleRateKey: 44100.0,
+                AVNumberOfChannelsKey: 2,
+                AVEncoderBitRateKey: 128000
+            ]
+            
             synthesizer.write(utterance) {(buffer: AVAudioBuffer) in
                 guard let pcmBuffer = buffer as? AVAudioPCMBuffer else {
                     fatalError("unknown buffer type: \(buffer)")
@@ -337,11 +346,9 @@ internal class SpeakEasy: NSObject, ObservableObject {
                 if pcmBuffer.frameLength > 0 {
                     do{
                         if output == nil {
-                            try  output = AVAudioFile(
+                            output = try AVAudioFile(
                                 forWriting: fileURL,
-                                settings: pcmBuffer.format.settings,
-                                commonFormat: pcmBuffer.format.commonFormat,
-                                interleaved: pcmBuffer.format.isInterleaved
+                                settings: settings
                             )
                         }
                         try output?.write(from: pcmBuffer)
@@ -377,10 +384,17 @@ internal class SpeakEasy: NSObject, ObservableObject {
                 try FileManager.default.createDirectory(at: tempDir, withIntermediateDirectories: true)
                 
                 var chunkFiles: [URL] = []
-                var outputFormat: AVAudioFormat?
+                
+                // Use M4A format settings
+                let settings: [String: Any] = [
+                    AVFormatIDKey: kAudioFormatMPEG4AAC,
+                    AVSampleRateKey: 44100.0,
+                    AVNumberOfChannelsKey: 2,
+                    AVEncoderBitRateKey: 128000
+                ]
                 
                 for (index, chunk) in chunks.enumerated() {
-                    let chunkURL = tempDir.appendingPathComponent("chunk_\(index).caf")
+                    let chunkURL = tempDir.appendingPathComponent("chunk_\(index).m4a")
                     
                     let utterance = AVSpeechUtterance(string: chunk)
                     utterance.voice = self.voiceByName(name: voice)
@@ -403,13 +417,8 @@ internal class SpeakEasy: NSObject, ObservableObject {
                                 if chunkOutput == nil {
                                     chunkOutput = try AVAudioFile(
                                         forWriting: chunkURL,
-                                        settings: pcmBuffer.format.settings,
-                                        commonFormat: pcmBuffer.format.commonFormat,
-                                        interleaved: pcmBuffer.format.isInterleaved
+                                        settings: settings
                                     )
-                                    if outputFormat == nil {
-                                        outputFormat = pcmBuffer.format
-                                    }
                                 }
                                 try chunkOutput?.write(from: pcmBuffer)
                                 hasWrittenAudio = true
@@ -429,10 +438,7 @@ internal class SpeakEasy: NSObject, ObservableObject {
                 }
                 
                 // Merge all chunk files
-                guard let format = outputFormat else {
-                    throw "Failed to determine audio format"
-                }
-                try await mergeAudioFiles(chunkFiles, outputURL: fileURL, format: format)
+                try await mergeAudioFiles(chunkFiles, outputURL: fileURL, settings: settings)
                 
                 // Cleanup
                 try? FileManager.default.removeItem(at: tempDir)
@@ -453,15 +459,20 @@ internal class SpeakEasy: NSObject, ObservableObject {
     }
     
     @MainActor
-    private func mergeAudioFiles(_ inputFiles: [URL], outputURL: URL, format: AVAudioFormat) async throws {
+    private func mergeAudioFiles(_ inputFiles: [URL], outputURL: URL, settings: [String: Any]) async throws {
         try? FileManager.default.removeItem(at: outputURL)
         
-        let outputFile = try AVAudioFile(forWriting: outputURL, settings: format.settings)
+        let outputFile = try AVAudioFile(forWriting: outputURL, settings: settings)
         
         for (index, inputURL) in inputFiles.enumerated() {
             let inputFile = try AVAudioFile(forReading: inputURL)
             let frameCount = AVAudioFrameCount(inputFile.length)
-            let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: frameCount)!
+            
+            guard let processingFormat = inputFile.processingFormat as AVAudioFormat? else {
+                throw "Failed to get processing format"
+            }
+            
+            let buffer = AVAudioPCMBuffer(pcmFormat: processingFormat, frameCapacity: frameCount)!
             
             try inputFile.read(into: buffer)
             try outputFile.write(from: buffer)

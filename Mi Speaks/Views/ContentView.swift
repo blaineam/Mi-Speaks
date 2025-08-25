@@ -98,10 +98,11 @@ struct ContentView: View {
             .font(.title)
             if !self.editText && !spek.speech.isEmpty {
                 VStack(spacing: 10) {
-                    ScrollViewReader { proxy in
-                        ScrollView {
-                            LazyVStack(spacing: 12) {
-                                ForEach(Array(spek.visibleSentences.enumerated()), id: \.element.id) { index, sentence in
+                    GeometryReader { geometry in
+                        ScrollViewReader { proxy in
+                            ScrollView {
+                                VStack(spacing: 12) { // Better performance than LazyVStack for small lists
+                                    ForEach(Array(spek.visibleSentences.enumerated()), id: \.element.id) { index, sentence in
                                     SentenceView(
                                         sentence: sentence,
                                         isCenter: sentence.isActive,
@@ -125,7 +126,22 @@ struct ContentView: View {
                                 }
                             }
                         }
+                        .onAppear {
+                            // Adjust visible sentence count based on screen height
+                            let screenHeight = geometry.size.height
+                            if screenHeight < 600 { // Small phones
+                                spek.visibleSentenceCount = 5
+                            } else if screenHeight < 750 { // Standard phones
+                                spek.visibleSentenceCount = 7
+                            } else if screenHeight < 900 { // Large phones
+                                spek.visibleSentenceCount = 10
+                            } else { // iPads
+                                spek.visibleSentenceCount = 15
+                            }
+                            spek.updateVisibleSentences()
+                        }
                     }
+                }
                     
                     // Media player controls
                     VStack(spacing: 8) {
@@ -237,7 +253,7 @@ struct ContentView: View {
                         }
                         spek.share(
                             selectedVoiceName,
-                            fileURL: FileManager().temporaryDirectory.appendingPathComponent("Mi-Speaks-" + Date().ISO8601Format().replacingOccurrences(of: ":", with: "-") + ".caf")
+                            fileURL: FileManager().temporaryDirectory.appendingPathComponent("Mi-Speaks-" + Date().ISO8601Format().replacingOccurrences(of: ":", with: "-") + ".m4a")
                         )
                     }, label: {
                         if spek.isExporting {
@@ -251,7 +267,7 @@ struct ContentView: View {
                             Image(systemName: "square.and.arrow.up")
                         }
                     })
-                    .disabled(spek.isExporting)
+                    .disabled(spek.isExporting || spek.isSpeaking || spek.isPaused)
                     Spacer()
                     Picker("Pick A Voice", selection: $selectedVoiceName) {
                         ForEach(spek.voiceNames, id: \.self) {
@@ -488,13 +504,15 @@ struct SentenceView: View {
             } else {
                 // Regular text
                 Text(sentence.text)
-                    .font(isCenter ? .title : .title2)
+                    .font(.title2) // Consistent font size
                     .foregroundColor(isCenter ? .primary : .secondary.opacity(0.5))
-                    .frame(maxWidth: .infinity, alignment: isCenter ? .center : .leading)
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true) // Allow text wrapping
+                    .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
         .opacity(fadeOpacity())
-        .scaleEffect(isCenter ? 1.0 : 0.95)
+        .scaleEffect(isCenter ? 1.05 : 1.0) // Subtle scale effect
         .animation(.easeInOut(duration: 0.3), value: isCenter)
         .onTapGesture {
             onTap()
@@ -502,27 +520,26 @@ struct SentenceView: View {
     }
     
     private func highlightedText() -> some View {
-        let words = sentence.text.split(separator: " ")
+        // Create attributed string with highlighted word
+        let fullText = sentence.text
         let wordRange = sentence.currentWordRange ?? NSRange(location: 0, length: 0)
         
-        // Find which word is being spoken
-        let currentWordIndex = findCurrentWordIndex(words: words, wordRange: wordRange)
+        var attributedString = AttributedString(fullText)
         
-        return HStack(alignment: .center, spacing: 4) {
-            ForEach(Array(words.enumerated()), id: \.offset) { index, word in
-                Text(String(word))
-                    .font(.title)
-                    .foregroundColor(.primary)
-                    .padding(.horizontal, 6)
-                    .padding(.vertical, 2)
-                    .background(
-                        RoundedRectangle(cornerRadius: 8)
-                            .fill(index == currentWordIndex ? Color.accentColor.opacity(0.3) : Color.clear)
-                    )
-                    .fixedSize(horizontal: true, vertical: false)
-            }
+        // Apply highlight to current word if in valid range
+        if wordRange.location >= 0 && wordRange.location + wordRange.length <= fullText.count {
+            let startIndex = attributedString.index(attributedString.startIndex, offsetByCharacters: wordRange.location)
+            let endIndex = attributedString.index(startIndex, offsetByCharacters: wordRange.length)
+            attributedString[startIndex..<endIndex].backgroundColor = .accentColor.opacity(0.3)
+            attributedString[startIndex..<endIndex].foregroundColor = .primary
         }
-        .frame(maxWidth: .infinity, alignment: isCenter ? .center : .leading)
+        
+        return Text(attributedString)
+            .font(.title2)
+            .foregroundColor(.primary)
+            .multilineTextAlignment(.leading)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
     }
     
     private func findCurrentWordIndex(words: [String.SubSequence], wordRange: NSRange) -> Int {
