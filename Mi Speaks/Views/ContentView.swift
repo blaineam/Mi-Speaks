@@ -120,12 +120,12 @@ struct ContentView: View {
                             }
                         }
                     }
-                    .onChange(of: spek.shouldScrollToChunkStart) { shouldScroll in
-                        if shouldScroll {
-                            withAnimation(.easeInOut(duration: 0.5)) {
-                                proxy.scrollTo(0, anchor: .top)
+                    .onChange(of: spek.chunkStartPercentage) { chunkStart in
+                        if let chunkStart = chunkStart {
+                            withAnimation(.easeInOut(duration: 0.4)) {
+                                proxy.scrollTo(chunkStart, anchor: .top)
                             }
-                            spek.shouldScrollToChunkStart = false
+                            spek.chunkStartPercentage = nil
                         }
                     }
                 }
