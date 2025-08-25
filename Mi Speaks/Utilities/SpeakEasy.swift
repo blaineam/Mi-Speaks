@@ -225,7 +225,10 @@ internal class SpeakEasy: NSObject, ObservableObject {
 
     internal func speak(_ voice: String) {
         do {
-            self.setup()
+            // Only setup on first call, not when continuing between sentences
+            if !self.isSpeaking && !self.isPaused {
+                self.setup()
+            }
             
             // Ensure sentences are parsed
             if allSentences.isEmpty {
@@ -349,16 +352,14 @@ internal class SpeakEasy: NSObject, ObservableObject {
     }
     
     private func shareChunked(_ voice: String, fileURL: URL) {
-        Task {
+        Task { @MainActor in
             do {
                 if #available(iOS 17.0, *), (voiceByName(name: voice).voiceTraits.contains(.isPersonalVoice) ) {
                     throw "Apple prohibts the use of your Personal Voice in this way."
                 }
                 
-                DispatchQueue.main.async {
-                    self.isExporting = true
-                    self.exportProgress = 0.0
-                }
+                self.isExporting = true
+                self.exportProgress = 0.0
                 
                 // Create chunks using the same logic as playback
                 let chunks = self.speech.split(by: 30_000) // Smaller chunks for export
@@ -371,55 +372,50 @@ internal class SpeakEasy: NSObject, ObservableObject {
                 for (index, chunk) in chunks.enumerated() {
                     let chunkURL = tempDir.appendingPathComponent("chunk_\(index).caf")
                     
-                    await withCheckedContinuation { continuation in
-                        let utterance = AVSpeechUtterance(string: chunk)
-                        utterance.voice = self.voiceByName(name: voice)
-                        
-                        if self.turbo {
-                            utterance.rate = min(AVSpeechUtteranceMaximumSpeechRate, AVSpeechUtteranceDefaultSpeechRate * self.turboConstant)
-                        } else if self.playbackSpeed != 1.0 {
-                            utterance.rate = min(AVSpeechUtteranceMaximumSpeechRate, AVSpeechUtteranceDefaultSpeechRate * self.playbackSpeed)
-                        }
-                        
-                        try? FileManager.default.removeItem(at: chunkURL)
-                        var chunkOutput: AVAudioFile?
-                        var hasWrittenAudio = false
-                        
-                        self.synthesizer.write(utterance) { buffer in
-                            guard let pcmBuffer = buffer as? AVAudioPCMBuffer else { return }
-                            if pcmBuffer.frameLength > 0 {
-                                do {
-                                    if chunkOutput == nil {
-                                        chunkOutput = try AVAudioFile(
-                                            forWriting: chunkURL,
-                                            settings: pcmBuffer.format.settings,
-                                            commonFormat: pcmBuffer.format.commonFormat,
-                                            interleaved: pcmBuffer.format.isInterleaved
-                                        )
-                                        if outputFormat == nil {
-                                            outputFormat = pcmBuffer.format
-                                        }
-                                    }
-                                    try chunkOutput?.write(from: pcmBuffer)
-                                    hasWrittenAudio = true
-                                } catch {
-                                    DispatchQueue.main.async {
-                                        self.errorDescription = error.localizedDescription
-                                        self.isShowingSpeakingErrorAlert = true
-                                        self.isExporting = false
+                    let utterance = AVSpeechUtterance(string: chunk)
+                    utterance.voice = self.voiceByName(name: voice)
+                    
+                    if self.turbo {
+                        utterance.rate = min(AVSpeechUtteranceMaximumSpeechRate, AVSpeechUtteranceDefaultSpeechRate * self.turboConstant)
+                    } else if self.playbackSpeed != 1.0 {
+                        utterance.rate = min(AVSpeechUtteranceMaximumSpeechRate, AVSpeechUtteranceDefaultSpeechRate * self.playbackSpeed)
+                    }
+                    
+                    try? FileManager.default.removeItem(at: chunkURL)
+                    var chunkOutput: AVAudioFile?
+                    var hasWrittenAudio = false
+                    
+                    // Use synchronous write to avoid concurrency issues
+                    self.synthesizer.write(utterance) { buffer in
+                        guard let pcmBuffer = buffer as? AVAudioPCMBuffer else { return }
+                        if pcmBuffer.frameLength > 0 {
+                            do {
+                                if chunkOutput == nil {
+                                    chunkOutput = try AVAudioFile(
+                                        forWriting: chunkURL,
+                                        settings: pcmBuffer.format.settings,
+                                        commonFormat: pcmBuffer.format.commonFormat,
+                                        interleaved: pcmBuffer.format.isInterleaved
+                                    )
+                                    if outputFormat == nil {
+                                        outputFormat = pcmBuffer.format
                                     }
                                 }
+                                try chunkOutput?.write(from: pcmBuffer)
+                                hasWrittenAudio = true
+                            } catch {
+                                print("Error writing audio: \(error)")
                             }
-                        }
-                        
-                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
-                            if hasWrittenAudio {
-                                chunkFiles.append(chunkURL)
-                            }
-                            self.exportProgress = Float(index + 1) / Float(chunks.count) * 0.8 // 80% for generation
-                            continuation.resume()
                         }
                     }
+                    
+                    if hasWrittenAudio {
+                        chunkFiles.append(chunkURL)
+                    }
+                    self.exportProgress = Float(index + 1) / Float(chunks.count) * 0.8
+                    
+                    // Small delay between chunks
+                    try await Task.sleep(nanoseconds: 100_000_000) // 0.1 seconds
                 }
                 
                 // Merge all chunk files
@@ -431,25 +427,22 @@ internal class SpeakEasy: NSObject, ObservableObject {
                 // Cleanup
                 try? FileManager.default.removeItem(at: tempDir)
                 
-                DispatchQueue.main.async {
-                    self.exportProgress = 1.0
-                    self.isExporting = false
-                    
-                    let activityVC = UIActivityViewController(activityItems: [fileURL], applicationActivities: nil)
-                    UIApplication.shared.keyWindow?.rootViewController?.present(activityVC, animated: true, completion: nil)
-                }
+                self.exportProgress = 1.0
+                self.isExporting = false
+                
+                let activityVC = UIActivityViewController(activityItems: [fileURL], applicationActivities: nil)
+                UIApplication.shared.keyWindow?.rootViewController?.present(activityVC, animated: true, completion: nil)
                 
             } catch let error {
-                DispatchQueue.main.async {
-                    self.errorDescription = error.localizedDescription
-                    self.isShowingSpeakingErrorAlert = true
-                    self.isExporting = false
-                    self.exportProgress = 0.0
-                }
+                self.errorDescription = error.localizedDescription
+                self.isShowingSpeakingErrorAlert = true
+                self.isExporting = false
+                self.exportProgress = 0.0
             }
         }
     }
     
+    @MainActor
     private func mergeAudioFiles(_ inputFiles: [URL], outputURL: URL, format: AVAudioFormat) async throws {
         try? FileManager.default.removeItem(at: outputURL)
         
@@ -463,9 +456,7 @@ internal class SpeakEasy: NSObject, ObservableObject {
             try inputFile.read(into: buffer)
             try outputFile.write(from: buffer)
             
-            DispatchQueue.main.async {
-                self.exportProgress = 0.8 + (Float(index + 1) / Float(inputFiles.count) * 0.2) // Last 20% for merging
-            }
+            self.exportProgress = 0.8 + (Float(index + 1) / Float(inputFiles.count) * 0.2) // Last 20% for merging
         }
     }
     
@@ -551,6 +542,12 @@ extension SpeakEasy: AVSpeechSynthesizerDelegate {
         clearHighlight()
         
         if !self.isStopping {
+            // Update playback position to end of current sentence
+            if currentSentenceIndex < sentenceRanges.count {
+                let range = sentenceRanges[currentSentenceIndex]
+                self.playbackPosition = range.location + range.length
+            }
+            
             // Move to next sentence
             currentSentenceIndex += 1
             
@@ -563,6 +560,7 @@ extension SpeakEasy: AVSpeechSynthesizerDelegate {
             } else {
                 // Finished all sentences
                 self.playbackPosition = self.totalCharacters
+                currentSentenceIndex = allSentences.count - 1 // Keep at last sentence
             }
         }
         
@@ -575,6 +573,7 @@ extension SpeakEasy: AVSpeechSynthesizerDelegate {
             if self.totalCharacters > 0 {
                 self.sliderPosition = Float(self.playbackPosition) / Float(self.totalCharacters)
             }
+            self.updateVisibleSentences()
         }
     }
     
