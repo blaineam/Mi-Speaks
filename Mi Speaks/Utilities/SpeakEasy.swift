@@ -46,6 +46,8 @@ internal class SpeakEasy: NSObject, ObservableObject {
     private var initialPosition: Int = 0
     @Published var cursorPercentage: Int?
     @Published var chunkStartPercentage: Int?
+    @Published var exportProgress: Float = 0.0
+    @Published var isExporting: Bool = false
     @Published var attributedSpeech: AttributedString?
     
     @Published var turbo = false
@@ -195,13 +197,15 @@ internal class SpeakEasy: NSObject, ObservableObject {
     }
     
     internal func share(_ voice: String, fileURL: URL) {
+        if self.speech.count > 32_767 {
+            // Use chunked export for large documents
+            shareChunked(voice, fileURL: fileURL)
+            return
+        }
+        
         do {
             if #available(iOS 17.0, *), (voiceByName(name: voice).voiceTraits.contains(.isPersonalVoice) ) {
                 throw "Apple prohibts the use of your Personal Voice in this way."
-            }
-            
-            if self.speech.count > 32_767 {
-                throw "Speech is too large to share as an audio file, Reduce character count and try again."
             }
             
             self.setup()
@@ -243,6 +247,118 @@ internal class SpeakEasy: NSObject, ObservableObject {
         } catch let error {
             self.errorDescription = error.localizedDescription
             isShowingSpeakingErrorAlert.toggle()
+        }
+    }
+    
+    private func shareChunked(_ voice: String, fileURL: URL) {
+        Task {
+            do {
+                if #available(iOS 17.0, *), (voiceByName(name: voice).voiceTraits.contains(.isPersonalVoice) ) {
+                    throw "Apple prohibts the use of your Personal Voice in this way."
+                }
+                
+                DispatchQueue.main.async {
+                    self.isExporting = true
+                    self.exportProgress = 0.0
+                }
+                
+                // Create chunks using the same logic as playback
+                let chunks = self.speech.split(by: 30_000) // Smaller chunks for export
+                let tempDir = FileManager.default.temporaryDirectory.appendingPathComponent("TTS_Export_\(UUID().uuidString)")
+                try FileManager.default.createDirectory(at: tempDir, withIntermediateDirectories: true)
+                
+                var chunkFiles: [URL] = []
+                var outputFormat: AVAudioFormat?
+                
+                for (index, chunk) in chunks.enumerated() {
+                    let chunkURL = tempDir.appendingPathComponent("chunk_\(index).caf")
+                    
+                    await withCheckedContinuation { continuation in
+                        let utterance = AVSpeechUtterance(string: chunk)
+                        utterance.voice = self.voiceByName(name: voice)
+                        
+                        if self.turbo {
+                            utterance.rate = min(AVSpeechUtteranceMaximumSpeechRate, AVSpeechUtteranceDefaultSpeechRate * self.turboConstant)
+                        } else if self.playbackSpeed != 1.0 {
+                            utterance.rate = min(AVSpeechUtteranceMaximumSpeechRate, AVSpeechUtteranceDefaultSpeechRate * self.playbackSpeed)
+                        }
+                        
+                        try? FileManager.default.removeItem(at: chunkURL)
+                        var chunkOutput: AVAudioFile?
+                        
+                        self.synthesizer.write(utterance) { buffer in
+                            guard let pcmBuffer = buffer as? AVAudioPCMBuffer else { return }
+                            if pcmBuffer.frameLength > 0 {
+                                do {
+                                    if chunkOutput == nil {
+                                        chunkOutput = try AVAudioFile(
+                                            forWriting: chunkURL,
+                                            settings: pcmBuffer.format.settings,
+                                            commonFormat: pcmBuffer.format.commonFormat,
+                                            interleaved: pcmBuffer.format.isInterleaved
+                                        )
+                                        outputFormat = pcmBuffer.format
+                                    }
+                                    try chunkOutput?.write(from: pcmBuffer)
+                                } catch {
+                                    DispatchQueue.main.async {
+                                        self.errorDescription = error.localizedDescription
+                                        self.isShowingSpeakingErrorAlert = true
+                                        self.isExporting = false
+                                    }
+                                }
+                            }
+                        }
+                        
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+                            chunkFiles.append(chunkURL)
+                            self.exportProgress = Float(index + 1) / Float(chunks.count) * 0.8 // 80% for generation
+                            continuation.resume()
+                        }
+                    }
+                }
+                
+                // Merge all chunk files
+                try await mergeAudioFiles(chunkFiles, outputURL: fileURL, format: outputFormat!)
+                
+                // Cleanup
+                try? FileManager.default.removeItem(at: tempDir)
+                
+                DispatchQueue.main.async {
+                    self.exportProgress = 1.0
+                    self.isExporting = false
+                    
+                    let activityVC = UIActivityViewController(activityItems: [fileURL], applicationActivities: nil)
+                    UIApplication.shared.keyWindow?.rootViewController?.present(activityVC, animated: true, completion: nil)
+                }
+                
+            } catch let error {
+                DispatchQueue.main.async {
+                    self.errorDescription = error.localizedDescription
+                    self.isShowingSpeakingErrorAlert = true
+                    self.isExporting = false
+                    self.exportProgress = 0.0
+                }
+            }
+        }
+    }
+    
+    private func mergeAudioFiles(_ inputFiles: [URL], outputURL: URL, format: AVAudioFormat) async throws {
+        try? FileManager.default.removeItem(at: outputURL)
+        
+        let outputFile = try AVAudioFile(forWriting: outputURL, settings: format.settings)
+        
+        for (index, inputURL) in inputFiles.enumerated() {
+            let inputFile = try AVAudioFile(forReading: inputURL)
+            let frameCount = AVAudioFrameCount(inputFile.length)
+            let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: frameCount)!
+            
+            try inputFile.read(into: buffer)
+            try outputFile.write(from: buffer)
+            
+            DispatchQueue.main.async {
+                self.exportProgress = 0.8 + (Float(index + 1) / Float(inputFiles.count) * 0.2) // Last 20% for merging
+            }
         }
     }
     

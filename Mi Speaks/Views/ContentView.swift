@@ -221,8 +221,18 @@ struct ContentView: View {
                             fileURL: FileManager().temporaryDirectory.appendingPathComponent("Mi-Speaks-" + Date().ISO8601Format().replacingOccurrences(of: ":", with: "-") + ".caf")
                         )
                     }, label: {
-                        Image(systemName: "square.and.arrow.up")
+                        if spek.isExporting {
+                            VStack(spacing: 2) {
+                                ProgressView(value: spek.exportProgress)
+                                    .frame(width: 30)
+                                Text("\(Int(spek.exportProgress * 100))%")
+                                    .font(.caption2)
+                            }
+                        } else {
+                            Image(systemName: "square.and.arrow.up")
+                        }
                     })
+                    .disabled(spek.isExporting)
                     Spacer()
                     Picker("Pick A Voice", selection: $selectedVoiceName) {
                         ForEach(spek.voiceNames, id: \.self) {
