@@ -350,14 +350,27 @@ extension SpeakEasy: AVSpeechSynthesizerDelegate {
         characterRange.location
         
         self.playedCount = self.playbackPosition + characterRange.length
-        self.attributedSpeech = AttributedString(stringLiteral: self.speakingSpeech)
-        self.attributedSpeech?.backgroundColor = .clear
-        self.attributedSpeech?.font = .title
-        let scaledRange = NSRange(location:characterRange.location, length: characterRange.length)
-        if let text = self.attributedSpeech, let range = Range(scaledRange, in: text) {
-            highlight(range)
-            let percentage = Float(characterRange.location + characterRange.length) / Float(text.characters.count)
-            self.cursorPercentage = Int(percentage * 1000)
+        
+        DispatchQueue.main.async { [weak self] in
+            guard let self = self else { return }
+            
+            if self.attributedSpeech == nil || self.attributedSpeech?.characters.count != self.speakingSpeech.count {
+                self.attributedSpeech = AttributedString(stringLiteral: self.speakingSpeech)
+                self.attributedSpeech?.backgroundColor = .clear
+                self.attributedSpeech?.font = .title
+            }
+            
+            let scaledRange = NSRange(location:characterRange.location, length: characterRange.length)
+            if let text = self.attributedSpeech, let range = Range(scaledRange, in: text) {
+                self.highlight(range)
+                
+                let percentage = Float(characterRange.location + characterRange.length) / Float(text.characters.count)
+                let newPercentage = Int(percentage * 1000)
+                
+                if abs(newPercentage - (self.cursorPercentage ?? 0)) > 10 {
+                    self.cursorPercentage = newPercentage
+                }
+            }
         }
     }
 }
