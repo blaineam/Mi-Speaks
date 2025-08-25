@@ -196,10 +196,24 @@ internal class SpeakEasy: NSObject, ObservableObject {
     }
     
     private func updateVisibleSentences() {
+        guard !allSentences.isEmpty else {
+            visibleSentences = []
+            return
+        }
+        
         let startIndex = max(0, currentSentenceIndex - visibleSentenceCount / 2)
         let endIndex = min(allSentences.count, startIndex + visibleSentenceCount)
         
-        visibleSentences = Array(startIndex..<endIndex).map { index in
+        guard startIndex < endIndex else {
+            visibleSentences = []
+            return
+        }
+        
+        visibleSentences = Array(startIndex..<endIndex).compactMap { index in
+            guard index >= 0 && index < allSentences.count && index < sentenceRanges.count else {
+                return nil
+            }
+            
             var segment = SentenceSegment(
                 text: allSentences[index],
                 range: sentenceRanges[index]
@@ -213,33 +227,54 @@ internal class SpeakEasy: NSObject, ObservableObject {
         do {
             self.setup()
             
+            // Ensure sentences are parsed
+            if allSentences.isEmpty {
+                parseSentences()
+            }
+            
+            // Guard against empty speech
+            guard !allSentences.isEmpty else {
+                print("No sentences to speak")
+                return
+            }
+            
             // Find current sentence based on playback position
             currentSentenceIndex = findSentenceIndex(for: playbackPosition)
             
-            if currentSentenceIndex < allSentences.count {
-                let currentSentence = allSentences[currentSentenceIndex]
-                let utterance = AVSpeechUtterance(string: currentSentence)
-                utterance.voice = voiceByName(name: voice)
-                
-                if turbo {
-                    utterance.rate = min(AVSpeechUtteranceMaximumSpeechRate, AVSpeechUtteranceDefaultSpeechRate * turboConstant)
-                } else if playbackSpeed != 1.0 {
-                    utterance.rate = min(AVSpeechUtteranceMaximumSpeechRate, AVSpeechUtteranceDefaultSpeechRate * playbackSpeed)
-                }
-                
-                try AVAudioSession.sharedInstance().setCategory(.playback, mode: .default)
-                try AVAudioSession.sharedInstance().setActive(true)
-                setupCommandCenter()
-                
-                self.lastUsedVoice = voice
-                self.initialPosition = sentenceRanges[currentSentenceIndex].location
-                
-                DispatchQueue.main.async {
-                    self.updateVisibleSentences()
-                }
-                
-                self.synthesizer.speak(utterance)
+            // Validate index bounds
+            guard currentSentenceIndex >= 0 && currentSentenceIndex < allSentences.count else {
+                print("Invalid sentence index: \(currentSentenceIndex)")
+                return
             }
+            
+            let currentSentence = allSentences[currentSentenceIndex]
+            let utterance = AVSpeechUtterance(string: currentSentence)
+            utterance.voice = voiceByName(name: voice)
+            
+            if turbo {
+                utterance.rate = min(AVSpeechUtteranceMaximumSpeechRate, AVSpeechUtteranceDefaultSpeechRate * turboConstant)
+            } else if playbackSpeed != 1.0 {
+                utterance.rate = min(AVSpeechUtteranceMaximumSpeechRate, AVSpeechUtteranceDefaultSpeechRate * playbackSpeed)
+            }
+            
+            try AVAudioSession.sharedInstance().setCategory(.playback, mode: .default)
+            try AVAudioSession.sharedInstance().setActive(true)
+            setupCommandCenter()
+            
+            self.lastUsedVoice = voice
+            
+            // Safely set initial position
+            if currentSentenceIndex < sentenceRanges.count {
+                self.initialPosition = sentenceRanges[currentSentenceIndex].location
+            } else {
+                self.initialPosition = 0
+            }
+            
+            DispatchQueue.main.async {
+                self.updateVisibleSentences()
+            }
+            
+            self.synthesizer.speak(utterance)
         } catch let error {
             self.errorDescription = error.localizedDescription
             isShowingSpeakingErrorAlert.toggle()
@@ -247,12 +282,16 @@ internal class SpeakEasy: NSObject, ObservableObject {
     }
     
     private func findSentenceIndex(for position: Int) -> Int {
+        guard !sentenceRanges.isEmpty else { return 0 }
+        
         for (index, range) in sentenceRanges.enumerated() {
             if position >= range.location && position < range.location + range.length {
                 return index
             }
         }
-        return max(0, min(sentenceRanges.count - 1, sentenceRanges.count - 1))
+        
+        // If position is beyond all ranges, return last valid index
+        return max(0, sentenceRanges.count - 1)
     }
     
     internal func share(_ voice: String, fileURL: URL) {
