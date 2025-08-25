@@ -11,6 +11,14 @@ import MediaPlayer
 import UIKit
 import SwiftUI
 
+struct SentenceSegment: Identifiable {
+    let id = UUID()
+    let text: String
+    let range: NSRange
+    var currentWordRange: NSRange?
+    var isActive: Bool = false
+}
+
 internal class SpeakEasy: NSObject, ObservableObject {
     internal var errorDescription: String? = nil
     @Published var speech: String = ""
@@ -18,6 +26,14 @@ internal class SpeakEasy: NSObject, ObservableObject {
     
     private var totalCharacters: Int = 0
     @Published var currentWordRange: NSRange?
+    
+    // Sentence-based lazy loading
+    private var allSentences: [String] = []
+    private var sentenceRanges: [NSRange] = []
+    @Published var visibleSentences: [SentenceSegment] = []
+    @Published var currentSentenceIndex: Int = 0
+    @Published var currentWordInSentence: NSRange?
+    private let visibleSentenceCount = 7 // Show 7 sentences at a time
     private let synthesizer: AVSpeechSynthesizer = AVSpeechSynthesizer()
     private var usableVoices: [AVSpeechSynthesisVoice] = AVSpeechSynthesisVoice.speechVoices().filter {
         return $0.language.contains(UserDefaults.standard.stringArray(forKey: "AppleLanguages")?.first ?? "en")
@@ -126,48 +142,117 @@ internal class SpeakEasy: NSObject, ObservableObject {
     internal func setup() {
         ADadta.shared.store(self.speech, forKey: "Mi-Speaks-Speech")
         
-        DispatchQueue.main.async {
+        DispatchQueue.global(qos: .userInitiated).async {
             self.totalCharacters = self.speech.count
+            self.parseSentences()
             
-            // Only create AttributedString for smaller documents to avoid performance issues
-            if self.speech.count < 50_000 {
-                self.attributedSpeech = AttributedString(stringLiteral: self.speech)
-                self.attributedSpeech?.backgroundColor = .clear
-                self.attributedSpeech?.font = .title
-            } else {
-                // For large documents, use plain text
-                self.attributedSpeech = nil
+            DispatchQueue.main.async {
+                self.updateVisibleSentences()
+                
+                // Update slider position
+                if self.totalCharacters > 0 {
+                    self.sliderPosition = Float(self.playbackPosition) / Float(self.totalCharacters)
+                }
             }
-            
-            // Update slider position
-            if self.totalCharacters > 0 {
-                self.sliderPosition = Float(self.playbackPosition) / Float(self.totalCharacters)
+        }
+    }
+    
+    private func parseSentences() {
+        allSentences.removeAll()
+        sentenceRanges.removeAll()
+        
+        let text = speech as NSString
+        var currentPosition = 0
+        
+        // Split on sentence endings and paragraph breaks
+        let sentencePattern = #"[.!?]+\s*|[\r\n]+"#
+        let regex = try! NSRegularExpression(pattern: sentencePattern)
+        let matches = regex.matches(in: speech, range: NSRange(location: 0, length: speech.count))
+        
+        var lastEnd = 0
+        for match in matches {
+            let sentenceEnd = match.range.location + match.range.length
+            if sentenceEnd > lastEnd {
+                let sentenceRange = NSRange(location: lastEnd, length: sentenceEnd - lastEnd)
+                let sentence = text.substring(with: sentenceRange).trimmingCharacters(in: .whitespacesAndNewlines)
+                
+                if !sentence.isEmpty && sentence.count > 3 {
+                    allSentences.append(sentence)
+                    sentenceRanges.append(sentenceRange)
+                }
             }
+            lastEnd = sentenceEnd
+        }
+        
+        // Add remaining text if any
+        if lastEnd < speech.count {
+            let finalRange = NSRange(location: lastEnd, length: speech.count - lastEnd)
+            let finalText = text.substring(with: finalRange).trimmingCharacters(in: .whitespacesAndNewlines)
+            if !finalText.isEmpty {
+                allSentences.append(finalText)
+                sentenceRanges.append(finalRange)
+            }
+        }
+    }
+    
+    private func updateVisibleSentences() {
+        let startIndex = max(0, currentSentenceIndex - visibleSentenceCount / 2)
+        let endIndex = min(allSentences.count, startIndex + visibleSentenceCount)
+        
+        visibleSentences = Array(startIndex..<endIndex).map { index in
+            var segment = SentenceSegment(
+                text: allSentences[index],
+                range: sentenceRanges[index]
+            )
+            segment.isActive = (index == currentSentenceIndex)
+            return segment
         }
     }
 
     internal func speak(_ voice: String) {
         do {
             self.setup()
-            let startIndex = speech.index(speech.startIndex, offsetBy: playbackPosition, limitedBy: speech.endIndex) ?? speech.endIndex
-            let speechToSpeak = String(speech[startIndex...])
-            let utterance = AVSpeechUtterance(string: speechToSpeak)
-            utterance.voice = voiceByName(name: voice)
-            if turbo {
-                utterance.rate = min(AVSpeechUtteranceMaximumSpeechRate, AVSpeechUtteranceDefaultSpeechRate * turboConstant)
-            } else if playbackSpeed != 1.0 {
-                utterance.rate = min(AVSpeechUtteranceMaximumSpeechRate, AVSpeechUtteranceDefaultSpeechRate * playbackSpeed)
+            
+            // Find current sentence based on playback position
+            currentSentenceIndex = findSentenceIndex(for: playbackPosition)
+            
+            if currentSentenceIndex < allSentences.count {
+                let currentSentence = allSentences[currentSentenceIndex]
+                let utterance = AVSpeechUtterance(string: currentSentence)
+                utterance.voice = voiceByName(name: voice)
+                
+                if turbo {
+                    utterance.rate = min(AVSpeechUtteranceMaximumSpeechRate, AVSpeechUtteranceDefaultSpeechRate * turboConstant)
+                } else if playbackSpeed != 1.0 {
+                    utterance.rate = min(AVSpeechUtteranceMaximumSpeechRate, AVSpeechUtteranceDefaultSpeechRate * playbackSpeed)
+                }
+                
+                try AVAudioSession.sharedInstance().setCategory(.playback, mode: .default)
+                try AVAudioSession.sharedInstance().setActive(true)
+                setupCommandCenter()
+                
+                self.lastUsedVoice = voice
+                self.initialPosition = sentenceRanges[currentSentenceIndex].location
+                
+                DispatchQueue.main.async {
+                    self.updateVisibleSentences()
+                }
+                
+                self.synthesizer.speak(utterance)
             }
-            try AVAudioSession.sharedInstance().setCategory(.playback, mode: .default)
-            try AVAudioSession.sharedInstance().setActive(true)
-            setupCommandCenter()
-            self.lastUsedVoice = voice;
-            self.initialPosition = self.playbackPosition
-            self.synthesizer.speak(utterance)
         } catch let error {
             self.errorDescription = error.localizedDescription
             isShowingSpeakingErrorAlert.toggle()
         }
+    }
+    
+    private func findSentenceIndex(for position: Int) -> Int {
+        for (index, range) in sentenceRanges.enumerated() {
+            if position >= range.location && position < range.location + range.length {
+                return index
+            }
+        }
+        return max(0, min(sentenceRanges.count - 1, sentenceRanges.count - 1))
     }
     
     internal func share(_ voice: String, fileURL: URL) {
@@ -425,17 +510,32 @@ extension SpeakEasy: AVSpeechSynthesizerDelegate {
     
     func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) {
         clearHighlight()
+        
         if !self.isStopping {
-            self.playbackPosition = self.totalCharacters
+            // Move to next sentence
+            currentSentenceIndex += 1
+            
+            if currentSentenceIndex < allSentences.count {
+                // Continue with next sentence
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+                    self.speak(self.lastUsedVoice ?? "")
+                }
+                return
+            } else {
+                // Finished all sentences
+                self.playbackPosition = self.totalCharacters
+            }
         }
+        
         try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
         self.isStopping = false
         self.isSpeaking = false
         self.isPaused = false
         
-        // Update slider to end
-        if totalCharacters > 0 {
-            sliderPosition = Float(playbackPosition) / Float(totalCharacters)
+        DispatchQueue.main.async {
+            if self.totalCharacters > 0 {
+                self.sliderPosition = Float(self.playbackPosition) / Float(self.totalCharacters)
+            }
         }
     }
     
@@ -449,22 +549,20 @@ extension SpeakEasy: AVSpeechSynthesizerDelegate {
             self.playbackPosition = newPosition
             self.playedCount = newPlayedCount
             
-            // Update slider position (throttle updates for performance)
+            // Update slider position
             if self.totalCharacters > 0 {
                 let newSliderPosition = Float(self.playbackPosition) / Float(self.totalCharacters)
-                if abs(newSliderPosition - self.sliderPosition) > 0.01 {
+                if abs(newSliderPosition - self.sliderPosition) > 0.005 {
                     self.sliderPosition = newSliderPosition
                 }
             }
             
-            // Only highlight for smaller documents
-            if let text = self.attributedSpeech {
-                let fullTextRange = NSRange(location: self.playbackPosition, length: characterRange.length)
-                self.currentWordRange = fullTextRange
-                
-                if let range = Range(fullTextRange, in: text) {
-                    self.highlight(range)
-                }
+            // Update current word in current sentence
+            self.currentWordInSentence = characterRange
+            
+            // Update visible sentences to highlight current word
+            if let sentenceIndex = self.visibleSentences.firstIndex(where: { $0.isActive }) {
+                self.visibleSentences[sentenceIndex].currentWordRange = characterRange
             }
         }
     }
