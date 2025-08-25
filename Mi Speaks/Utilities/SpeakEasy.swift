@@ -16,22 +16,8 @@ internal class SpeakEasy: NSObject, ObservableObject {
     @Published var speech: String = ""
     @Published var speechId: UUID = UUID()
     
-    private var speechChunks: [String] = []
-    private var determineChunkFromPlaybackPosition: Int {
-        guard self.speechChunks.count > 0 && self.speech.count > 0 else {
-            return 0
-        }
-        let chunk = Int(
-            ceil(
-                    Double(self.playbackPosition)
-                    /
-                    Double(self.windowSize)
-            )
-        )
-        return max(0, min(chunk - 1, self.speechChunks.count - 1))
-    }
-    private var playingChunk: Int = 0
-    private var previousChunk: Int = -1
+    private var totalCharacters: Int = 0
+    @Published var currentWordRange: NSRange?
     private let synthesizer: AVSpeechSynthesizer = AVSpeechSynthesizer()
     private var usableVoices: [AVSpeechSynthesisVoice] = AVSpeechSynthesisVoice.speechVoices().filter {
         return $0.language.contains(UserDefaults.standard.stringArray(forKey: "AppleLanguages")?.first ?? "en")
@@ -45,9 +31,9 @@ internal class SpeakEasy: NSObject, ObservableObject {
     @Published var playbackPosition: Int = 0
     private var initialPosition: Int = 0
     @Published var cursorPercentage: Int?
-    @Published var chunkStartPercentage: Int?
     @Published var exportProgress: Float = 0.0
     @Published var isExporting: Bool = false
+    @Published var sliderPosition: Float = 0.0
     @Published var attributedSpeech: AttributedString?
     
     @Published var turbo = false
@@ -77,9 +63,6 @@ internal class SpeakEasy: NSObject, ObservableObject {
         return min(percent, 100)
     }
     
-    private var speakingSpeech: String = ""
-    private var windowSize: Int = 1_000
-    private var currentWindow: Int = 0
     private var turboConstant: Float = 1.25
     public var availablePlaybackSpeeds: [Float] = [0.5, 0.75, 1.0, 1.25, 1.5, 1.75, 2.0]
     
@@ -91,15 +74,7 @@ internal class SpeakEasy: NSObject, ObservableObject {
 
     override init() {
         super.init()
-        #if targetEnvironment(macCatalyst)
-            windowSize = 10_000
-        #else
-            if UIDevice.current.model == "iPad" {
-                windowSize = 5_000
-            } else {
-                windowSize = 1_000
-            }
-        #endif
+        // No longer using window size for continuous text
         self.speech = ADadta.shared.string("Mi-Speaks-Speech") ?? ""
         _ = processSpeechQueue()
         self.setup()
@@ -151,33 +126,24 @@ internal class SpeakEasy: NSObject, ObservableObject {
     internal func setup() {
         objectWillChange.send()
         ADadta.shared.store(self.speech, forKey: "Mi-Speaks-Speech")
-        if !self.isSpeaking {
-            self.playingChunk = self.determineChunkFromPlaybackPosition
-        } else {
-            self.playingChunk += 1
-        }
         
-        if self.speech.count > 0 {
-            self.speechChunks = self.speech.split(by: self.windowSize)
-            self.speakingSpeech = self.speechChunks[min(self.speechChunks.count - 1, self.playingChunk)]
-        }
-        
-        if !self.isSpeaking && self.speechChunks.count > 0 {
-            let chunkSpokenPosition = max(0, self.playbackPosition % self.windowSize)
-            if (self.speakingSpeech.count - 1 >= chunkSpokenPosition) {
-                self.speakingSpeech = String(self.speakingSpeech[self.speakingSpeech.index(self.speakingSpeech.startIndex, offsetBy: chunkSpokenPosition)...])
-            }
-        }
-        
-        self.attributedSpeech = AttributedString(stringLiteral: self.speakingSpeech)
+        self.totalCharacters = self.speech.count
+        self.attributedSpeech = AttributedString(stringLiteral: self.speech)
         self.attributedSpeech?.backgroundColor = .clear
         self.attributedSpeech?.font = .title
+        
+        // Update slider position
+        if totalCharacters > 0 {
+            sliderPosition = Float(playbackPosition) / Float(totalCharacters)
+        }
     }
 
     internal func speak(_ voice: String) {
         do {
             self.setup()
-            let utterance = AVSpeechUtterance(string: speakingSpeech)
+            let startIndex = speech.index(speech.startIndex, offsetBy: playbackPosition, limitedBy: speech.endIndex) ?? speech.endIndex
+            let speechToSpeak = String(speech[startIndex...])
+            let utterance = AVSpeechUtterance(string: speechToSpeak)
             utterance.voice = voiceByName(name: voice)
             if turbo {
                 utterance.rate = min(AVSpeechUtteranceMaximumSpeechRate, AVSpeechUtteranceDefaultSpeechRate * turboConstant)
@@ -413,11 +379,16 @@ internal class SpeakEasy: NSObject, ObservableObject {
     
     func clearHighlight() {
         self.attributedSpeech?.backgroundColor = .clear
-        currentWindow = 0
+    }
+    
+    func setPlaybackPosition(percentage: Float) {
+        let newPosition = Int(Float(totalCharacters) * percentage)
+        playbackPosition = min(max(0, newPosition), totalCharacters)
+        sliderPosition = percentage
     }
 }
 
-extension String: LocalizedError {
+extension String: @retroactive LocalizedError {
     public var errorDescription: String? { return self }
 }
 
@@ -425,13 +396,6 @@ extension SpeakEasy: AVSpeechSynthesizerDelegate {
     func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didStart utterance: AVSpeechUtterance) {
         self.isSpeaking = true
         self.isPaused = false
-        
-        if self.playingChunk != self.previousChunk {
-            self.previousChunk = self.playingChunk
-            DispatchQueue.main.async {
-                self.chunkStartPercentage = self.playingChunk * 100
-            }
-        }
     }
     
     func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didPause utterance: AVSpeechUtterance) {
@@ -452,58 +416,39 @@ extension SpeakEasy: AVSpeechSynthesizerDelegate {
     }
     
     func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) {
-        
         clearHighlight()
-        if self.playingChunk >= self.speechChunks.count - 1 && !self.isStopping{
-            self.playbackPosition = 0
-            try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
-            self.isSpeaking = false
-            self.isPaused = false
-        } else if !self.isStopping {
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) {
-                self.speak(self.lastUsedVoice ?? "")
-            }
-        } else {
-            try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
-            self.isStopping = false
-            self.isSpeaking = false
-            self.isPaused = false
+        if !self.isStopping {
+            self.playbackPosition = self.totalCharacters
+        }
+        try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+        self.isStopping = false
+        self.isSpeaking = false
+        self.isPaused = false
+        
+        // Update slider to end
+        if totalCharacters > 0 {
+            sliderPosition = Float(playbackPosition) / Float(totalCharacters)
         }
     }
     
     func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, willSpeakRangeOfSpeechString characterRange: NSRange, utterance: AVSpeechUtterance) {
-        let chunkposition = (
-            self.playingChunk
-            *
-            self.windowSize
-        )
-        
-        
-        self.playbackPosition = chunkposition + (self.initialPosition - chunkposition)
-        +
-        characterRange.location
-        
+        self.playbackPosition = self.initialPosition + characterRange.location
         self.playedCount = self.playbackPosition + characterRange.length
         
         DispatchQueue.main.async { [weak self] in
             guard let self = self else { return }
             
-            if self.attributedSpeech == nil || self.attributedSpeech?.characters.count != self.speakingSpeech.count {
-                self.attributedSpeech = AttributedString(stringLiteral: self.speakingSpeech)
-                self.attributedSpeech?.backgroundColor = .clear
-                self.attributedSpeech?.font = .title
+            // Update slider position
+            if self.totalCharacters > 0 {
+                self.sliderPosition = Float(self.playbackPosition) / Float(self.totalCharacters)
             }
             
-            let scaledRange = NSRange(location:characterRange.location, length: characterRange.length)
-            if let text = self.attributedSpeech, let range = Range(scaledRange, in: text) {
+            // Highlight current word in full text
+            let fullTextRange = NSRange(location: self.playbackPosition, length: characterRange.length)
+            self.currentWordRange = fullTextRange
+            
+            if let text = self.attributedSpeech, let range = Range(fullTextRange, in: text) {
                 self.highlight(range)
-                
-                let percentage = Float(characterRange.location + characterRange.length) / Float(text.characters.count)
-                let newPercentage = Int(percentage * 1000)
-                
-                if abs(newPercentage - (self.cursorPercentage ?? 0)) > 10 {
-                    self.cursorPercentage = newPercentage
-                }
             }
         }
     }
