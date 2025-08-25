@@ -105,6 +105,8 @@ struct ContentView: View {
                                     SentenceView(
                                         sentence: sentence,
                                         isCenter: sentence.isActive,
+                                        sentenceIndex: index,
+                                        totalSentences: spek.visibleSentences.count,
                                         onTap: {
                                             if !spek.isSpeaking && !spek.isPaused {
                                                 self.editText = true
@@ -474,6 +476,8 @@ extension UIFont {
 struct SentenceView: View {
     let sentence: SentenceSegment
     let isCenter: Bool
+    let sentenceIndex: Int
+    let totalSentences: Int
     let onTap: () -> Void
     
     var body: some View {
@@ -485,7 +489,8 @@ struct SentenceView: View {
                 // Regular text
                 Text(sentence.text)
                     .font(isCenter ? .title : .title2)
-                    .foregroundColor(isCenter ? .primary : .secondary)
+                    .foregroundColor(isCenter ? .primary : .secondary.opacity(0.5))
+                    .frame(maxWidth: .infinity, alignment: isCenter ? .center : .leading)
             }
         }
         .opacity(fadeOpacity())
@@ -517,7 +522,7 @@ struct SentenceView: View {
                     .fixedSize(horizontal: true, vertical: false)
             }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: .infinity, alignment: isCenter ? .center : .leading)
     }
     
     private func findCurrentWordIndex(words: [String.SubSequence], wordRange: NSRange) -> Int {
@@ -537,8 +542,18 @@ struct SentenceView: View {
     private func fadeOpacity() -> Double {
         if isCenter {
             return 1.0
-        } else {
-            return 0.6
         }
+        
+        // Calculate fade based on distance from center
+        let centerIndex = totalSentences / 2
+        let distance = abs(sentenceIndex - centerIndex)
+        let maxDistance = Double(totalSentences / 2)
+        
+        // Gradual fade from 0.8 to 0.3 based on distance
+        let minOpacity = 0.3
+        let maxOpacity = 0.8
+        let opacity = maxOpacity - (Double(distance) / maxDistance) * (maxOpacity - minOpacity)
+        
+        return max(minOpacity, opacity)
     }
 }

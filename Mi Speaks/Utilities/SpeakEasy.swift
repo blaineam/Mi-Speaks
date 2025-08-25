@@ -142,18 +142,14 @@ internal class SpeakEasy: NSObject, ObservableObject {
     internal func setup() {
         ADadta.shared.store(self.speech, forKey: "Mi-Speaks-Speech")
         
-        DispatchQueue.global(qos: .userInitiated).async {
-            self.totalCharacters = self.speech.count
-            self.parseSentences()
-            
-            DispatchQueue.main.async {
-                self.updateVisibleSentences()
-                
-                // Update slider position
-                if self.totalCharacters > 0 {
-                    self.sliderPosition = Float(self.playbackPosition) / Float(self.totalCharacters)
-                }
-            }
+        // Parse sentences synchronously to avoid race conditions
+        self.totalCharacters = self.speech.count
+        self.parseSentences()
+        self.updateVisibleSentences()
+        
+        // Update slider position
+        if self.totalCharacters > 0 {
+            self.sliderPosition = Float(self.playbackPosition) / Float(self.totalCharacters)
         }
     }
     
@@ -162,7 +158,6 @@ internal class SpeakEasy: NSObject, ObservableObject {
         sentenceRanges.removeAll()
         
         let text = speech as NSString
-        var currentPosition = 0
         
         // Split on sentence endings and paragraph breaks
         let sentencePattern = #"[.!?]+\s*|[\r\n]+"#
@@ -225,29 +220,27 @@ internal class SpeakEasy: NSObject, ObservableObject {
 
     internal func speak(_ voice: String) {
         do {
-            // Only setup on first call, not when continuing between sentences
-            if !self.isSpeaking && !self.isPaused {
-                self.setup()
-            }
-            
-            // Ensure sentences are parsed
+            // Ensure sentences are parsed before speaking
             if allSentences.isEmpty {
-                parseSentences()
+                self.parseSentences()
+                if allSentences.isEmpty {
+                    print("No sentences to speak")
+                    return
+                }
             }
             
-            // Guard against empty speech
-            guard !allSentences.isEmpty else {
-                print("No sentences to speak")
-                return
+            // Only find sentence index on initial start
+            if !self.isSpeaking && !self.isPaused {
+                currentSentenceIndex = findSentenceIndex(for: playbackPosition)
             }
-            
-            // Find current sentence based on playback position
-            currentSentenceIndex = findSentenceIndex(for: playbackPosition)
             
             // Validate index bounds
-            guard currentSentenceIndex >= 0 && currentSentenceIndex < allSentences.count else {
-                print("Invalid sentence index: \(currentSentenceIndex)")
-                return
+            if currentSentenceIndex < 0 || currentSentenceIndex >= allSentences.count {
+                print("Invalid sentence index: \(currentSentenceIndex), resetting to 0")
+                currentSentenceIndex = 0 // Reset to beginning if invalid
+                if allSentences.isEmpty {
+                    return
+                }
             }
             
             let currentSentence = allSentences[currentSentenceIndex]
@@ -287,6 +280,12 @@ internal class SpeakEasy: NSObject, ObservableObject {
     private func findSentenceIndex(for position: Int) -> Int {
         guard !sentenceRanges.isEmpty else { return 0 }
         
+        // Handle position at the very beginning
+        if position <= 0 {
+            return 0
+        }
+        
+        // Find the sentence containing this position
         for (index, range) in sentenceRanges.enumerated() {
             if position >= range.location && position < range.location + range.length {
                 return index
@@ -294,6 +293,17 @@ internal class SpeakEasy: NSObject, ObservableObject {
         }
         
         // If position is beyond all ranges, return last valid index
+        if position >= totalCharacters {
+            return max(0, sentenceRanges.count - 1)
+        }
+        
+        // Find the closest sentence
+        for (index, range) in sentenceRanges.enumerated() {
+            if position < range.location {
+                return max(0, index - 1)
+            }
+        }
+        
         return max(0, sentenceRanges.count - 1)
     }
     
@@ -508,6 +518,10 @@ internal class SpeakEasy: NSObject, ObservableObject {
         let newPosition = Int(Float(totalCharacters) * percentage)
         playbackPosition = min(max(0, newPosition), totalCharacters)
         sliderPosition = percentage
+        
+        // Update the current sentence index based on new position
+        currentSentenceIndex = findSentenceIndex(for: playbackPosition)
+        updateVisibleSentences()
     }
 }
 
@@ -549,18 +563,21 @@ extension SpeakEasy: AVSpeechSynthesizerDelegate {
             }
             
             // Move to next sentence
-            currentSentenceIndex += 1
+            let nextIndex = currentSentenceIndex + 1
             
-            if currentSentenceIndex < allSentences.count {
+            if nextIndex < allSentences.count {
                 // Continue with next sentence
+                currentSentenceIndex = nextIndex
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
-                    self.speak(self.lastUsedVoice ?? "")
+                    if !self.isStopping && self.lastUsedVoice != nil {
+                        self.speak(self.lastUsedVoice!)
+                    }
                 }
                 return
             } else {
                 // Finished all sentences
                 self.playbackPosition = self.totalCharacters
-                currentSentenceIndex = allSentences.count - 1 // Keep at last sentence
+                currentSentenceIndex = max(0, allSentences.count - 1) // Keep at last sentence
             }
         }
         
