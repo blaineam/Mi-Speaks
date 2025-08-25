@@ -65,34 +65,37 @@ class SpeechesManager: ObservableObject {
     
     func restore() {
         Task.detached {
-                ADadta.shared.getAll()?.forEach({ (key: String, value: [Any]?) in
-                    guard let string = value else {
-                        print("could not parse value")
-                        return;
-                    }
-                let speechKey = key.replacing(
-                    "Mi-Speaks-Speech-",
-                    with: ""
-                ).replacing(
-                    ".plist",
-                    with: ""
-                )
-                print(speechKey)
+            ADadta.shared.getAll()?.forEach({ (key: String, value: [Any]?) in
+                // Only process files that are speech files
+                guard key.hasPrefix("Mi-Speaks-Speech-") && key.hasSuffix(".plist") else {
+                    return
+                }
+                
+                guard let string = value else {
+                    print("could not parse value for key: \(key)")
+                    return
+                }
+                
+                let speechKey = key.replacingOccurrences(of: "Mi-Speaks-Speech-", with: "")
+                                   .replacingOccurrences(of: ".plist", with: "")
+                
                 guard let uuid = UUID(uuidString: speechKey) else {
-                    print("could not parse speech uuid")
-                    return;
+                    print("could not parse speech uuid from: \(speechKey)")
+                    return
                 }
+                
                 if self.speeches.contains(where: { $0.id == uuid }) {
-                    return;
+                    return
                 }
-                    DispatchQueue.main.async {
-                        
-                    self.speeches.append(Speech(
+                
+                DispatchQueue.main.async {
+                    let speech = Speech(
                         id: uuid,
                         length: (string.first as? String)?.count ?? 0
-                    ))
+                    )
+                    self.speeches.append(speech)
                     self.sync()
-                    }
+                }
             })
         }
     }
