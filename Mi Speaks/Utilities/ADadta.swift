@@ -16,23 +16,30 @@ class ADadta {
     init(destination: URL) {
         Destination = destination
         
+        // Ensure destination directory exists
+        try? FileManager.default.createDirectory(at: destination, withIntermediateDirectories: true)
+        
         // Migrate from old local Documents directory
         let legacySpeechDirectory = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
         let legacySpeeches = try? FileManager.default.contentsOfDirectory(atPath: legacySpeechDirectory.path())
         for legacySpeech in legacySpeeches ?? [] {
-            try? FileManager.default.moveItem(at: legacySpeechDirectory.appending(path: legacySpeech) , to: destination.appending(path: legacySpeech))
-            print("Restoring from local: \(legacySpeech)")
+            if legacySpeech.hasSuffix(".plist") {
+                try? FileManager.default.moveItem(at: legacySpeechDirectory.appending(path: legacySpeech) , to: destination.appending(path: legacySpeech))
+                print("Restoring from local: \(legacySpeech)")
+            }
         }
         
         // Migrate from old iCloud Documents folder to new Mi Speaks Documents folder
         if let oldICloudDocuments = FileManager.default.url(forUbiquityContainerIdentifier: nil)?.appending(path: "Documents") {
             let oldSpeeches = try? FileManager.default.contentsOfDirectory(atPath: oldICloudDocuments.path())
             for oldSpeech in oldSpeeches ?? [] {
-                let oldPath = oldICloudDocuments.appending(path: oldSpeech)
-                let newPath = destination.appending(path: oldSpeech)
-                if !FileManager.default.fileExists(atPath: newPath.path()) {
-                    try? FileManager.default.moveItem(at: oldPath, to: newPath)
-                    print("Migrating from old iCloud folder: \(oldSpeech)")
+                if oldSpeech.hasSuffix(".plist") {
+                    let oldPath = oldICloudDocuments.appending(path: oldSpeech)
+                    let newPath = destination.appending(path: oldSpeech)
+                    if !FileManager.default.fileExists(atPath: newPath.path()) {
+                        try? FileManager.default.moveItem(at: oldPath, to: newPath)
+                        print("Migrating from old iCloud folder: \(oldSpeech)")
+                    }
                 }
             }
         }
