@@ -75,6 +75,19 @@ struct ContentView: View {
                     Image(systemName: "photo.on.rectangle")
                 }
                 Spacer()
+                if !spek.speech.isEmpty {
+                    Button(action: {
+                        withAnimation(.easeInOut(duration: 0.2)) {
+                            self.editText.toggle()
+                        }
+                        if self.editText {
+                            focused = true
+                        }
+                    }) {
+                        Image(systemName: editText ? "doc.text" : "pencil")
+                    }
+                    Spacer()
+                }
                 Button {
                     spek.speech = ""
                 } label: {
@@ -200,14 +213,28 @@ struct ContentView: View {
                     }
                 }
                 Spacer()
-                Text(
-                    String(
-                        spek.calcPlaybackPercentage()
+                if !spek.isSpeaking && !spek.isPaused && spek.playbackPosition > 0 {
+                    Button(action: {
+                        self.editText = false
+                        cursorPosition = spek.playbackPosition
+                    }) {
+                        VStack(spacing: 2) {
+                            Image(systemName: "location")
+                            Text("\(spek.calcPlaybackPercentage())%")
+                                .font(.caption2)
+                        }
+                    }
+                    Spacer()
+                } else {
+                    Text(
+                        String(
+                            spek.calcPlaybackPercentage()
+                        )
+                        +
+                        "%"
                     )
-                    +
-                    "%"
-                )
-                Spacer()
+                    Spacer()
+                }
                 Button {
                     self.showHelp.toggle()
                 } label: {
@@ -296,11 +323,11 @@ struct ContentView: View {
             }
             if self.speechSelected {
                 self.speechSelected = false
+                self.editText = false
             } else if entitlementManager.hasPremium {
                 speechesManager.update(id: spek.speechId, speech: newSpeech)
             }
             
-            self.editText = true
             spek.setup()
             spek.stop()
         }
