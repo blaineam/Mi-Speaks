@@ -86,21 +86,25 @@ struct ContentView: View {
             if !self.editText && !spek.speech.isEmpty {
                 ScrollViewReader { (proxy: ScrollViewProxy) in
                     ScrollView {
-                        Text(spek.attributedSpeech!).highPriorityGesture(TapGesture(count: 1).onEnded({ _ in
-                            if !spek.isSpeaking && !spek.isPaused {
-                                self.editText = true
-                            }
-                        }))
-                        .overlay {
-                            VStack {
-                                ForEach(0..<1000) { i in
-                                    Spacer().frame(minHeight:0).id(i)
+                        Text(spek.attributedSpeech ?? AttributedString(""))
+                            .highPriorityGesture(TapGesture(count: 1).onEnded({ _ in
+                                if !spek.isSpeaking && !spek.isPaused {
+                                    self.editText = true
+                                }
+                            }))
+                            .overlay {
+                                VStack {
+                                    ForEach(0..<100) { i in
+                                        Spacer().frame(minHeight:0).id(i * 10)
+                                    }
                                 }
                             }
-                        }
-                    }.onChange(of: spek.cursorPercentage) { percentage in
-                        withAnimation {
-                            proxy.scrollTo(percentage, anchor: .center)
+                    }
+                    .onChange(of: spek.cursorPercentage) { percentage in
+                        if let percentage = percentage {
+                            withAnimation(.easeInOut(duration: 0.3)) {
+                                proxy.scrollTo(percentage, anchor: .center)
+                            }
                         }
                     }
                 }
