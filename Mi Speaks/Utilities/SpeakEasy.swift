@@ -31,6 +31,7 @@ internal class SpeakEasy: NSObject, ObservableObject {
         return max(0, min(chunk - 1, self.speechChunks.count - 1))
     }
     private var playingChunk: Int = 0
+    private var previousChunk: Int = -1
     private let synthesizer: AVSpeechSynthesizer = AVSpeechSynthesizer()
     private var usableVoices: [AVSpeechSynthesisVoice] = AVSpeechSynthesisVoice.speechVoices().filter {
         return $0.language.contains(UserDefaults.standard.stringArray(forKey: "AppleLanguages")?.first ?? "en")
@@ -44,6 +45,7 @@ internal class SpeakEasy: NSObject, ObservableObject {
     @Published var playbackPosition: Int = 0
     private var initialPosition: Int = 0
     @Published var cursorPercentage: Int?
+    @Published var shouldScrollToChunkStart: Bool = false
     @Published var attributedSpeech: AttributedString?
     
     @Published var turbo = false
@@ -298,6 +300,13 @@ extension SpeakEasy: AVSpeechSynthesizerDelegate {
     func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didStart utterance: AVSpeechUtterance) {
         self.isSpeaking = true
         self.isPaused = false
+        
+        if self.playingChunk != self.previousChunk {
+            self.previousChunk = self.playingChunk
+            DispatchQueue.main.async {
+                self.shouldScrollToChunkStart = true
+            }
+        }
     }
     
     func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didPause utterance: AVSpeechUtterance) {

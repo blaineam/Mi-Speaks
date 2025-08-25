@@ -120,6 +120,14 @@ struct ContentView: View {
                             }
                         }
                     }
+                    .onChange(of: spek.shouldScrollToChunkStart) { shouldScroll in
+                        if shouldScroll {
+                            withAnimation(.easeInOut(duration: 0.5)) {
+                                proxy.scrollTo(0, anchor: .top)
+                            }
+                            spek.shouldScrollToChunkStart = false
+                        }
+                    }
                 }
             } else {
                 SpeechEditor(text: $spek.speech, cursorPosition: $cursorPosition)
@@ -149,7 +157,7 @@ struct ContentView: View {
                     Menu {
                         ForEach(spek.availablePlaybackSpeeds, id: \.self) { speed in
                             Button(action: {
-                                if !entitlementManager.hasPremium && speed != 1.0 {
+                                if !entitlementManager.hasPremium {
                                     showPremium = true
                                     return
                                 }
@@ -160,6 +168,11 @@ struct ContentView: View {
                                     Text("\(speed, specifier: "%.2g")x")
                                     if spek.playbackSpeed == speed && !spek.turbo {
                                         Image(systemName: "checkmark")
+                                    }
+                                    if !entitlementManager.hasPremium && speed != 1.0 {
+                                        Image(systemName: "crown.fill")
+                                            .foregroundColor(.orange)
+                                            .font(.caption)
                                     }
                                 }
                             }
@@ -179,6 +192,11 @@ struct ContentView: View {
                                 Text("Turbo (1.25x)")
                                 if spek.turbo {
                                     Image(systemName: "checkmark")
+                                }
+                                if !entitlementManager.hasPremium {
+                                    Image(systemName: "crown.fill")
+                                        .foregroundColor(.orange)
+                                        .font(.caption)
                                 }
                             }
                         }
