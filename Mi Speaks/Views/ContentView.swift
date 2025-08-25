@@ -133,15 +133,52 @@ struct ContentView: View {
                 
                 if !spek.isSpeaking && !spek.isPaused {
                     Spacer()
-                    Button(action: {
-                        if !entitlementManager.hasPremium {
-                            showPremium = true
-                            return
+                    Menu {
+                        ForEach(spek.availablePlaybackSpeeds, id: \.self) { speed in
+                            Button(action: {
+                                if !entitlementManager.hasPremium && speed != 1.0 {
+                                    showPremium = true
+                                    return
+                                }
+                                spek.playbackSpeed = speed
+                                spek.turbo = false
+                            }) {
+                                HStack {
+                                    Text("\(speed, specifier: "%.2g")x")
+                                    if spek.playbackSpeed == speed && !spek.turbo {
+                                        Image(systemName: "checkmark")
+                                    }
+                                }
+                            }
                         }
-                        spek.turbo.toggle()
-                    }, label: {
-                        Image(systemName: spek.turbo ? "bolt.slash" : "bolt")
-                    })
+                        Divider()
+                        Button(action: {
+                            if !entitlementManager.hasPremium {
+                                showPremium = true
+                                return
+                            }
+                            spek.turbo.toggle()
+                            if spek.turbo {
+                                spek.playbackSpeed = 1.0
+                            }
+                        }) {
+                            HStack {
+                                Text("Turbo (1.25x)")
+                                if spek.turbo {
+                                    Image(systemName: "checkmark")
+                                }
+                            }
+                        }
+                    } label: {
+                        if spek.turbo {
+                            Image(systemName: "bolt.fill")
+                        } else if spek.playbackSpeed != 1.0 {
+                            Text("\(spek.playbackSpeed, specifier: "%.2g")x")
+                                .font(.body)
+                        } else {
+                            Image(systemName: "gauge")
+                        }
+                    }
                     Spacer()
                     Button(action: {
                         if !entitlementManager.hasPremium {
