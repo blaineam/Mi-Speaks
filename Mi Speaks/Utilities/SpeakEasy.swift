@@ -285,6 +285,7 @@ internal class SpeakEasy: NSObject, ObservableObject {
                         
                         try? FileManager.default.removeItem(at: chunkURL)
                         var chunkOutput: AVAudioFile?
+                        var hasWrittenAudio = false
                         
                         self.synthesizer.write(utterance) { buffer in
                             guard let pcmBuffer = buffer as? AVAudioPCMBuffer else { return }
@@ -297,9 +298,12 @@ internal class SpeakEasy: NSObject, ObservableObject {
                                             commonFormat: pcmBuffer.format.commonFormat,
                                             interleaved: pcmBuffer.format.isInterleaved
                                         )
-                                        outputFormat = pcmBuffer.format
+                                        if outputFormat == nil {
+                                            outputFormat = pcmBuffer.format
+                                        }
                                     }
                                     try chunkOutput?.write(from: pcmBuffer)
+                                    hasWrittenAudio = true
                                 } catch {
                                     DispatchQueue.main.async {
                                         self.errorDescription = error.localizedDescription
@@ -311,7 +315,9 @@ internal class SpeakEasy: NSObject, ObservableObject {
                         }
                         
                         DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
-                            chunkFiles.append(chunkURL)
+                            if hasWrittenAudio {
+                                chunkFiles.append(chunkURL)
+                            }
                             self.exportProgress = Float(index + 1) / Float(chunks.count) * 0.8 // 80% for generation
                             continuation.resume()
                         }
@@ -319,7 +325,10 @@ internal class SpeakEasy: NSObject, ObservableObject {
                 }
                 
                 // Merge all chunk files
-                try await mergeAudioFiles(chunkFiles, outputURL: fileURL, format: outputFormat!)
+                guard let format = outputFormat else {
+                    throw "Failed to determine audio format"
+                }
+                try await mergeAudioFiles(chunkFiles, outputURL: fileURL, format: format)
                 
                 // Cleanup
                 try? FileManager.default.removeItem(at: tempDir)
