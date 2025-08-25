@@ -97,7 +97,7 @@ struct ContentView: View {
             }
             .font(.title)
             if !self.editText && !spek.speech.isEmpty {
-                ScrollViewReader { (proxy: ScrollViewProxy) in
+                VStack(spacing: 10) {
                     ScrollView {
                         Text(spek.attributedSpeech ?? AttributedString(""))
                             .highPriorityGesture(TapGesture(count: 1).onEnded({ _ in
@@ -105,29 +105,29 @@ struct ContentView: View {
                                     self.editText = true
                                 }
                             }))
-                            .overlay {
-                                VStack {
-                                    ForEach(0..<100) { i in
-                                        Spacer().frame(minHeight:0).id(i * 10)
-                                    }
-                                }
-                            }
+                            .padding()
                     }
-                    .onChange(of: spek.cursorPercentage) { percentage in
-                        if let percentage = percentage {
-                            withAnimation(.easeInOut(duration: 0.3)) {
-                                proxy.scrollTo(percentage, anchor: .center)
+                    
+                    // Media player controls
+                    VStack(spacing: 8) {
+                        Slider(value: $spek.sliderPosition, in: 0...1) { editing in
+                            if !editing && !spek.isSpeaking {
+                                spek.setPlaybackPosition(percentage: spek.sliderPosition)
                             }
                         }
-                    }
-                    .onChange(of: spek.chunkStartPercentage) { chunkStart in
-                        if let chunkStart = chunkStart {
-                            withAnimation(.easeInOut(duration: 0.4)) {
-                                proxy.scrollTo(chunkStart, anchor: .top)
-                            }
-                            spek.chunkStartPercentage = nil
+                        .disabled(spek.isSpeaking || spek.isPaused)
+                        
+                        HStack {
+                            Text("0:00")
+                                .font(.caption)
+                                .foregroundColor(.secondary)
+                            Spacer()
+                            Text("\(Int(spek.sliderPosition * 100))%")
+                                .font(.caption)
+                                .foregroundColor(.secondary)
                         }
                     }
+                    .padding(.horizontal)
                 }
             } else {
                 SpeechEditor(text: $spek.speech, cursorPosition: $cursorPosition)
