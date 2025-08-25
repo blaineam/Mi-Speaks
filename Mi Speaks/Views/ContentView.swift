@@ -496,35 +496,42 @@ struct SentenceView: View {
         }
     }
     
-    @ViewBuilder
     private func highlightedText() -> some View {
-        let text = sentence.text as NSString
+        let words = sentence.text.split(separator: " ")
         let wordRange = sentence.currentWordRange ?? NSRange(location: 0, length: 0)
         
-        if wordRange.location >= 0 && wordRange.location + wordRange.length <= text.length {
-            let beforeWord = text.substring(with: NSRange(location: 0, length: wordRange.location))
-            let currentWord = text.substring(with: wordRange)
-            let afterWord = text.substring(with: NSRange(location: wordRange.location + wordRange.length, 
-                                                        length: text.length - (wordRange.location + wordRange.length)))
-            
-            HStack(spacing: 0) {
-                Text(beforeWord)
-                Text(currentWord)
-                    .padding(.horizontal, 4)
+        // Find which word is being spoken
+        let currentWordIndex = findCurrentWordIndex(words: words, wordRange: wordRange)
+        
+        return HStack(alignment: .center, spacing: 4) {
+            ForEach(Array(words.enumerated()), id: \.offset) { index, word in
+                Text(String(word))
+                    .font(.title)
+                    .foregroundColor(.primary)
+                    .padding(.horizontal, 6)
                     .padding(.vertical, 2)
                     .background(
                         RoundedRectangle(cornerRadius: 8)
-                            .fill(Color.accentColor.opacity(0.3))
+                            .fill(index == currentWordIndex ? Color.accentColor.opacity(0.3) : Color.clear)
                     )
-                Text(afterWord)
+                    .fixedSize(horizontal: true, vertical: false)
             }
-                .font(.title)
-                .foregroundColor(.primary)
-        } else {
-            Text(sentence.text)
-                .font(.title)
-                .foregroundColor(.primary)
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+    
+    private func findCurrentWordIndex(words: [String.SubSequence], wordRange: NSRange) -> Int {
+        var currentLocation = 0
+        
+        for (index, word) in words.enumerated() {
+            let wordLength = word.count
+            if wordRange.location >= currentLocation && wordRange.location < currentLocation + wordLength {
+                return index
+            }
+            currentLocation += wordLength + 1 // +1 for space
+        }
+        
+        return -1
     }
     
     private func fadeOpacity() -> Double {
