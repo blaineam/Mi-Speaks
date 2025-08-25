@@ -40,7 +40,9 @@ struct SpeechesView: View {
                             dismiss()
                         } label: {
                             HStack {
-                                Text((ADadta.shared.string("Mi-Speaks-Speech-" + speech.id.uuidString)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? "").prefix(30) + ((ADadta.shared.string("Mi-Speaks-Speech-" + speech.id.uuidString)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? "").count > 30 ? "..." : "")).lineLimit(1).font(.title2).foregroundColor(.none)
+                                let speechText = ADadta.shared.string("Mi-Speaks-Speech-" + speech.id.uuidString)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+                                let displayText = speechText.isEmpty ? "Empty Speech" : (speechText.prefix(30) + (speechText.count > 30 ? "..." : ""))
+                                Text(displayText).lineLimit(1).font(.title2).foregroundColor(.none)
                                 Spacer()
                                 Text(
                                     String(
