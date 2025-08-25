@@ -331,14 +331,6 @@ internal class SpeakEasy: NSObject, ObservableObject {
             try? FileManager.default.removeItem(at: fileURL)
             var output: AVAudioFile?
             
-            // Use M4A format with standard settings
-            let settings: [String: Any] = [
-                AVFormatIDKey: kAudioFormatMPEG4AAC,
-                AVSampleRateKey: 44100.0,
-                AVNumberOfChannelsKey: 2,
-                AVEncoderBitRateKey: 128000
-            ]
-            
             synthesizer.write(utterance) {(buffer: AVAudioBuffer) in
                 guard let pcmBuffer = buffer as? AVAudioPCMBuffer else {
                     fatalError("unknown buffer type: \(buffer)")
@@ -348,7 +340,9 @@ internal class SpeakEasy: NSObject, ObservableObject {
                         if output == nil {
                             output = try AVAudioFile(
                                 forWriting: fileURL,
-                                settings: settings
+                                settings: pcmBuffer.format.settings,
+                                commonFormat: .pcmFormatFloat32,
+                                interleaved: false
                             )
                         }
                         try output?.write(from: pcmBuffer)
@@ -385,16 +379,8 @@ internal class SpeakEasy: NSObject, ObservableObject {
                 
                 var chunkFiles: [URL] = []
                 
-                // Use M4A format settings
-                let settings: [String: Any] = [
-                    AVFormatIDKey: kAudioFormatMPEG4AAC,
-                    AVSampleRateKey: 44100.0,
-                    AVNumberOfChannelsKey: 2,
-                    AVEncoderBitRateKey: 128000
-                ]
-                
                 for (index, chunk) in chunks.enumerated() {
-                    let chunkURL = tempDir.appendingPathComponent("chunk_\(index).m4a")
+                    let chunkURL = tempDir.appendingPathComponent("chunk_\(index).caf")
                     
                     let utterance = AVSpeechUtterance(string: chunk)
                     utterance.voice = self.voiceByName(name: voice)
@@ -407,7 +393,9 @@ internal class SpeakEasy: NSObject, ObservableObject {
                     
                     try? FileManager.default.removeItem(at: chunkURL)
                     var chunkOutput: AVAudioFile?
-                    var hasWrittenAudio = false
+                    
+                    // Use a semaphore to ensure write completes
+                    let semaphore = DispatchSemaphore(value: 0)
                     
                     // Use synchronous write to avoid concurrency issues
                     self.synthesizer.write(utterance) { buffer in
@@ -417,28 +405,42 @@ internal class SpeakEasy: NSObject, ObservableObject {
                                 if chunkOutput == nil {
                                     chunkOutput = try AVAudioFile(
                                         forWriting: chunkURL,
-                                        settings: settings
+                                        settings: pcmBuffer.format.settings,
+                                        commonFormat: .pcmFormatFloat32,
+                                        interleaved: false
                                     )
                                 }
                                 try chunkOutput?.write(from: pcmBuffer)
-                                hasWrittenAudio = true
                             } catch {
-                                print("Error writing audio: \(error)")
+                                print("Error writing chunk \(index): \(error)")
                             }
                         }
                     }
                     
-                    if hasWrittenAudio {
+                    // Wait for write to complete
+                    semaphore.signal()
+                    _ = semaphore.wait(timeout: .now() + 30) // 30 second timeout per chunk
+                    
+                    // Verify file was written
+                    if FileManager.default.fileExists(atPath: chunkURL.path) {
                         chunkFiles.append(chunkURL)
+                        print("Chunk \(index) written successfully")
+                    } else {
+                        print("Failed to write chunk \(index)")
                     }
+                    
                     self.exportProgress = Float(index + 1) / Float(chunks.count) * 0.8
                     
                     // Small delay between chunks
                     try await Task.sleep(nanoseconds: 100_000_000) // 0.1 seconds
                 }
                 
-                // Merge all chunk files
-                try await mergeAudioFiles(chunkFiles, outputURL: fileURL, settings: settings)
+                // Merge all chunk files if we have any
+                if !chunkFiles.isEmpty {
+                    try await mergeAudioFiles(chunkFiles, outputURL: fileURL)
+                } else {
+                    throw "No audio chunks were generated"
+                }
                 
                 // Cleanup
                 try? FileManager.default.removeItem(at: tempDir)
@@ -446,8 +448,21 @@ internal class SpeakEasy: NSObject, ObservableObject {
                 self.exportProgress = 1.0
                 self.isExporting = false
                 
-                let activityVC = UIActivityViewController(activityItems: [fileURL], applicationActivities: nil)
-                UIApplication.shared.keyWindow?.rootViewController?.present(activityVC, animated: true, completion: nil)
+                // Verify final file exists and has content
+                if FileManager.default.fileExists(atPath: fileURL.path) {
+                    let attributes = try FileManager.default.attributesOfItem(atPath: fileURL.path)
+                    let fileSize = attributes[.size] as? Int64 ?? 0
+                    print("Final audio file size: \(fileSize) bytes")
+                    
+                    if fileSize > 0 {
+                        let activityVC = UIActivityViewController(activityItems: [fileURL], applicationActivities: nil)
+                        UIApplication.shared.keyWindow?.rootViewController?.present(activityVC, animated: true, completion: nil)
+                    } else {
+                        throw "Generated audio file is empty"
+                    }
+                } else {
+                    throw "Failed to generate audio file"
+                }
                 
             } catch let error {
                 self.errorDescription = error.localizedDescription
@@ -459,26 +474,52 @@ internal class SpeakEasy: NSObject, ObservableObject {
     }
     
     @MainActor
-    private func mergeAudioFiles(_ inputFiles: [URL], outputURL: URL, settings: [String: Any]) async throws {
+    private func mergeAudioFiles(_ inputFiles: [URL], outputURL: URL) async throws {
         try? FileManager.default.removeItem(at: outputURL)
         
-        let outputFile = try AVAudioFile(forWriting: outputURL, settings: settings)
-        
-        for (index, inputURL) in inputFiles.enumerated() {
-            let inputFile = try AVAudioFile(forReading: inputURL)
-            let frameCount = AVAudioFrameCount(inputFile.length)
-            
-            guard let processingFormat = inputFile.processingFormat as AVAudioFormat? else {
-                throw "Failed to get processing format"
-            }
-            
-            let buffer = AVAudioPCMBuffer(pcmFormat: processingFormat, frameCapacity: frameCount)!
-            
-            try inputFile.read(into: buffer)
-            try outputFile.write(from: buffer)
-            
-            self.exportProgress = 0.8 + (Float(index + 1) / Float(inputFiles.count) * 0.2) // Last 20% for merging
+        guard !inputFiles.isEmpty else {
+            throw "No input files to merge"
         }
+        
+        // Get format from first file
+        let firstFile = try AVAudioFile(forReading: inputFiles[0])
+        let processingFormat = firstFile.processingFormat
+        
+        // Create output file with same format as input
+        let outputFile = try AVAudioFile(
+            forWriting: outputURL,
+            settings: processingFormat.settings,
+            commonFormat: processingFormat.commonFormat,
+            interleaved: processingFormat.isInterleaved
+        )
+        
+        // Merge all files
+        for (index, inputURL) in inputFiles.enumerated() {
+            do {
+                let inputFile = try AVAudioFile(forReading: inputURL)
+                let frameCount = AVAudioFrameCount(inputFile.length)
+                
+                guard frameCount > 0 else {
+                    print("Skipping empty chunk \(index)")
+                    continue
+                }
+                
+                let buffer = AVAudioPCMBuffer(pcmFormat: processingFormat, frameCapacity: frameCount)!
+                buffer.frameLength = frameCount
+                
+                try inputFile.read(into: buffer)
+                try outputFile.write(from: buffer)
+                
+                print("Merged chunk \(index) with \(frameCount) frames")
+                
+                self.exportProgress = 0.8 + (Float(index + 1) / Float(inputFiles.count) * 0.2)
+            } catch {
+                print("Error merging chunk \(index): \(error)")
+                // Continue with other chunks
+            }
+        }
+        
+        print("Final merged file length: \(outputFile.length) frames")
     }
     
     private func setupCommandCenter() {

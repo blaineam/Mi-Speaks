@@ -129,14 +129,16 @@ struct ContentView: View {
                         .onAppear {
                             // Adjust visible sentence count based on screen height
                             let screenHeight = geometry.size.height
-                            if screenHeight < 600 { // Small phones
-                                spek.visibleSentenceCount = 5
-                            } else if screenHeight < 750 { // Standard phones
+                            if screenHeight < 500 { // Very small phones
                                 spek.visibleSentenceCount = 7
-                            } else if screenHeight < 900 { // Large phones
+                            } else if screenHeight < 600 { // Small phones
                                 spek.visibleSentenceCount = 10
-                            } else { // iPads
+                            } else if screenHeight < 700 { // Standard phones
                                 spek.visibleSentenceCount = 15
+                            } else if screenHeight < 850 { // Large phones (Pro Max)
+                                spek.visibleSentenceCount = 20
+                            } else { // iPads
+                                spek.visibleSentenceCount = 25
                             }
                             spek.updateVisibleSentences()
                         }
@@ -267,13 +269,39 @@ struct ContentView: View {
                             Image(systemName: "square.and.arrow.up")
                         }
                     })
-                    .disabled(spek.isExporting || spek.isSpeaking || spek.isPaused)
+                    .disabled(spek.isExporting)
                     Spacer()
                     Picker("Pick A Voice", selection: $selectedVoiceName) {
                         ForEach(spek.voiceNames, id: \.self) {
                             Text($0)
                         }
                     }
+                } else {
+                    // Show share button during playback with same UI as editor mode
+                    Spacer()
+                    Button(action: {
+                        if !entitlementManager.hasPremium {
+                            showPremium = true
+                            return
+                        }
+                        spek.share(
+                            selectedVoiceName,
+                            fileURL: FileManager().temporaryDirectory.appendingPathComponent("Mi-Speaks-" + Date().ISO8601Format().replacingOccurrences(of: ":", with: "-") + ".m4a")
+                        )
+                    }, label: {
+                        if spek.isExporting {
+                            VStack(spacing: 2) {
+                                ProgressView(value: spek.exportProgress)
+                                    .frame(width: 30)
+                                Text("\(Int(spek.exportProgress * 100))%")
+                                    .font(.caption2)
+                            }
+                        } else {
+                            Image(systemName: "square.and.arrow.up")
+                        }
+                    })
+                    .disabled(spek.isExporting || spek.isSpeaking || spek.isPaused)
+                    Spacer()
                 }
                 Spacer()
                 if !spek.isSpeaking && !spek.isPaused && spek.playbackPosition > 0 {
