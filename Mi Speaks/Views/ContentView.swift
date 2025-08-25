@@ -99,13 +99,20 @@ struct ContentView: View {
             if !self.editText && !spek.speech.isEmpty {
                 VStack(spacing: 10) {
                     ScrollView {
-                        Text(spek.attributedSpeech ?? AttributedString(""))
-                            .highPriorityGesture(TapGesture(count: 1).onEnded({ _ in
-                                if !spek.isSpeaking && !spek.isPaused {
-                                    self.editText = true
-                                }
-                            }))
-                            .padding()
+                        Group {
+                            if let attributedText = spek.attributedSpeech {
+                                Text(attributedText)
+                            } else {
+                                Text(spek.speech)
+                                    .font(.title)
+                            }
+                        }
+                        .highPriorityGesture(TapGesture(count: 1).onEnded({ _ in
+                            if !spek.isSpeaking && !spek.isPaused {
+                                self.editText = true
+                            }
+                        }))
+                        .padding()
                     }
                     
                     // Media player controls
