@@ -486,8 +486,17 @@ struct ContentView: View {
         .padding()
         .tint(.accentColor)
         .onAppear {
-            restorePlaybackPosition()
-            initializeViews()
+            // Ensure proper initialization on app launch
+            DispatchQueue.main.async {
+                restorePlaybackPosition()
+                // Force setup again after position is restored to recalculate everything
+                spek.setup()
+                
+                // Give time for setup to complete before initializing views
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+                    initializeViews()
+                }
+            }
             if editText {
                 focused = true
             }
@@ -498,6 +507,10 @@ struct ContentView: View {
         // Restore the correct speech and playback position for premium users
         if entitlementManager.hasPremium {
             if let savedUUID = UUID(uuidString: savedSpeechId), let speech = speechesManager.getSpeech(id: savedUUID) {
+                // Load the speech content for this ID
+                if let speechText = ADadta.shared.string("Mi-Speaks-Speech-" + savedUUID.uuidString) {
+                    spek.speech = speechText
+                }
                 // Set the speech ID and position from saved speech
                 spek.speechId = savedUUID
                 spek.playbackPosition = speech.playbackPosition
@@ -505,12 +518,25 @@ struct ContentView: View {
                       selectedSpeech < speechesManager.speeches.count {
                 // Use the selected speech if no saved ID
                 let speech = speechesManager.speeches[selectedSpeech]
+                if let speechText = ADadta.shared.string("Mi-Speaks-Speech-" + speech.id.uuidString) {
+                    spek.speech = speechText
+                }
                 spek.speechId = speech.id
                 spek.playbackPosition = speech.playbackPosition
                 savedSpeechId = speech.id.uuidString
+            } else if !speechesManager.speeches.isEmpty {
+                // Fallback to first available speech if nothing else works
+                let speech = speechesManager.speeches[0]
+                if let speechText = ADadta.shared.string("Mi-Speaks-Speech-" + speech.id.uuidString) {
+                    spek.speech = speechText
+                }
+                spek.speechId = speech.id
+                spek.playbackPosition = speech.playbackPosition
+                savedSpeechId = speech.id.uuidString
+                speechesManager.selectedSpeach = 0
             }
         } else {
-            // For non-premium users, restore from SceneStorage
+            // For non-premium users, restore from SceneStorage  
             if savedPlaybackPosition > 0 && spek.playbackPosition == 0 {
                 spek.playbackPosition = savedPlaybackPosition
             }
@@ -530,10 +556,19 @@ struct ContentView: View {
                 spek.sliderPosition = Float(spek.playbackPosition) / Float(spek.totalCharacters)
             }
             
-            // Force initial scrolling after a delay to ensure views are ready
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+            // Force initial scrolling after multiple delays to ensure views are ready
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
                 self.forceScrolling()
+                // Second attempt to ensure it works
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+                    self.forceScrolling()
+                }
             }
+        } else {
+            // Even if no saved position, ensure proper initialization
+            cursorPosition = 0
+            spek.currentSentenceIndex = 0
+            spek.updateVisibleSentences()
         }
     }
     
@@ -611,7 +646,7 @@ struct SpeechEditor: UIViewRepresentable {
                             let caretRect = uiView.caretRect(for: position)
                             
                             // Get keyboard height (estimate if not available)
-                            let keyboardHeight = context.coordinator.keyboardHeight > 0 ? context.coordinator.keyboardHeight : 350
+                            _ = context.coordinator.keyboardHeight > 0 ? context.coordinator.keyboardHeight : 350
                             
                             // Position cursor at top of visible area (above keyboard)
                             // Add small offset (50 points) so cursor isn't right at the edge
