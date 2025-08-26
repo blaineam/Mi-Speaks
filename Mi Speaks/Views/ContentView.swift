@@ -83,6 +83,8 @@ struct ContentView: View {
                             self.editText.toggle()
                         }
                         if self.editText {
+                            // Set cursor to current playback position when switching to editor
+                            cursorPosition = spek.playbackPosition
                             focused = true
                         }
                     }) {
@@ -112,6 +114,8 @@ struct ContentView: View {
                                         totalSentences: spek.visibleSentences.count,
                                         onTap: {
                                             if !spek.isSpeaking && !spek.isPaused {
+                                                // Set cursor to current playback position when switching to editor
+                                                cursorPosition = spek.playbackPosition
                                                 self.editText = true
                                             }
                                         }
@@ -437,9 +441,21 @@ struct SpeechEditor: UIViewRepresentable {
         context.coordinator.textView
     }
     func updateUIView(_ uiView: UITextView, context: Context) {
-        let selectedRange = uiView.selectedRange
-        uiView.text = text
-        uiView.selectedRange = selectedRange
+        // Only update text if it's different
+        if uiView.text != text {
+            uiView.text = text
+        }
+        
+        // Set cursor position if it's different from current position
+        let currentPosition = uiView.selectedRange.location
+        if currentPosition != cursorPosition && cursorPosition >= 0 && cursorPosition <= text.count {
+            if let newPosition = uiView.position(from: uiView.beginningOfDocument, offset: cursorPosition),
+               let newRange = uiView.textRange(from: newPosition, to: newPosition) {
+                uiView.selectedTextRange = newRange
+                // Scroll to make cursor visible
+                uiView.scrollRangeToVisible(NSRange(location: cursorPosition, length: 0))
+            }
+        }
         
         context.coordinator.textChanged = { string in
             text = string
