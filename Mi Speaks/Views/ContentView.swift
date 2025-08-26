@@ -122,7 +122,7 @@ struct ContentView: View {
                         }
                         .onChange(of: spek.currentSentenceIndex) { _ in
                             if let activeSentence = spek.visibleSentences.first(where: { $0.isActive }) {
-                                withAnimation(.easeInOut(duration: 0.5)) {
+                                withAnimation(.easeInOut(duration: 0.3)) {
                                     proxy.scrollTo(activeSentence.id, anchor: .center)
                                 }
                             }
