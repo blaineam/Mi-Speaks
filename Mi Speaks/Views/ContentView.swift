@@ -41,6 +41,7 @@ struct ContentView: View {
     @SceneStorage("ContentView.selectedVoice") private var selectedVoiceName: String = SpeakEasy().voiceNames.first ?? AVSpeechSynthesisVoice(language: 
                                                                                                                                                 UserDefaults.standard.stringArray(forKey: "AppleLanguages")?.first)?.name ?? ""
     @SceneStorage("ContentView.playbackPosition") private var savedPlaybackPosition: Int = 0
+    @SceneStorage("ContentView.currentSpeechId") private var savedSpeechId: String = ""
     
     var body: some View {
         VStack {
@@ -476,6 +477,8 @@ struct ContentView: View {
             // Save position for premium users
             if entitlementManager.hasPremium {
                 speechesManager.update(id: spek.speechId, playbackPosition: newPosition)
+                // Save current speech ID for restoration
+                savedSpeechId = spek.speechId.uuidString
             }
             // Always save position for persistence
             savedPlaybackPosition = newPosition
@@ -483,38 +486,69 @@ struct ContentView: View {
         .padding()
         .tint(.accentColor)
         .onAppear {
-            // Restore saved playback position for non-premium users
-            if !entitlementManager.hasPremium && savedPlaybackPosition > 0 && spek.playbackPosition == 0 {
-                spek.playbackPosition = savedPlaybackPosition
-            }
-            
-            // Initialize position from saved playback position on app launch
-            if spek.playbackPosition > 0 {
-                cursorPosition = spek.playbackPosition
-                // Ensure the sentence index is set correctly for reader view
-                spek.currentSentenceIndex = spek.findSentenceIndex(for: spek.playbackPosition)
-                spek.updateVisibleSentences()
-                
-                // Force initial scrolling after a delay to ensure views are ready
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
-                    if self.editText {
-                        // Trigger a cursor position update to force scrolling in editor
-                        let savedPosition = spek.playbackPosition
-                        cursorPosition = 0
-                        DispatchQueue.main.async {
-                            cursorPosition = savedPosition
-                        }
-                    } else {
-                        // Force update for reader view
-                        spek.currentSentenceIndex = spek.findSentenceIndex(for: spek.playbackPosition)
-                        spek.updateVisibleSentences()
-                    }
-                }
-            }
-            
+            restorePlaybackPosition()
+            initializeViews()
             if editText {
                 focused = true
             }
+        }
+    }
+    
+    private func restorePlaybackPosition() {
+        // Restore the correct speech and playback position for premium users
+        if entitlementManager.hasPremium {
+            if let savedUUID = UUID(uuidString: savedSpeechId), let speech = speechesManager.getSpeech(id: savedUUID) {
+                // Set the speech ID and position from saved speech
+                spek.speechId = savedUUID
+                spek.playbackPosition = speech.playbackPosition
+            } else if let selectedSpeech = speechesManager.selectedSpeach,
+                      selectedSpeech < speechesManager.speeches.count {
+                // Use the selected speech if no saved ID
+                let speech = speechesManager.speeches[selectedSpeech]
+                spek.speechId = speech.id
+                spek.playbackPosition = speech.playbackPosition
+                savedSpeechId = speech.id.uuidString
+            }
+        } else {
+            // For non-premium users, restore from SceneStorage
+            if savedPlaybackPosition > 0 && spek.playbackPosition == 0 {
+                spek.playbackPosition = savedPlaybackPosition
+            }
+        }
+    }
+    
+    private func initializeViews() {
+        // Initialize position and views
+        if spek.playbackPosition > 0 {
+            cursorPosition = spek.playbackPosition
+            // Ensure the sentence index is set correctly for reader view
+            spek.currentSentenceIndex = spek.findSentenceIndex(for: spek.playbackPosition)
+            spek.updateVisibleSentences()
+            
+            // Update the slider position
+            if spek.totalCharacters > 0 {
+                spek.sliderPosition = Float(spek.playbackPosition) / Float(spek.totalCharacters)
+            }
+            
+            // Force initial scrolling after a delay to ensure views are ready
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+                self.forceScrolling()
+            }
+        }
+    }
+    
+    private func forceScrolling() {
+        if self.editText {
+            // Trigger a cursor position update to force scrolling in editor
+            let savedPosition = spek.playbackPosition
+            cursorPosition = 0
+            DispatchQueue.main.async {
+                cursorPosition = savedPosition
+            }
+        } else {
+            // Force update for reader view
+            spek.currentSentenceIndex = spek.findSentenceIndex(for: spek.playbackPosition)
+            spek.updateVisibleSentences()
         }
     }
 }
@@ -578,7 +612,6 @@ struct SpeechEditor: UIViewRepresentable {
                             
                             // Get keyboard height (estimate if not available)
                             let keyboardHeight = context.coordinator.keyboardHeight > 0 ? context.coordinator.keyboardHeight : 350
-                            let visibleHeight = uiView.bounds.height - keyboardHeight
                             
                             // Position cursor at top of visible area (above keyboard)
                             // Add small offset (50 points) so cursor isn't right at the edge

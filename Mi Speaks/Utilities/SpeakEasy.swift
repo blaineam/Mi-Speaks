@@ -31,7 +31,7 @@ internal class SpeakEasy: NSObject, ObservableObject {
     @Published var speech: String = ""
     @Published var speechId: UUID = UUID()
     
-    private var totalCharacters: Int = 0
+    internal var totalCharacters: Int = 0
     @Published var currentWordRange: NSRange?
     
     // Sentence-based lazy loading
