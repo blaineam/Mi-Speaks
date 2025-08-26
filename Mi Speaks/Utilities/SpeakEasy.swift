@@ -239,6 +239,9 @@ internal class SpeakEasy: NSObject, ObservableObject {
 
     internal func speak(_ voice: String) {
         do {
+            // Reset stopping flag when starting playback
+            self.isStopping = false
+            
             // Ensure sentences are parsed before speaking
             if allSentences.isEmpty {
                 self.parseSentences()
