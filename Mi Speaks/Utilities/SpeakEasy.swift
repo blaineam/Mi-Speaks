@@ -398,19 +398,13 @@ internal class SpeakEasy: NSObject, ObservableObject {
                     
                     try? FileManager.default.removeItem(at: chunkURL)
                     var chunkOutput: AVAudioFile?
-                    let writeGroup = DispatchGroup()
+                    var writeCompleted = false
                     var writeError: Error?
-                    var hasLeftGroup = false
                     
-                    writeGroup.enter()
-                    
-                    // Use write with completion tracking
+                    // Use simple synchronous approach
                     self.synthesizer.write(utterance) { buffer in
                         guard let pcmBuffer = buffer as? AVAudioPCMBuffer else {
-                            if !hasLeftGroup {
-                                hasLeftGroup = true
-                                writeGroup.leave()
-                            }
+                            writeCompleted = true
                             return
                         }
                         
@@ -428,38 +422,23 @@ internal class SpeakEasy: NSObject, ObservableObject {
                             } catch {
                                 print("Error writing chunk \(index): \(error)")
                                 writeError = error
-                                if !hasLeftGroup {
-                                    hasLeftGroup = true
-                                    writeGroup.leave()
-                                }
-                                return
+                                writeCompleted = true
                             }
                         } else {
-                            // Empty buffer signals end of synthesis
-                            if !hasLeftGroup {
-                                hasLeftGroup = true
-                                writeGroup.leave()
-                            }
+                            // Empty buffer or end of synthesis
+                            writeCompleted = true
                         }
                     }
                     
-                    // Wait for write to complete with timeout
-                    let result = writeGroup.wait(timeout: .now() + 30)
+                    // Simple polling wait with shorter intervals
+                    let startTime = Date()
+                    while !writeCompleted && Date().timeIntervalSince(startTime) < 30 {
+                        Thread.sleep(forTimeInterval: 0.05) // 50ms intervals
+                    }
                     
-                    // Ensure group is left in case of timeout
-                    if result == .timedOut {
-                        if !hasLeftGroup {
-                            hasLeftGroup = true
-                            writeGroup.leave()
-                        }
+                    if !writeCompleted {
                         print("Timeout writing chunk \(index)")
                         continue
-                    }
-                    
-                    // Final leave call if write completed without explicit leave
-                    if !hasLeftGroup {
-                        hasLeftGroup = true
-                        writeGroup.leave()
                     }
                     
                     if let error = writeError {
@@ -488,11 +467,14 @@ internal class SpeakEasy: NSObject, ObservableObject {
                         print("Failed to write chunk \(index)")
                     }
                     
-                    // Throttle progress updates to avoid onChange warnings
-                    if index % 5 == 0 || index == chunks.count - 1 {
+                    // Update progress less frequently to avoid onChange warnings
+                    if index % 10 == 0 || index == chunks.count - 1 {
+                        let progress = Float(index + 1) / Float(chunks.count) * 0.8
                         DispatchQueue.main.async {
-                            self.exportProgress = Float(index + 1) / Float(chunks.count) * 0.8
+                            self.exportProgress = progress
                         }
+                        // Small delay to prevent rapid UI updates
+                        Thread.sleep(forTimeInterval: 0.1)
                     }
                     
                     // Small delay between chunks
@@ -583,10 +565,11 @@ internal class SpeakEasy: NSObject, ObservableObject {
                     
                     print("Merged chunk \(index) with \(frameCount) frames")
                     
-                    // Throttle progress updates
-                    if index % 2 == 0 || index == inputFiles.count - 1 {
+                    // Update progress less frequently
+                    if index % 5 == 0 || index == inputFiles.count - 1 {
+                        let progress = 0.8 + (Float(index + 1) / Float(inputFiles.count) * 0.2)
                         DispatchQueue.main.async {
-                            self.exportProgress = 0.8 + (Float(index + 1) / Float(inputFiles.count) * 0.2)
+                            self.exportProgress = progress
                         }
                     }
                 } catch {
