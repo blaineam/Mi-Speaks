@@ -411,12 +411,7 @@ internal class SpeakEasy: NSObject, ObservableObject {
                 let chunks = fullProcessedText.split(by: 10_000) // Smaller chunks for faster processing
                 
                 print("Export using processed text: \(fullProcessedText.count) characters")
-                print("Export chunks: \(chunks.count)")
-                
-                // Verify chunks have content
-                for (i, chunk) in chunks.enumerated() {
-                    print("Chunk \(i): \(chunk.count) characters")
-                }
+                print("Export creating \(chunks.count) chunks")
                 let tempDir = FileManager.default.temporaryDirectory.appendingPathComponent("TTS_Export_\(UUID().uuidString)")
                 try FileManager.default.createDirectory(at: tempDir, withIntermediateDirectories: true)
                 
@@ -424,6 +419,9 @@ internal class SpeakEasy: NSObject, ObservableObject {
                 
                 // Process chunks more efficiently
                 for (index, chunk) in chunks.enumerated() {
+                    // Update progress at the start of each chunk
+                    print("Processing chunk \(index + 1) of \(chunks.count)")
+                    
                     let chunkURL = tempDir.appendingPathComponent("chunk_\(index).caf")
                     
                     autoreleasepool {
@@ -490,7 +488,7 @@ internal class SpeakEasy: NSObject, ObservableObject {
                             let fileSize = attributes[.size] as? Int64 ?? 0
                             if fileSize > 0 {
                                 chunkFiles.append(chunkURL)
-                                print("Chunk \(index) written successfully: \(fileSize) bytes")
+                                print("Chunk \(index + 1)/\(chunks.count) written successfully: \(fileSize) bytes")
                             } else {
                                 print("Chunk \(index) is empty")
                             }
@@ -501,12 +499,10 @@ internal class SpeakEasy: NSObject, ObservableObject {
                         print("Failed to write chunk \(index)")
                     }
                     
-                    // Update progress more frequently with smaller chunks
-                    if index % 20 == 0 || index == chunks.count - 1 {
-                        let progress = Float(index + 1) / Float(chunks.count) * 0.8
-                        DispatchQueue.main.async {
-                            self.exportProgress = progress
-                        }
+                    // Update progress after every chunk for better responsiveness
+                    let progress = Float(index + 1) / Float(chunks.count) * 0.8
+                    DispatchQueue.main.async {
+                        self.exportProgress = progress
                     }
                     
                     // Minimal delay between chunks
@@ -597,12 +593,10 @@ internal class SpeakEasy: NSObject, ObservableObject {
                     
                     print("Merged chunk \(index) with \(frameCount) frames")
                     
-                    // Update progress less frequently
-                    if index % 5 == 0 || index == inputFiles.count - 1 {
-                        let progress = 0.8 + (Float(index + 1) / Float(inputFiles.count) * 0.2)
-                        DispatchQueue.main.async {
-                            self.exportProgress = progress
-                        }
+                    // Update progress after each merge for accurate reporting
+                    let progress = 0.8 + (Float(index + 1) / Float(inputFiles.count) * 0.2)
+                    DispatchQueue.main.async {
+                        self.exportProgress = progress
                     }
                 } catch {
                     print("Error merging chunk \(index): \(error)")
