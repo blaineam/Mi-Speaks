@@ -181,4 +181,10 @@ class SpeechesManager: ObservableObject {
             return storedSpeech.id == id
         }
     }
+    
+    func getSpeech(id: UUID) -> Speech? {
+        return self.speeches.first { storedSpeech in
+            return storedSpeech.id == id
+        }
+    }
 }
