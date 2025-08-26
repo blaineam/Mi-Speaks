@@ -186,10 +186,11 @@ struct ContentView: View {
                 }
                 .onAppear {
                     // Force cursor position update when editor appears
-                    let tempPosition = cursorPosition
-                    cursorPosition = -1
-                    DispatchQueue.main.async {
-                        cursorPosition = tempPosition
+                    // Trigger a small change to force the scrolling
+                    let targetPosition = cursorPosition
+                    cursorPosition = max(0, targetPosition - 1)
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) {
+                        cursorPosition = targetPosition
                     }
                 }
             }
@@ -441,6 +442,7 @@ struct ContentView: View {
 struct SpeechEditor: UIViewRepresentable {
     @Binding var text: String
     @Binding var cursorPosition: Int
+    @State private var hasScrolledToInitialPosition = false
     
     func makeCoordinator() -> Coordinator {
         Coordinator()
@@ -475,9 +477,9 @@ struct SpeechEditor: UIViewRepresentable {
             shouldScroll = true
         }
         
-        // Check if cursor position changed significantly
+        // Check if cursor position changed - remove the >10 check for initial positioning
         let currentPosition = uiView.selectedRange.location
-        if abs(currentPosition - cursorPosition) > 10 && cursorPosition >= 0 && cursorPosition <= text.count {
+        if currentPosition != cursorPosition && cursorPosition >= 0 && cursorPosition <= text.count {
             shouldScroll = true
             
             // Set the new cursor position
@@ -500,14 +502,16 @@ struct SpeechEditor: UIViewRepresentable {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
                 if let position = uiView.position(from: uiView.beginningOfDocument, offset: cursorPosition) {
                     let caretRect = uiView.caretRect(for: position)
-                    // Calculate visible area with padding
-                    let targetY = max(0, caretRect.origin.y - 200)
-                    let targetRect = CGRect(x: 0, y: targetY, width: uiView.bounds.width, height: uiView.bounds.height)
+                    // Calculate visible area with padding - show cursor in middle of screen if possible
+                    let screenHeight = uiView.bounds.height
+                    let targetY = max(0, caretRect.origin.y - (screenHeight / 2))
                     
-                    // Scroll to position
-                    uiView.scrollRectToVisible(caretRect, animated: false)
-                    // Then adjust to show context
-                    uiView.setContentOffset(CGPoint(x: 0, y: targetY), animated: true)
+                    // Ensure we don't scroll past the content
+                    let maxY = max(0, uiView.contentSize.height - screenHeight)
+                    let finalY = min(targetY, maxY)
+                    
+                    // Scroll to position with cursor centered
+                    uiView.setContentOffset(CGPoint(x: 0, y: finalY), animated: true)
                 }
             }
         }
