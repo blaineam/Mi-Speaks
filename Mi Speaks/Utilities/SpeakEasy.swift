@@ -407,7 +407,8 @@ internal class SpeakEasy: NSObject, ObservableObject {
                     throw "No processed text available for export"
                 }
                 
-                let chunks = fullProcessedText.split(by: 50_000) // Larger chunks for better reliability
+                // Use smaller chunks for faster processing
+                let chunks = fullProcessedText.split(by: 10_000) // Smaller chunks for faster processing
                 
                 print("Export using processed text: \(fullProcessedText.count) characters")
                 print("Export chunks: \(chunks.count)")
@@ -421,67 +422,66 @@ internal class SpeakEasy: NSObject, ObservableObject {
                 
                 var chunkFiles: [URL] = []
                 
+                // Process chunks more efficiently
                 for (index, chunk) in chunks.enumerated() {
                     let chunkURL = tempDir.appendingPathComponent("chunk_\(index).caf")
                     
-                    // Create a new synthesizer for each chunk to avoid connectivity issues
-                    let chunkSynthesizer = AVSpeechSynthesizer()
-                    
-                    let utterance = AVSpeechUtterance(string: chunk)
-                    utterance.voice = self.voiceByName(name: voice)
-                    
-                    if self.turbo {
-                        utterance.rate = min(AVSpeechUtteranceMaximumSpeechRate, AVSpeechUtteranceDefaultSpeechRate * self.turboConstant)
-                    } else if self.playbackSpeed != 1.0 {
-                        utterance.rate = min(AVSpeechUtteranceMaximumSpeechRate, AVSpeechUtteranceDefaultSpeechRate * self.playbackSpeed)
-                    }
-                    
-                    try? FileManager.default.removeItem(at: chunkURL)
-                    var chunkOutput: AVAudioFile?
-                    let semaphore = DispatchSemaphore(value: 0)
-                    var writeError: Error?
-                    
-                    // Use dedicated synthesizer with semaphore on background thread
-                    chunkSynthesizer.write(utterance) { buffer in
-                        defer { semaphore.signal() }
+                    autoreleasepool {
+                        let utterance = AVSpeechUtterance(string: chunk)
+                        utterance.voice = self.voiceByName(name: voice)
                         
-                        guard let pcmBuffer = buffer as? AVAudioPCMBuffer else {
-                            return
+                        if self.turbo {
+                            utterance.rate = min(AVSpeechUtteranceMaximumSpeechRate, AVSpeechUtteranceDefaultSpeechRate * self.turboConstant)
+                        } else if self.playbackSpeed != 1.0 {
+                            utterance.rate = min(AVSpeechUtteranceMaximumSpeechRate, AVSpeechUtteranceDefaultSpeechRate * self.playbackSpeed)
                         }
                         
-                        if pcmBuffer.frameLength > 0 {
-                            do {
-                                if chunkOutput == nil {
-                                    chunkOutput = try AVAudioFile(
-                                        forWriting: chunkURL,
-                                        settings: pcmBuffer.format.settings,
-                                        commonFormat: .pcmFormatFloat32,
-                                        interleaved: false
-                                    )
+                        try? FileManager.default.removeItem(at: chunkURL)
+                        var chunkOutput: AVAudioFile?
+                        var bufferCount = 0
+                        var isComplete = false
+                        
+                        // Use the main synthesizer with polling
+                        self.synthesizer.write(utterance) { buffer in
+                            guard let pcmBuffer = buffer as? AVAudioPCMBuffer else {
+                                isComplete = true
+                                return
+                            }
+                            
+                            if pcmBuffer.frameLength > 0 {
+                                bufferCount += 1
+                                do {
+                                    if chunkOutput == nil {
+                                        chunkOutput = try AVAudioFile(
+                                            forWriting: chunkURL,
+                                            settings: pcmBuffer.format.settings,
+                                            commonFormat: .pcmFormatFloat32,
+                                            interleaved: false
+                                        )
+                                    }
+                                    try chunkOutput?.write(from: pcmBuffer)
+                                } catch {
+                                    print("Error writing buffer \(bufferCount) of chunk \(index): \(error)")
+                                    isComplete = true
                                 }
-                                try chunkOutput?.write(from: pcmBuffer)
-                            } catch {
-                                print("Error writing chunk \(index): \(error)")
-                                writeError = error
+                            } else {
+                                isComplete = true
                             }
                         }
-                    }
-                    
-                    // Wait for completion with timeout
-                    let result = semaphore.wait(timeout: .now() + 45) // Longer timeout
-                    
-                    if result == .timedOut {
-                        print("Timeout writing chunk \(index)")
-                        continue
-                    }
-                    
-                    if let error = writeError {
-                        print("Failed to write chunk \(index): \(error)")
-                        continue
-                    }
-                    
-                    // Close the output file to ensure data is flushed
-                    chunkOutput = nil
+                        
+                        // Wait with shorter timeout for smaller chunks
+                        let startTime = Date()
+                        while !isComplete && Date().timeIntervalSince(startTime) < 10 { // 10 sec timeout
+                            Thread.sleep(forTimeInterval: 0.01) // 10ms polling
+                        }
+                        
+                        if !isComplete {
+                            print("Timeout writing chunk \(index) after \(bufferCount) buffers")
+                        }
+                        
+                        // Close the output file to ensure data is flushed
+                        chunkOutput = nil
+                    } // End autoreleasepool
                     
                     // Verify file was written
                     if FileManager.default.fileExists(atPath: chunkURL.path) {
@@ -501,18 +501,16 @@ internal class SpeakEasy: NSObject, ObservableObject {
                         print("Failed to write chunk \(index)")
                     }
                     
-                    // Update progress less frequently to avoid onChange warnings
-                    if index % 10 == 0 || index == chunks.count - 1 {
+                    // Update progress more frequently with smaller chunks
+                    if index % 20 == 0 || index == chunks.count - 1 {
                         let progress = Float(index + 1) / Float(chunks.count) * 0.8
                         DispatchQueue.main.async {
                             self.exportProgress = progress
                         }
-                        // Small delay to prevent rapid UI updates
-                        Thread.sleep(forTimeInterval: 0.1)
                     }
                     
-                    // Longer delay between chunks to avoid audio system overload
-                    Thread.sleep(forTimeInterval: 0.5)
+                    // Minimal delay between chunks
+                    Thread.sleep(forTimeInterval: 0.05) // 50ms is enough
                 }
                 
                 // Merge all chunk files if we have any
