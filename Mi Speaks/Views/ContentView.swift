@@ -178,20 +178,12 @@ struct ContentView: View {
                 }
             } else {
                 SpeechEditor(text: $spek.speech, cursorPosition: $cursorPosition)
+                .id(editText) // Force view recreation when editText changes
                 .focused($focused)
                 .font(.title)
                 .frame(maxHeight: .infinity)
                 .onChange(of: cursorPosition) { position in
                     spek.playbackPosition = position
-                }
-                .onAppear {
-                    // Force cursor position update when editor appears
-                    // Trigger a small change to force the scrolling
-                    let targetPosition = cursorPosition
-                    cursorPosition = max(0, targetPosition - 1)
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) {
-                        cursorPosition = targetPosition
-                    }
                 }
             }
             HStack {
@@ -442,7 +434,7 @@ struct ContentView: View {
 struct SpeechEditor: UIViewRepresentable {
     @Binding var text: String
     @Binding var cursorPosition: Int
-    @State private var hasScrolledToInitialPosition = false
+    var scrollToCursor: Bool = true
     
     func makeCoordinator() -> Coordinator {
         Coordinator()
@@ -452,15 +444,15 @@ struct SpeechEditor: UIViewRepresentable {
         let textView = context.coordinator.textView
         textView.text = text
         
-        // Set initial cursor position and scroll to it
+        // Store that we need to scroll on first update
+        context.coordinator.shouldScrollToPosition = true
+        context.coordinator.targetPosition = cursorPosition
+        
+        // Set initial cursor position
         if cursorPosition >= 0 && cursorPosition <= text.count {
             if let newPosition = textView.position(from: textView.beginningOfDocument, offset: cursorPosition),
                let newRange = textView.textRange(from: newPosition, to: newPosition) {
                 textView.selectedTextRange = newRange
-                // Force immediate layout and scroll
-                textView.layoutIfNeeded()
-                let range = NSRange(location: cursorPosition, length: 0)
-                textView.scrollRangeToVisible(range)
             }
         }
         
@@ -468,50 +460,49 @@ struct SpeechEditor: UIViewRepresentable {
     }
     
     func updateUIView(_ uiView: UITextView, context: Context) {
-        // Track if we need to scroll
-        var shouldScroll = false
-        
         // Only update text if it's different
         if uiView.text != text {
             uiView.text = text
-            shouldScroll = true
         }
         
-        // Check if cursor position changed - remove the >10 check for initial positioning
-        let currentPosition = uiView.selectedRange.location
-        if currentPosition != cursorPosition && cursorPosition >= 0 && cursorPosition <= text.count {
-            shouldScroll = true
+        // Check if we should scroll to initial position (happens on view appear)
+        if context.coordinator.shouldScrollToPosition {
+            context.coordinator.shouldScrollToPosition = false
             
-            // Set the new cursor position
-            if let newPosition = uiView.position(from: uiView.beginningOfDocument, offset: cursorPosition),
-               let newRange = uiView.textRange(from: newPosition, to: newPosition) {
-                uiView.selectedTextRange = newRange
+            // Set cursor and scroll to position
+            if cursorPosition >= 0 && cursorPosition <= text.count {
+                if let newPosition = uiView.position(from: uiView.beginningOfDocument, offset: cursorPosition),
+                   let newRange = uiView.textRange(from: newPosition, to: newPosition) {
+                    uiView.selectedTextRange = newRange
+                    
+                    // Perform scrolling with a small delay to ensure view is ready
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+                        // First try direct scrolling
+                        let range = NSRange(location: cursorPosition, length: 0)
+                        uiView.scrollRangeToVisible(range)
+                        
+                        // Then adjust for centering
+                        if let position = uiView.position(from: uiView.beginningOfDocument, offset: cursorPosition) {
+                            let caretRect = uiView.caretRect(for: position)
+                            let screenHeight = uiView.bounds.height
+                            let targetY = max(0, caretRect.origin.y - (screenHeight / 2))
+                            let maxY = max(0, uiView.contentSize.height - screenHeight)
+                            let finalY = min(targetY, maxY)
+                            uiView.setContentOffset(CGPoint(x: 0, y: finalY), animated: true)
+                        }
+                    }
+                }
             }
-        }
-        
-        // Perform scrolling if needed
-        if shouldScroll && cursorPosition >= 0 && cursorPosition <= text.count {
-            // Force layout update
-            uiView.layoutIfNeeded()
-            
-            // Method 1: Direct range scrolling
-            let range = NSRange(location: cursorPosition, length: 0)
-            uiView.scrollRangeToVisible(range)
-            
-            // Method 2: Also try rect-based scrolling with delay for reliability
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
-                if let position = uiView.position(from: uiView.beginningOfDocument, offset: cursorPosition) {
-                    let caretRect = uiView.caretRect(for: position)
-                    // Calculate visible area with padding - show cursor in middle of screen if possible
-                    let screenHeight = uiView.bounds.height
-                    let targetY = max(0, caretRect.origin.y - (screenHeight / 2))
-                    
-                    // Ensure we don't scroll past the content
-                    let maxY = max(0, uiView.contentSize.height - screenHeight)
-                    let finalY = min(targetY, maxY)
-                    
-                    // Scroll to position with cursor centered
-                    uiView.setContentOffset(CGPoint(x: 0, y: finalY), animated: true)
+        } else {
+            // Normal cursor position updates (user editing)
+            let currentPosition = uiView.selectedRange.location
+            if currentPosition != cursorPosition && cursorPosition >= 0 && cursorPosition <= text.count {
+                // Only update cursor if it's a user-initiated change
+                if context.coordinator.targetPosition != cursorPosition {
+                    if let newPosition = uiView.position(from: uiView.beginningOfDocument, offset: cursorPosition),
+                       let newRange = uiView.textRange(from: newPosition, to: newPosition) {
+                        uiView.selectedTextRange = newRange
+                    }
                 }
             }
         }
@@ -526,6 +517,8 @@ struct SpeechEditor: UIViewRepresentable {
     
     class Coordinator: NSObject, UITextViewDelegate {
         var cursorPositionChanged: ((Int)->Void)?
+        var shouldScrollToPosition = false
+        var targetPosition: Int = 0
         
         lazy var textView: UITextView = {
             let textView = UITextView()
