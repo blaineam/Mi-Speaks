@@ -37,12 +37,7 @@ internal class SpeakEasy: NSObject, ObservableObject {
     // Sentence-based lazy loading
     private var allSentences: [String] = []
     private var sentenceRanges: [NSRange] = []
-    @Published var visibleSentences: [SentenceSegment] = [] {
-        didSet {
-            // Force UI update when sentences change
-            objectWillChange.send()
-        }
-    }
+    @Published var visibleSentences: [SentenceSegment] = []
     @Published var currentSentenceIndex: Int = 0
     @Published var currentWordInSentence: NSRange?
     @Published var visibleSentenceCount = 10 // Dynamic based on screen size
@@ -283,8 +278,14 @@ internal class SpeakEasy: NSObject, ObservableObject {
                 self.initialPosition = 0
             }
             
-            DispatchQueue.main.async {
+            // Pre-highlight the next sentence BEFORE it starts speaking
+            DispatchQueue.main.async { [weak self] in
+                guard let self = self else { return }
                 self.updateVisibleSentences()
+                // Mark the current sentence as active immediately
+                if let index = self.visibleSentences.firstIndex(where: { $0.range.location == self.sentenceRanges[self.currentSentenceIndex].location }) {
+                    self.visibleSentences[index].isActive = true
+                }
             }
             
             self.synthesizer.speak(utterance)
@@ -352,7 +353,8 @@ internal class SpeakEasy: NSObject, ObservableObject {
                 guard let pcmBuffer = buffer as? AVAudioPCMBuffer else {
                     fatalError("unknown buffer type: \(buffer)")
                 }
-                if pcmBuffer.frameLength > 0 {
+                // Only process buffers with actual audio data to prevent warnings
+                if pcmBuffer.frameLength > 0 && pcmBuffer.frameCapacity > 0 {
                     do{
                         if output == nil {
                             output = try AVAudioFile(
@@ -453,7 +455,9 @@ internal class SpeakEasy: NSObject, ObservableObject {
                                 return
                             }
                             
-                            if pcmBuffer.frameLength > 0 {
+                            // Only process buffers with actual audio data
+                            // This prevents the AVAudioBuffer warning about 0 mDataByteSize
+                            if pcmBuffer.frameLength > 0 && pcmBuffer.frameCapacity > 0 {
                                 bufferCount += 1
                                 do {
                                     if chunkOutput == nil {
@@ -469,7 +473,8 @@ internal class SpeakEasy: NSObject, ObservableObject {
                                     print("Error writing buffer \(bufferCount) of chunk \(index): \(error)")
                                     isComplete = true
                                 }
-                            } else {
+                            } else if pcmBuffer.frameLength == 0 {
+                                // End of utterance reached
                                 isComplete = true
                             }
                         }
@@ -779,58 +784,28 @@ extension SpeakEasy: AVSpeechSynthesizerDelegate {
     }
     
     func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, willSpeakRangeOfSpeechString characterRange: NSRange, utterance: AVSpeechUtterance) {
-        let newPosition = self.initialPosition + characterRange.location
-        let newPlayedCount = newPosition + characterRange.length
-        
-        // Always update immediately on main thread
-        if Thread.isMainThread {
+        // Run updates synchronously to minimize lag
+        DispatchQueue.main.sync { [weak self] in
+            guard let self = self else { return }
+            
+            let newPosition = self.initialPosition + characterRange.location
             self.playbackPosition = newPosition
-            self.playedCount = newPlayedCount
+            self.playedCount = newPosition + characterRange.length
             
             // Update slider position less frequently
             if self.totalCharacters > 0 {
                 let newSliderPosition = Float(self.playbackPosition) / Float(self.totalCharacters)
-                if abs(newSliderPosition - self.sliderPosition) > 0.01 { // Less sensitive
+                if abs(newSliderPosition - self.sliderPosition) > 0.01 {
                     self.sliderPosition = newSliderPosition
                 }
             }
             
-            // Update current word in current sentence
+            // Direct array modification for fastest updates
             self.currentWordInSentence = characterRange
             
-            // Direct update for immediate highlighting
-            for index in self.visibleSentences.indices {
-                if self.visibleSentences[index].isActive {
-                    self.visibleSentences[index].currentWordRange = characterRange
-                    break
-                }
-            }
-        } else {
-            // Use async to avoid blocking audio thread
-            DispatchQueue.main.async { [weak self] in
-                guard let self = self else { return }
-                
-                self.playbackPosition = newPosition
-                self.playedCount = newPlayedCount
-                
-                // Update slider position less frequently
-                if self.totalCharacters > 0 {
-                    let newSliderPosition = Float(self.playbackPosition) / Float(self.totalCharacters)
-                    if abs(newSliderPosition - self.sliderPosition) > 0.01 { // Less sensitive
-                        self.sliderPosition = newSliderPosition
-                    }
-                }
-                
-                // Update current word in current sentence
-                self.currentWordInSentence = characterRange
-                
-                // Direct update for immediate highlighting
-                for index in self.visibleSentences.indices {
-                    if self.visibleSentences[index].isActive {
-                        self.visibleSentences[index].currentWordRange = characterRange
-                        break
-                    }
-                }
+            // Find and update active sentence immediately
+            if let activeIndex = self.visibleSentences.firstIndex(where: { $0.isActive }) {
+                self.visibleSentences[activeIndex].currentWordRange = characterRange
             }
         }
     }
