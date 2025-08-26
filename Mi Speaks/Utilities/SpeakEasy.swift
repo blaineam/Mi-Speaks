@@ -400,14 +400,17 @@ internal class SpeakEasy: NSObject, ObservableObject {
                     var chunkOutput: AVAudioFile?
                     let writeGroup = DispatchGroup()
                     var writeError: Error?
+                    var hasLeftGroup = false
                     
                     writeGroup.enter()
                     
                     // Use write with completion tracking
                     self.synthesizer.write(utterance) { buffer in
-                        defer { writeGroup.leave() }
-                        
                         guard let pcmBuffer = buffer as? AVAudioPCMBuffer else {
+                            if !hasLeftGroup {
+                                hasLeftGroup = true
+                                writeGroup.leave()
+                            }
                             return
                         }
                         
@@ -425,6 +428,17 @@ internal class SpeakEasy: NSObject, ObservableObject {
                             } catch {
                                 print("Error writing chunk \(index): \(error)")
                                 writeError = error
+                                if !hasLeftGroup {
+                                    hasLeftGroup = true
+                                    writeGroup.leave()
+                                }
+                                return
+                            }
+                        } else {
+                            // Empty buffer signals end of synthesis
+                            if !hasLeftGroup {
+                                hasLeftGroup = true
+                                writeGroup.leave()
                             }
                         }
                     }
@@ -432,9 +446,20 @@ internal class SpeakEasy: NSObject, ObservableObject {
                     // Wait for write to complete with timeout
                     let result = writeGroup.wait(timeout: .now() + 30)
                     
+                    // Ensure group is left in case of timeout
                     if result == .timedOut {
+                        if !hasLeftGroup {
+                            hasLeftGroup = true
+                            writeGroup.leave()
+                        }
                         print("Timeout writing chunk \(index)")
                         continue
+                    }
+                    
+                    // Final leave call if write completed without explicit leave
+                    if !hasLeftGroup {
+                        hasLeftGroup = true
+                        writeGroup.leave()
                     }
                     
                     if let error = writeError {
