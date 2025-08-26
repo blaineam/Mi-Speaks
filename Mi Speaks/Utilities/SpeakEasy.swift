@@ -377,8 +377,8 @@ internal class SpeakEasy: NSObject, ObservableObject {
                     self.exportProgress = 0.0
                 }
                 
-                // Create chunks using the same logic as playback
-                let chunks = self.speech.split(by: 30_000) // Smaller chunks for export
+                // Create larger chunks to reduce audio system load
+                let chunks = self.speech.split(by: 50_000) // Larger chunks for better reliability
                 let tempDir = FileManager.default.temporaryDirectory.appendingPathComponent("TTS_Export_\(UUID().uuidString)")
                 try FileManager.default.createDirectory(at: tempDir, withIntermediateDirectories: true)
                 
@@ -386,6 +386,9 @@ internal class SpeakEasy: NSObject, ObservableObject {
                 
                 for (index, chunk) in chunks.enumerated() {
                     let chunkURL = tempDir.appendingPathComponent("chunk_\(index).caf")
+                    
+                    // Create a new synthesizer for each chunk to avoid connectivity issues
+                    let chunkSynthesizer = AVSpeechSynthesizer()
                     
                     let utterance = AVSpeechUtterance(string: chunk)
                     utterance.voice = self.voiceByName(name: voice)
@@ -398,13 +401,14 @@ internal class SpeakEasy: NSObject, ObservableObject {
                     
                     try? FileManager.default.removeItem(at: chunkURL)
                     var chunkOutput: AVAudioFile?
-                    var writeCompleted = false
+                    let semaphore = DispatchSemaphore(value: 0)
                     var writeError: Error?
                     
-                    // Use simple synchronous approach
-                    self.synthesizer.write(utterance) { buffer in
+                    // Use dedicated synthesizer with semaphore on background thread
+                    chunkSynthesizer.write(utterance) { buffer in
+                        defer { semaphore.signal() }
+                        
                         guard let pcmBuffer = buffer as? AVAudioPCMBuffer else {
-                            writeCompleted = true
                             return
                         }
                         
@@ -422,21 +426,14 @@ internal class SpeakEasy: NSObject, ObservableObject {
                             } catch {
                                 print("Error writing chunk \(index): \(error)")
                                 writeError = error
-                                writeCompleted = true
                             }
-                        } else {
-                            // Empty buffer or end of synthesis
-                            writeCompleted = true
                         }
                     }
                     
-                    // Simple polling wait with shorter intervals
-                    let startTime = Date()
-                    while !writeCompleted && Date().timeIntervalSince(startTime) < 30 {
-                        Thread.sleep(forTimeInterval: 0.05) // 50ms intervals
-                    }
+                    // Wait for completion with timeout
+                    let result = semaphore.wait(timeout: .now() + 45) // Longer timeout
                     
-                    if !writeCompleted {
+                    if result == .timedOut {
                         print("Timeout writing chunk \(index)")
                         continue
                     }
@@ -477,8 +474,8 @@ internal class SpeakEasy: NSObject, ObservableObject {
                         Thread.sleep(forTimeInterval: 0.1)
                     }
                     
-                    // Small delay between chunks
-                    Thread.sleep(forTimeInterval: 0.1)
+                    // Longer delay between chunks to avoid audio system overload
+                    Thread.sleep(forTimeInterval: 0.5)
                 }
                 
                 // Merge all chunk files if we have any
