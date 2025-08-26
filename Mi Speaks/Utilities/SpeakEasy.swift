@@ -302,7 +302,7 @@ internal class SpeakEasy: NSObject, ObservableObject {
         }
     }
     
-    private func findSentenceIndex(for position: Int) -> Int {
+    internal func findSentenceIndex(for position: Int) -> Int {
         guard !sentenceRanges.isEmpty else { return 0 }
         
         // Handle position at the very beginning

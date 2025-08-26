@@ -83,9 +83,13 @@ struct ContentView: View {
                             self.editText.toggle()
                         }
                         if self.editText {
-                            // Set cursor to current playback position when switching to editor
+                            // Force the editor to reload with current position
                             cursorPosition = spek.playbackPosition
                             focused = true
+                        } else {
+                            // Ensure reader view is updated when switching back
+                            spek.currentSentenceIndex = spek.findSentenceIndex(for: spek.playbackPosition)
+                            spek.updateVisibleSentences()
                         }
                     }) {
                         Image(systemName: editText ? "doc.text" : "pencil")
@@ -150,7 +154,18 @@ struct ContentView: View {
                             } else { // iPads
                                 spek.visibleSentenceCount = 25
                             }
+                            
+                            // Update visible sentences and ensure current position is shown
                             spek.updateVisibleSentences()
+                            
+                            // Scroll to active sentence after a brief delay to ensure view is ready
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+                                if let activeSentence = spek.visibleSentences.first(where: { $0.isActive }) {
+                                    withAnimation(.easeInOut(duration: 0.3)) {
+                                        proxy.scrollTo(activeSentence.id, anchor: .center)
+                                    }
+                                }
+                            }
                         }
                     }
                 }
@@ -177,8 +192,8 @@ struct ContentView: View {
                     .padding(.horizontal)
                 }
             } else {
-                SpeechEditor(text: $spek.speech, cursorPosition: $cursorPosition, initialPosition: spek.playbackPosition)
-                .id(editText) // Force view recreation when editText changes
+                SpeechEditor(text: $spek.speech, cursorPosition: $cursorPosition, initialPosition: spek.playbackPosition, forceScroll: editText)
+                .id("\(editText)-\(spek.playbackPosition)") // Force view recreation when switching or position changes
                 .focused($focused)
                 .font(.title)
                 .frame(maxHeight: .infinity)
@@ -186,10 +201,8 @@ struct ContentView: View {
                     spek.playbackPosition = position
                 }
                 .onAppear {
-                    // Set cursor to current playback position when editor appears
-                    if spek.playbackPosition > 0 {
-                        cursorPosition = spek.playbackPosition
-                    }
+                    // Always set cursor to current playback position when editor appears
+                    cursorPosition = spek.playbackPosition
                     focused = true
                 }
             }
@@ -439,6 +452,7 @@ struct SpeechEditor: UIViewRepresentable {
     @Binding var text: String
     @Binding var cursorPosition: Int
     var initialPosition: Int = 0
+    var forceScroll: Bool = false
     
     func makeCoordinator() -> Coordinator {
         Coordinator()
@@ -448,9 +462,10 @@ struct SpeechEditor: UIViewRepresentable {
         let textView = context.coordinator.textView
         textView.text = text
         
-        // Use initial position if cursor position is 0
-        let targetPosition = cursorPosition > 0 ? cursorPosition : initialPosition
+        // Always use the initial position on first creation
+        let targetPosition = initialPosition > 0 ? initialPosition : cursorPosition
         context.coordinator.pendingCursorPosition = targetPosition
+        context.coordinator.shouldScrollToPosition = true
         
         return textView
     }
@@ -461,9 +476,11 @@ struct SpeechEditor: UIViewRepresentable {
             uiView.text = text
         }
         
-        // Handle pending cursor positioning
-        if let pendingPosition = context.coordinator.pendingCursorPosition {
+        // Handle cursor positioning and scrolling
+        if let pendingPosition = context.coordinator.pendingCursorPosition,
+           context.coordinator.shouldScrollToPosition {
             context.coordinator.pendingCursorPosition = nil
+            context.coordinator.shouldScrollToPosition = false
             
             // Set cursor position immediately
             if pendingPosition >= 0 && pendingPosition <= text.count {
@@ -475,28 +492,31 @@ struct SpeechEditor: UIViewRepresentable {
                    let textRange = uiView.textRange(from: position, to: position) {
                     uiView.selectedTextRange = textRange
                     
-                    // Schedule scrolling after layout with multiple attempts
+                    // Force immediate scroll
+                    let range = NSRange(location: pendingPosition, length: 0)
+                    uiView.scrollRangeToVisible(range)
+                    
+                    // Schedule additional scrolling after layout
                     DispatchQueue.main.async {
                         // Force layout to ensure content size is calculated
                         uiView.layoutIfNeeded()
                         
-                        // First scroll attempt
-                        let range = NSRange(location: pendingPosition, length: 0)
-                        uiView.scrollRangeToVisible(range)
-                        
-                        // Second scroll attempt with centering
-                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
+                        // Scroll to make cursor visible in center of screen
+                        if let position = uiView.position(from: uiView.beginningOfDocument, offset: pendingPosition) {
                             let caretRect = uiView.caretRect(for: position)
-                            if caretRect.origin.y > 0 {
-                                let screenHeight = uiView.bounds.height
-                                let targetY = max(0, caretRect.origin.y - (screenHeight * 0.3)) // Show cursor in top 30%
-                                let maxY = max(0, uiView.contentSize.height - screenHeight)
-                                let finalY = min(targetY, maxY)
-                                
-                                uiView.setContentOffset(CGPoint(x: 0, y: finalY), animated: true)
-                                
-                                // Ensure cursor is still visible and blinking
+                            let screenHeight = uiView.bounds.height
+                            
+                            // Calculate position to center the cursor
+                            let targetY = max(0, caretRect.origin.y - (screenHeight * 0.4))
+                            let maxY = max(0, uiView.contentSize.height - screenHeight)
+                            let finalY = min(targetY, maxY)
+                            
+                            uiView.setContentOffset(CGPoint(x: 0, y: finalY), animated: true)
+                            
+                            // Re-set cursor to ensure it's visible and blinking
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
                                 uiView.selectedTextRange = textRange
+                                uiView.becomeFirstResponder()
                             }
                         }
                     }
@@ -507,6 +527,11 @@ struct SpeechEditor: UIViewRepresentable {
                     uiView.scrollRangeToVisible(range)
                 }
             }
+        } else if cursorPosition != context.coordinator.lastKnownPosition && cursorPosition > 0 {
+            // Handle cursor position updates during editing
+            context.coordinator.lastKnownPosition = cursorPosition
+            context.coordinator.pendingCursorPosition = cursorPosition
+            context.coordinator.shouldScrollToPosition = true
         }
         
         // Update callbacks
@@ -522,6 +547,8 @@ struct SpeechEditor: UIViewRepresentable {
         var cursorPositionChanged: ((Int)->Void)?
         var textChanged: ((String) -> ())?
         var pendingCursorPosition: Int?
+        var shouldScrollToPosition: Bool = false
+        var lastKnownPosition: Int = 0
         
         lazy var textView: UITextView = {
             let textView = UITextView()
