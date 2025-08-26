@@ -438,7 +438,10 @@ struct SpeechEditor: UIViewRepresentable {
     }
     
     func makeUIView(context: Context) -> UITextView {
-        context.coordinator.textView
+        let textView = context.coordinator.textView
+        // Set initial cursor position when view is created
+        context.coordinator.pendingCursorPosition = cursorPosition
+        return textView
     }
     func updateUIView(_ uiView: UITextView, context: Context) {
         // Only update text if it's different
@@ -449,11 +452,27 @@ struct SpeechEditor: UIViewRepresentable {
         // Set cursor position if it's different from current position
         let currentPosition = uiView.selectedRange.location
         if currentPosition != cursorPosition && cursorPosition >= 0 && cursorPosition <= text.count {
+            // Store the pending cursor position
+            context.coordinator.pendingCursorPosition = cursorPosition
+            
             if let newPosition = uiView.position(from: uiView.beginningOfDocument, offset: cursorPosition),
                let newRange = uiView.textRange(from: newPosition, to: newPosition) {
                 uiView.selectedTextRange = newRange
-                // Scroll to make cursor visible
-                uiView.scrollRangeToVisible(NSRange(location: cursorPosition, length: 0))
+                
+                // Delay the scroll to ensure the text view is ready
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+                    // Calculate the rect for the cursor position
+                    if let selectedTextRange = uiView.selectedTextRange {
+                        let caretRect = uiView.caretRect(for: selectedTextRange.start)
+                        let visibleRect = CGRect(
+                            x: caretRect.origin.x,
+                            y: caretRect.origin.y - 100, // Add some padding above
+                            width: caretRect.width,
+                            height: caretRect.height + 200 // Add padding below
+                        )
+                        uiView.scrollRectToVisible(visibleRect, animated: true)
+                    }
+                }
             }
         }
         
@@ -467,6 +486,7 @@ struct SpeechEditor: UIViewRepresentable {
     
     class Coordinator: NSObject, UITextViewDelegate {
         var cursorPositionChanged: ((Int)->Void)?
+        var pendingCursorPosition: Int?
         
         lazy var textView: UITextView = {
             let textView = UITextView()
@@ -487,6 +507,31 @@ struct SpeechEditor: UIViewRepresentable {
                 cursorPosition = textView.offset(from: textView.beginningOfDocument, to: selectedRange.start)
             }
             cursorPositionChanged?(cursorPosition)
+        }
+        
+        // Called when text view appears on screen
+        func textViewDidBeginEditing(_ textView: UITextView) {
+            // If we have a pending cursor position, apply it now
+            if let pending = pendingCursorPosition,
+               pending >= 0 && pending <= textView.text.count {
+                if let newPosition = textView.position(from: textView.beginningOfDocument, offset: pending),
+                   let newRange = textView.textRange(from: newPosition, to: newPosition) {
+                    textView.selectedTextRange = newRange
+                    
+                    // Scroll to the cursor position
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
+                        let caretRect = textView.caretRect(for: newPosition)
+                        let visibleRect = CGRect(
+                            x: caretRect.origin.x,
+                            y: max(0, caretRect.origin.y - 100),
+                            width: caretRect.width,
+                            height: min(textView.contentSize.height, caretRect.height + 200)
+                        )
+                        textView.scrollRectToVisible(visibleRect, animated: true)
+                    }
+                }
+                pendingCursorPosition = nil
+            }
         }
     }
 }
