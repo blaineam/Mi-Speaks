@@ -40,6 +40,7 @@ struct ContentView: View {
     @State private var uiTextView: UITextView?
     @SceneStorage("ContentView.selectedVoice") private var selectedVoiceName: String = SpeakEasy().voiceNames.first ?? AVSpeechSynthesisVoice(language: 
                                                                                                                                                 UserDefaults.standard.stringArray(forKey: "AppleLanguages")?.first)?.name ?? ""
+    @SceneStorage("ContentView.playbackPosition") private var savedPlaybackPosition: Int = 0
     
     var body: some View {
         VStack {
@@ -155,19 +156,27 @@ struct ContentView: View {
                                 spek.visibleSentenceCount = 25
                             }
                             
-                            // Ensure current sentence index is set based on playback position
-                            if spek.playbackPosition > 0 && spek.currentSentenceIndex == 0 {
-                                spek.currentSentenceIndex = spek.findSentenceIndex(for: spek.playbackPosition)
+                            // Always ensure current sentence index is set based on playback position
+                            if spek.playbackPosition > 0 {
+                                let correctIndex = spek.findSentenceIndex(for: spek.playbackPosition)
+                                if spek.currentSentenceIndex != correctIndex {
+                                    spek.currentSentenceIndex = correctIndex
+                                }
                             }
                             
                             // Update visible sentences and ensure current position is shown
                             spek.updateVisibleSentences()
                             
-                            // Scroll to active sentence after a brief delay to ensure view is ready
-                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
+                            // Scroll to active sentence with multiple attempts to ensure it works
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
                                 if let activeSentence = spek.visibleSentences.first(where: { $0.isActive }) {
-                                    withAnimation(.easeInOut(duration: 0.3)) {
-                                        proxy.scrollTo(activeSentence.id, anchor: .top)
+                                    proxy.scrollTo(activeSentence.id, anchor: .top)
+                                    
+                                    // Second attempt to ensure scrolling happens
+                                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+                                        withAnimation(.easeInOut(duration: 0.2)) {
+                                            proxy.scrollTo(activeSentence.id, anchor: .top)
+                                        }
                                     }
                                 }
                             }
@@ -198,7 +207,7 @@ struct ContentView: View {
                 }
             } else {
                 SpeechEditor(text: $spek.speech, cursorPosition: $cursorPosition, initialPosition: spek.playbackPosition, forceScroll: editText)
-                .id("\(editText)-\(spek.playbackPosition)") // Force view recreation when switching or position changes
+                .id("editor-\(editText)-\(spek.speechId)") // Force view recreation when switching
                 .focused($focused)
                 .font(.title)
                 .frame(maxHeight: .infinity)
@@ -206,9 +215,21 @@ struct ContentView: View {
                     spek.playbackPosition = position
                 }
                 .onAppear {
-                    // Always set cursor to current playback position when editor appears
-                    cursorPosition = spek.playbackPosition
+                    // Set cursor to current playback position when editor appears
+                    let targetPosition = spek.playbackPosition
+                    cursorPosition = targetPosition
                     focused = true
+                    
+                    // Force scroll after a delay to ensure keyboard appears
+                    if targetPosition > 0 {
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+                            // Trigger cursor update to force scrolling
+                            cursorPosition = 0
+                            DispatchQueue.main.async {
+                                cursorPosition = targetPosition
+                            }
+                        }
+                    }
                 }
             }
             HStack {
@@ -319,8 +340,17 @@ struct ContentView: View {
                 Spacer()
                 if !spek.isSpeaking && !spek.isPaused && spek.playbackPosition > 0 {
                     Button(action: {
-                        self.editText = false
-                        cursorPosition = spek.playbackPosition
+                        // Toggle between reader and editor view
+                        self.editText.toggle()
+                        if self.editText {
+                            // Switching to editor - set cursor position
+                            cursorPosition = spek.playbackPosition
+                            focused = true
+                        } else {
+                            // Switching to reader - ensure correct sentence is shown
+                            spek.currentSentenceIndex = spek.findSentenceIndex(for: spek.playbackPosition)
+                            spek.updateVisibleSentences()
+                        }
                     }) {
                         Image(systemName: "location")
                     }
@@ -443,19 +473,48 @@ struct ContentView: View {
         .onReceive(spek.$playbackPosition
             .debounce(for: .milliseconds(500), scheduler: RunLoop.main)
             .removeDuplicates()) { newPosition in
-            speechesManager.update(id: spek.speechId, playbackPosition: newPosition)
+            // Save position for premium users
+            if entitlementManager.hasPremium {
+                speechesManager.update(id: spek.speechId, playbackPosition: newPosition)
+            }
+            // Always save position for persistence
+            savedPlaybackPosition = newPosition
         }
         .padding()
         .tint(.accentColor)
         .onAppear {
-            // Initialize cursor position from saved playback position on app launch
+            // Restore saved playback position for non-premium users
+            if !entitlementManager.hasPremium && savedPlaybackPosition > 0 && spek.playbackPosition == 0 {
+                spek.playbackPosition = savedPlaybackPosition
+            }
+            
+            // Initialize position from saved playback position on app launch
             if spek.playbackPosition > 0 {
                 cursorPosition = spek.playbackPosition
                 // Ensure the sentence index is set correctly for reader view
                 spek.currentSentenceIndex = spek.findSentenceIndex(for: spek.playbackPosition)
                 spek.updateVisibleSentences()
+                
+                // Force initial scrolling after a delay to ensure views are ready
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+                    if self.editText {
+                        // Trigger a cursor position update to force scrolling in editor
+                        let savedPosition = spek.playbackPosition
+                        cursorPosition = 0
+                        DispatchQueue.main.async {
+                            cursorPosition = savedPosition
+                        }
+                    } else {
+                        // Force update for reader view
+                        spek.currentSentenceIndex = spek.findSentenceIndex(for: spek.playbackPosition)
+                        spek.updateVisibleSentences()
+                    }
+                }
             }
-            focused = true
+            
+            if editText {
+                focused = true
+            }
         }
     }
 }
