@@ -167,9 +167,10 @@ internal class SpeakEasy: NSObject, ObservableObject {
         
         let text = speech as NSString
         
-        // More comprehensive sentence splitting pattern
-        // Matches: sentence endings with punctuation, paragraph breaks, or multiple whitespace
-        let sentencePattern = #"[.!?]+\s*|[\r\n]+|(?<=\w)\s{2,}(?=[A-Z])"#
+        // Sentence splitting pattern - only split on actual sentence endings
+        // Matches: periods, exclamation marks, or question marks followed by space or end of string
+        // Does NOT split on: apostrophes ('), hyphens (-), or other punctuation
+        let sentencePattern = #"[.!?]+(?:\s+|$)"#
         let regex = try! NSRegularExpression(pattern: sentencePattern)
         let matches = regex.matches(in: speech, range: NSRange(location: 0, length: speech.count))
         
