@@ -398,14 +398,19 @@ internal class SpeakEasy: NSObject, ObservableObject {
                     
                     try? FileManager.default.removeItem(at: chunkURL)
                     var chunkOutput: AVAudioFile?
-                    var writeCompleted = false
+                    let writeGroup = DispatchGroup()
+                    var writeError: Error?
                     
-                    // Use synchronous write
+                    writeGroup.enter()
+                    
+                    // Use write with completion tracking
                     self.synthesizer.write(utterance) { buffer in
+                        defer { writeGroup.leave() }
+                        
                         guard let pcmBuffer = buffer as? AVAudioPCMBuffer else {
-                            writeCompleted = true
                             return
                         }
+                        
                         if pcmBuffer.frameLength > 0 {
                             do {
                                 if chunkOutput == nil {
@@ -419,33 +424,50 @@ internal class SpeakEasy: NSObject, ObservableObject {
                                 try chunkOutput?.write(from: pcmBuffer)
                             } catch {
                                 print("Error writing chunk \(index): \(error)")
+                                writeError = error
                             }
                         }
-                        writeCompleted = true
                     }
                     
-                    // Wait for write to complete (synchronous on background queue)
-                    let startTime = Date()
-                    while !writeCompleted && Date().timeIntervalSince(startTime) < 30 {
-                        Thread.sleep(forTimeInterval: 0.01)
+                    // Wait for write to complete with timeout
+                    let result = writeGroup.wait(timeout: .now() + 30)
+                    
+                    if result == .timedOut {
+                        print("Timeout writing chunk \(index)")
+                        continue
                     }
+                    
+                    if let error = writeError {
+                        print("Failed to write chunk \(index): \(error)")
+                        continue
+                    }
+                    
+                    // Close the output file to ensure data is flushed
+                    chunkOutput = nil
                     
                     // Verify file was written
                     if FileManager.default.fileExists(atPath: chunkURL.path) {
-                        let attributes = try FileManager.default.attributesOfItem(atPath: chunkURL.path)
-                        let fileSize = attributes[.size] as? Int64 ?? 0
-                        if fileSize > 0 {
-                            chunkFiles.append(chunkURL)
-                            print("Chunk \(index) written successfully: \(fileSize) bytes")
-                        } else {
-                            print("Chunk \(index) is empty")
+                        do {
+                            let attributes = try FileManager.default.attributesOfItem(atPath: chunkURL.path)
+                            let fileSize = attributes[.size] as? Int64 ?? 0
+                            if fileSize > 0 {
+                                chunkFiles.append(chunkURL)
+                                print("Chunk \(index) written successfully: \(fileSize) bytes")
+                            } else {
+                                print("Chunk \(index) is empty")
+                            }
+                        } catch {
+                            print("Error checking chunk \(index) size: \(error)")
                         }
                     } else {
                         print("Failed to write chunk \(index)")
                     }
                     
-                    DispatchQueue.main.async {
-                        self.exportProgress = Float(index + 1) / Float(chunks.count) * 0.8
+                    // Throttle progress updates to avoid onChange warnings
+                    if index % 5 == 0 || index == chunks.count - 1 {
+                        DispatchQueue.main.async {
+                            self.exportProgress = Float(index + 1) / Float(chunks.count) * 0.8
+                        }
                     }
                     
                     // Small delay between chunks
@@ -536,8 +558,11 @@ internal class SpeakEasy: NSObject, ObservableObject {
                     
                     print("Merged chunk \(index) with \(frameCount) frames")
                     
-                    DispatchQueue.main.async {
-                        self.exportProgress = 0.8 + (Float(index + 1) / Float(inputFiles.count) * 0.2)
+                    // Throttle progress updates
+                    if index % 2 == 0 || index == inputFiles.count - 1 {
+                        DispatchQueue.main.async {
+                            self.exportProgress = 0.8 + (Float(index + 1) / Float(inputFiles.count) * 0.2)
+                        }
                     }
                 } catch {
                     print("Error merging chunk \(index): \(error)")
