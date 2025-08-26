@@ -788,7 +788,8 @@ extension SpeakEasy: AVSpeechSynthesizerDelegate {
         let newPosition = self.initialPosition + characterRange.location
         let newPlayedCount = newPosition + characterRange.length
         
-        DispatchQueue.main.async { [weak self] in
+        // Update on main thread immediately to reduce lag
+        let updateBlock = { [weak self] in
             guard let self = self else { return }
             
             self.playbackPosition = newPosition
@@ -805,9 +806,20 @@ extension SpeakEasy: AVSpeechSynthesizerDelegate {
             // Update current word in current sentence
             self.currentWordInSentence = characterRange
             
-            // Update visible sentences to highlight current word
+            // Force immediate update of visible sentences
             if let sentenceIndex = self.visibleSentences.firstIndex(where: { $0.isActive }) {
-                self.visibleSentences[sentenceIndex].currentWordRange = characterRange
+                // Create a new array to trigger SwiftUI update
+                var updatedSentences = self.visibleSentences
+                updatedSentences[sentenceIndex].currentWordRange = characterRange
+                self.visibleSentences = updatedSentences
+            }
+        }
+        
+        if Thread.isMainThread {
+            updateBlock()
+        } else {
+            DispatchQueue.main.sync {
+                updateBlock()
             }
         }
     }
