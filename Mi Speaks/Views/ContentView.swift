@@ -443,25 +443,8 @@ struct SpeechEditor: UIViewRepresentable {
         let textView = context.coordinator.textView
         textView.text = text
         
-        // Set cursor position and scroll to it after a delay
-        if cursorPosition >= 0 && cursorPosition <= text.count {
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
-                if let newPosition = textView.position(from: textView.beginningOfDocument, offset: cursorPosition),
-                   let newRange = textView.textRange(from: newPosition, to: newPosition) {
-                    textView.selectedTextRange = newRange
-                    
-                    // Scroll to make cursor visible in center of screen
-                    let caretRect = textView.caretRect(for: newPosition)
-                    let screenHeight = textView.bounds.height
-                    let targetY = max(0, caretRect.origin.y - (screenHeight / 2))
-                    let maxY = max(0, textView.contentSize.height - screenHeight)
-                    let finalY = min(targetY, maxY)
-                    
-                    // Use setContentOffset for reliable scrolling
-                    textView.setContentOffset(CGPoint(x: 0, y: finalY), animated: true)
-                }
-            }
-        }
+        // Store the target cursor position in coordinator
+        context.coordinator.pendingCursorPosition = cursorPosition
         
         return textView
     }
@@ -470,6 +453,41 @@ struct SpeechEditor: UIViewRepresentable {
         // Only update text if it's different
         if uiView.text != text {
             uiView.text = text
+        }
+        
+        // Handle pending cursor positioning
+        if let pendingPosition = context.coordinator.pendingCursorPosition {
+            context.coordinator.pendingCursorPosition = nil
+            
+            // Set cursor position immediately
+            if pendingPosition >= 0 && pendingPosition <= text.count {
+                let range = NSRange(location: pendingPosition, length: 0)
+                uiView.selectedRange = range
+                
+                // Schedule scrolling after layout
+                DispatchQueue.main.async {
+                    // Force layout to ensure content size is calculated
+                    uiView.layoutIfNeeded()
+                    
+                    // Try multiple scroll approaches
+                    uiView.scrollRangeToVisible(range)
+                    
+                    // Also try centering approach
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+                        if let position = uiView.position(from: uiView.beginningOfDocument, offset: pendingPosition) {
+                            let caretRect = uiView.caretRect(for: position)
+                            if caretRect.origin.y > 0 {
+                                let screenHeight = uiView.bounds.height
+                                let targetY = max(0, caretRect.origin.y - (screenHeight * 0.3)) // Show cursor in top 30%
+                                let maxY = max(0, uiView.contentSize.height - screenHeight)
+                                let finalY = min(targetY, maxY)
+                                
+                                uiView.setContentOffset(CGPoint(x: 0, y: finalY), animated: true)
+                            }
+                        }
+                    }
+                }
+            }
         }
         
         // Update callbacks
@@ -484,6 +502,7 @@ struct SpeechEditor: UIViewRepresentable {
     class Coordinator: NSObject, UITextViewDelegate {
         var cursorPositionChanged: ((Int)->Void)?
         var textChanged: ((String) -> ())?
+        var pendingCursorPosition: Int?
         
         lazy var textView: UITextView = {
             let textView = UITextView()
@@ -491,6 +510,7 @@ struct SpeechEditor: UIViewRepresentable {
             textView.delegate = self
             textView.isScrollEnabled = true
             textView.alwaysBounceVertical = true
+            textView.showsVerticalScrollIndicator = true
             return textView
         }()
         
