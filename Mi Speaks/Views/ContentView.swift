@@ -35,6 +35,7 @@ struct ContentView: View {
     @State var speechSelected = false
     @State var cursorPosition = 0
     @State var textHeight = 0
+    @State var showCancelExportAlert = false
     @State private var uiTextView: UITextView?
     @SceneStorage("ContentView.selectedVoice") private var selectedVoiceName: String = SpeakEasy().voiceNames.first ?? AVSpeechSynthesisVoice(language: 
                                                                                                                                                 UserDefaults.standard.stringArray(forKey: "AppleLanguages")?.first)?.name ?? ""
@@ -262,8 +263,13 @@ struct ContentView: View {
                             VStack(spacing: 2) {
                                 ProgressView(value: spek.exportProgress)
                                     .frame(width: 30)
+                                    .allowsHitTesting(false)
                                 Text("\(Int(spek.exportProgress * 100))%")
                                     .font(.caption2)
+                            }
+                            .contentShape(Rectangle())
+                            .onTapGesture {
+                                showCancelExportAlert = true
                             }
                         } else {
                             Image(systemName: "square.and.arrow.up")
@@ -293,8 +299,13 @@ struct ContentView: View {
                             VStack(spacing: 2) {
                                 ProgressView(value: spek.exportProgress)
                                     .frame(width: 30)
+                                    .allowsHitTesting(false)
                                 Text("\(Int(spek.exportProgress * 100))%")
                                     .font(.caption2)
+                            }
+                            .contentShape(Rectangle())
+                            .onTapGesture {
+                                showCancelExportAlert = true
                             }
                         } else {
                             Image(systemName: "square.and.arrow.up")
@@ -367,6 +378,14 @@ struct ContentView: View {
         })
         .alert(isPresented: $spek.isShowingSpeakingErrorAlert) {
             Alert(title: Text(spek.errorDescription ?? "An unknown error occurred, try again later. If the issue persists email support@millers.cloud"))
+        }
+        .alert("Cancel Export?", isPresented: $showCancelExportAlert) {
+            Button("Continue Export", role: .cancel) { }
+            Button("Cancel", role: .destructive) {
+                spek.cancelExport()
+            }
+        } message: {
+            Text("Are you sure you want to cancel the audio export?")
         }
         .fileImporter( isPresented: $openFile, allowedContentTypes: [.pdf], allowsMultipleSelection: false, onCompletion: {
             (result) in
