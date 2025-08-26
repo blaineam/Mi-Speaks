@@ -654,7 +654,7 @@ internal class SpeakEasy: NSObject, ObservableObject {
     
     @MainActor
     private func mergeAudioFiles(_ inputFiles: [URL], outputURL: URL) async throws {
-        try await Task.detached {
+        await Task.detached {
             self.mergeAudioFilesSync(inputFiles, outputURL: outputURL)
         }.value
     }
