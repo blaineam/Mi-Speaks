@@ -557,7 +557,8 @@ struct SentenceView: View {
         }
         .opacity(fadeOpacity())
         .scaleEffect(isCenter ? 1.05 : 1.0) // Subtle scale effect
-        .animation(.easeInOut(duration: 0.3), value: isCenter)
+        .animation(.easeInOut(duration: 0.1), value: isCenter) // Faster animation
+        .animation(.easeInOut(duration: 0.05), value: sentence.currentWordRange) // Very fast word updates
         .onTapGesture {
             onTap()
         }

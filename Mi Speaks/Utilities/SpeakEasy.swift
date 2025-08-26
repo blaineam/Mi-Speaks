@@ -11,12 +11,19 @@ import MediaPlayer
 import UIKit
 import SwiftUI
 
-struct SentenceSegment: Identifiable {
+struct SentenceSegment: Identifiable, Equatable {
     let id = UUID()
     let text: String
     let range: NSRange
     var currentWordRange: NSRange?
     var isActive: Bool = false
+    
+    static func == (lhs: SentenceSegment, rhs: SentenceSegment) -> Bool {
+        return lhs.id == rhs.id && 
+               lhs.currentWordRange?.location == rhs.currentWordRange?.location &&
+               lhs.currentWordRange?.length == rhs.currentWordRange?.length &&
+               lhs.isActive == rhs.isActive
+    }
 }
 
 internal class SpeakEasy: NSObject, ObservableObject {
@@ -30,7 +37,12 @@ internal class SpeakEasy: NSObject, ObservableObject {
     // Sentence-based lazy loading
     private var allSentences: [String] = []
     private var sentenceRanges: [NSRange] = []
-    @Published var visibleSentences: [SentenceSegment] = []
+    @Published var visibleSentences: [SentenceSegment] = [] {
+        didSet {
+            // Force UI update when sentences change
+            objectWillChange.send()
+        }
+    }
     @Published var currentSentenceIndex: Int = 0
     @Published var currentWordInSentence: NSRange?
     @Published var visibleSentenceCount = 10 // Dynamic based on screen size
@@ -146,15 +158,6 @@ internal class SpeakEasy: NSObject, ObservableObject {
         // Parse sentences synchronously to avoid race conditions
         self.totalCharacters = self.speech.count
         self.parseSentences()
-        
-        // Debug: Check if all text was parsed
-        let parsedLength = sentenceRanges.last?.location ?? 0 + (sentenceRanges.last?.length ?? 0)
-        let totalSentenceText = allSentences.joined(separator: " ")
-        print("Original text length: \(self.totalCharacters)")
-        print("Parsed sentences count: \(allSentences.count)")
-        print("Parsed text coverage: \(parsedLength) of \(self.totalCharacters) characters")
-        print("Total sentence text length: \(totalSentenceText.count)")
-        
         self.updateVisibleSentences()
         
         // Update slider position
@@ -187,8 +190,6 @@ internal class SpeakEasy: NSObject, ObservableObject {
                     if sentence.count > 1 || sentence.trimmingCharacters(in: .whitespacesAndNewlines).count > 0 {
                         allSentences.append(sentence)
                         sentenceRanges.append(sentenceRange)
-                    } else {
-                        print("Skipping very short sentence: '\(sentence)'")
                     }
                 }
             }
@@ -200,16 +201,9 @@ internal class SpeakEasy: NSObject, ObservableObject {
             let finalRange = NSRange(location: lastEnd, length: speech.count - lastEnd)
             let finalText = text.substring(with: finalRange).trimmingCharacters(in: .whitespacesAndNewlines)
             if !finalText.isEmpty {
-                print("Adding final text chunk: \(finalText.count) characters starting at \(lastEnd)")
                 allSentences.append(finalText)
                 sentenceRanges.append(finalRange)
             }
-        }
-        
-        print("Total sentences parsed: \(allSentences.count)")
-        if let lastRange = sentenceRanges.last {
-            let coverage = lastRange.location + lastRange.length
-            print("Text coverage: \(coverage) of \(speech.count) characters (\(Float(coverage)/Float(speech.count)*100)%)")
         }
     }
     
@@ -788,17 +782,15 @@ extension SpeakEasy: AVSpeechSynthesizerDelegate {
         let newPosition = self.initialPosition + characterRange.location
         let newPlayedCount = newPosition + characterRange.length
         
-        // Update on main thread immediately to reduce lag
-        let updateBlock = { [weak self] in
-            guard let self = self else { return }
-            
+        // Always update immediately on main thread
+        if Thread.isMainThread {
             self.playbackPosition = newPosition
             self.playedCount = newPlayedCount
             
-            // Update slider position
+            // Update slider position less frequently
             if self.totalCharacters > 0 {
                 let newSliderPosition = Float(self.playbackPosition) / Float(self.totalCharacters)
-                if abs(newSliderPosition - self.sliderPosition) > 0.005 {
+                if abs(newSliderPosition - self.sliderPosition) > 0.01 { // Less sensitive
                     self.sliderPosition = newSliderPosition
                 }
             }
@@ -806,20 +798,39 @@ extension SpeakEasy: AVSpeechSynthesizerDelegate {
             // Update current word in current sentence
             self.currentWordInSentence = characterRange
             
-            // Force immediate update of visible sentences
-            if let sentenceIndex = self.visibleSentences.firstIndex(where: { $0.isActive }) {
-                // Create a new array to trigger SwiftUI update
-                var updatedSentences = self.visibleSentences
-                updatedSentences[sentenceIndex].currentWordRange = characterRange
-                self.visibleSentences = updatedSentences
+            // Direct update for immediate highlighting
+            for index in self.visibleSentences.indices {
+                if self.visibleSentences[index].isActive {
+                    self.visibleSentences[index].currentWordRange = characterRange
+                    break
+                }
             }
-        }
-        
-        if Thread.isMainThread {
-            updateBlock()
         } else {
-            DispatchQueue.main.sync {
-                updateBlock()
+            // Use async to avoid blocking audio thread
+            DispatchQueue.main.async { [weak self] in
+                guard let self = self else { return }
+                
+                self.playbackPosition = newPosition
+                self.playedCount = newPlayedCount
+                
+                // Update slider position less frequently
+                if self.totalCharacters > 0 {
+                    let newSliderPosition = Float(self.playbackPosition) / Float(self.totalCharacters)
+                    if abs(newSliderPosition - self.sliderPosition) > 0.01 { // Less sensitive
+                        self.sliderPosition = newSliderPosition
+                    }
+                }
+                
+                // Update current word in current sentence
+                self.currentWordInSentence = characterRange
+                
+                // Direct update for immediate highlighting
+                for index in self.visibleSentences.indices {
+                    if self.visibleSentences[index].isActive {
+                        self.visibleSentences[index].currentWordRange = characterRange
+                        break
+                    }
+                }
             }
         }
     }
