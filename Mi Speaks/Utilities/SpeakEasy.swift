@@ -153,6 +153,12 @@ internal class SpeakEasy: NSObject, ObservableObject {
         // Parse sentences synchronously to avoid race conditions
         self.totalCharacters = self.speech.count
         self.parseSentences()
+        
+        // Set current sentence index based on playback position
+        if self.playbackPosition > 0 {
+            self.currentSentenceIndex = findSentenceIndex(for: self.playbackPosition)
+        }
+        
         self.updateVisibleSentences()
         
         // Update slider position

@@ -177,7 +177,7 @@ struct ContentView: View {
                     .padding(.horizontal)
                 }
             } else {
-                SpeechEditor(text: $spek.speech, cursorPosition: $cursorPosition)
+                SpeechEditor(text: $spek.speech, cursorPosition: $cursorPosition, initialPosition: spek.playbackPosition)
                 .id(editText) // Force view recreation when editText changes
                 .focused($focused)
                 .font(.title)
@@ -186,7 +186,10 @@ struct ContentView: View {
                     spek.playbackPosition = position
                 }
                 .onAppear {
-                    // Ensure focus is set when editor appears
+                    // Set cursor to current playback position when editor appears
+                    if spek.playbackPosition > 0 {
+                        cursorPosition = spek.playbackPosition
+                    }
                     focused = true
                 }
             }
@@ -322,9 +325,17 @@ struct ContentView: View {
                         spek.speech = speech
                         spek.playbackPosition = mispeech.playbackPosition
                         spek.speechId = mispeech.id
+                        // Update cursor position to match playback position
+                        cursorPosition = mispeech.playbackPosition
                     } else {
                         spek.speech = speech
+                        // Reset position for non-premium users
+                        spek.playbackPosition = 0
+                        cursorPosition = 0
                     }
+                } else if spek.playbackPosition > 0 && editText {
+                    // If returning to editor mode with existing progress, ensure cursor is at correct position
+                    cursorPosition = spek.playbackPosition
                 }
             } else if newPhase == .inactive {
             } else if newPhase == .background {
@@ -402,6 +413,8 @@ struct ContentView: View {
             if self.speechSelected {
                 self.speechSelected = false
                 self.editText = false
+                // Update cursor position to match playback position when speech is selected
+                cursorPosition = spek.playbackPosition
             } else if entitlementManager.hasPremium {
                 speechesManager.update(id: spek.speechId, speech: newSpeech)
             }
@@ -425,6 +438,7 @@ struct ContentView: View {
 struct SpeechEditor: UIViewRepresentable {
     @Binding var text: String
     @Binding var cursorPosition: Int
+    var initialPosition: Int = 0
     
     func makeCoordinator() -> Coordinator {
         Coordinator()
@@ -434,8 +448,9 @@ struct SpeechEditor: UIViewRepresentable {
         let textView = context.coordinator.textView
         textView.text = text
         
-        // Store the target cursor position in coordinator
-        context.coordinator.pendingCursorPosition = cursorPosition
+        // Use initial position if cursor position is 0
+        let targetPosition = cursorPosition > 0 ? cursorPosition : initialPosition
+        context.coordinator.pendingCursorPosition = targetPosition
         
         return textView
     }
