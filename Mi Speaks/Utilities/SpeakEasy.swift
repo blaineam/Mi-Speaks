@@ -145,6 +145,15 @@ internal class SpeakEasy: NSObject, ObservableObject {
         // Parse sentences synchronously to avoid race conditions
         self.totalCharacters = self.speech.count
         self.parseSentences()
+        
+        // Debug: Check if all text was parsed
+        let parsedLength = sentenceRanges.last?.location ?? 0 + (sentenceRanges.last?.length ?? 0)
+        let totalSentenceText = allSentences.joined(separator: " ")
+        print("Original text length: \(self.totalCharacters)")
+        print("Parsed sentences count: \(allSentences.count)")
+        print("Parsed text coverage: \(parsedLength) of \(self.totalCharacters) characters")
+        print("Total sentence text length: \(totalSentenceText.count)")
+        
         self.updateVisibleSentences()
         
         // Update slider position
@@ -159,8 +168,9 @@ internal class SpeakEasy: NSObject, ObservableObject {
         
         let text = speech as NSString
         
-        // Split on sentence endings and paragraph breaks
-        let sentencePattern = #"[.!?]+\s*|[\r\n]+"#
+        // More comprehensive sentence splitting pattern
+        // Matches: sentence endings with punctuation, paragraph breaks, or multiple whitespace
+        let sentencePattern = #"[.!?]+\s*|[\r\n]+|(?<=\w)\s{2,}(?=[A-Z])"#
         let regex = try! NSRegularExpression(pattern: sentencePattern)
         let matches = regex.matches(in: speech, range: NSRange(location: 0, length: speech.count))
         
@@ -171,9 +181,14 @@ internal class SpeakEasy: NSObject, ObservableObject {
                 let sentenceRange = NSRange(location: lastEnd, length: sentenceEnd - lastEnd)
                 let sentence = text.substring(with: sentenceRange).trimmingCharacters(in: .whitespacesAndNewlines)
                 
-                if !sentence.isEmpty && sentence.count > 3 {
-                    allSentences.append(sentence)
-                    sentenceRanges.append(sentenceRange)
+                if !sentence.isEmpty {
+                    // Only filter out very short fragments, but keep most content
+                    if sentence.count > 1 || sentence.trimmingCharacters(in: .whitespacesAndNewlines).count > 0 {
+                        allSentences.append(sentence)
+                        sentenceRanges.append(sentenceRange)
+                    } else {
+                        print("Skipping very short sentence: '\(sentence)'")
+                    }
                 }
             }
             lastEnd = sentenceEnd
@@ -184,9 +199,16 @@ internal class SpeakEasy: NSObject, ObservableObject {
             let finalRange = NSRange(location: lastEnd, length: speech.count - lastEnd)
             let finalText = text.substring(with: finalRange).trimmingCharacters(in: .whitespacesAndNewlines)
             if !finalText.isEmpty {
+                print("Adding final text chunk: \(finalText.count) characters starting at \(lastEnd)")
                 allSentences.append(finalText)
                 sentenceRanges.append(finalRange)
             }
+        }
+        
+        print("Total sentences parsed: \(allSentences.count)")
+        if let lastRange = sentenceRanges.last {
+            let coverage = lastRange.location + lastRange.length
+            print("Text coverage: \(coverage) of \(speech.count) characters (\(Float(coverage)/Float(speech.count)*100)%)")
         }
     }
     
@@ -377,8 +399,23 @@ internal class SpeakEasy: NSObject, ObservableObject {
                     self.exportProgress = 0.0
                 }
                 
-                // Create larger chunks to reduce audio system load
-                let chunks = self.speech.split(by: 50_000) // Larger chunks for better reliability
+                // Use the same processed sentences that playback uses
+                // Join all sentences and then split into chunks to ensure consistency
+                let fullProcessedText = self.allSentences.joined(separator: " ")
+                
+                guard !fullProcessedText.isEmpty else {
+                    throw "No processed text available for export"
+                }
+                
+                let chunks = fullProcessedText.split(by: 50_000) // Larger chunks for better reliability
+                
+                print("Export using processed text: \(fullProcessedText.count) characters")
+                print("Export chunks: \(chunks.count)")
+                
+                // Verify chunks have content
+                for (i, chunk) in chunks.enumerated() {
+                    print("Chunk \(i): \(chunk.count) characters")
+                }
                 let tempDir = FileManager.default.temporaryDirectory.appendingPathComponent("TTS_Export_\(UUID().uuidString)")
                 try FileManager.default.createDirectory(at: tempDir, withIntermediateDirectories: true)
                 
