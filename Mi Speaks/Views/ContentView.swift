@@ -185,6 +185,10 @@ struct ContentView: View {
                 .onChange(of: cursorPosition) { position in
                     spek.playbackPosition = position
                 }
+                .onAppear {
+                    // Ensure focus is set when editor appears
+                    focused = true
+                }
             }
             HStack {
                 Button(action: {
@@ -461,20 +465,25 @@ struct SpeechEditor: UIViewRepresentable {
             
             // Set cursor position immediately
             if pendingPosition >= 0 && pendingPosition <= text.count {
-                let range = NSRange(location: pendingPosition, length: 0)
-                uiView.selectedRange = range
+                // Make text view first responder to show cursor
+                uiView.becomeFirstResponder()
                 
-                // Schedule scrolling after layout
-                DispatchQueue.main.async {
-                    // Force layout to ensure content size is calculated
-                    uiView.layoutIfNeeded()
+                // Set cursor position using UITextRange for better reliability
+                if let position = uiView.position(from: uiView.beginningOfDocument, offset: pendingPosition),
+                   let textRange = uiView.textRange(from: position, to: position) {
+                    uiView.selectedTextRange = textRange
                     
-                    // Try multiple scroll approaches
-                    uiView.scrollRangeToVisible(range)
-                    
-                    // Also try centering approach
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
-                        if let position = uiView.position(from: uiView.beginningOfDocument, offset: pendingPosition) {
+                    // Schedule scrolling after layout with multiple attempts
+                    DispatchQueue.main.async {
+                        // Force layout to ensure content size is calculated
+                        uiView.layoutIfNeeded()
+                        
+                        // First scroll attempt
+                        let range = NSRange(location: pendingPosition, length: 0)
+                        uiView.scrollRangeToVisible(range)
+                        
+                        // Second scroll attempt with centering
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
                             let caretRect = uiView.caretRect(for: position)
                             if caretRect.origin.y > 0 {
                                 let screenHeight = uiView.bounds.height
@@ -483,9 +492,17 @@ struct SpeechEditor: UIViewRepresentable {
                                 let finalY = min(targetY, maxY)
                                 
                                 uiView.setContentOffset(CGPoint(x: 0, y: finalY), animated: true)
+                                
+                                // Ensure cursor is still visible and blinking
+                                uiView.selectedTextRange = textRange
                             }
                         }
                     }
+                } else {
+                    // Fallback to NSRange if UITextRange fails
+                    let range = NSRange(location: pendingPosition, length: 0)
+                    uiView.selectedRange = range
+                    uiView.scrollRangeToVisible(range)
                 }
             }
         }
