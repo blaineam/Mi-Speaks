@@ -7,6 +7,7 @@
 
 import SwiftUI
 import PhotosUI
+import Combine
 
 struct ContentView: View {
     @Environment(\.scenePhase) var scenePhase
@@ -120,10 +121,14 @@ struct ContentView: View {
                             }
                             .padding()
                         }
-                        .onChange(of: spek.currentSentenceIndex) { _ in
-                            if let activeSentence = spek.visibleSentences.first(where: { $0.isActive }) {
-                                withAnimation(.easeInOut(duration: 0.3)) {
-                                    proxy.scrollTo(activeSentence.id, anchor: .center)
+                        .onChange(of: spek.currentSentenceIndex) { newIndex in
+                            // Debounce the scroll to prevent multiple updates per frame
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) {
+                                if spek.currentSentenceIndex == newIndex,
+                                   let activeSentence = spek.visibleSentences.first(where: { $0.isActive }) {
+                                    withAnimation(.easeInOut(duration: 0.3)) {
+                                        proxy.scrollTo(activeSentence.id, anchor: .center)
+                                    }
                                 }
                             }
                         }
@@ -280,36 +285,6 @@ struct ContentView: View {
                             Text($0)
                         }
                     }
-                } else {
-                    // Show share button during playback with same UI as editor mode
-                    Spacer()
-                    if spek.isExporting {
-                        VStack(spacing: 2) {
-                            ProgressView(value: spek.exportProgress)
-                                .frame(width: 30)
-                            Text("\(Int(spek.exportProgress * 100))%")
-                                .font(.caption2)
-                        }
-                        .contentShape(Rectangle())
-                        .onTapGesture {
-                            showCancelExportAlert = true
-                        }
-                    } else {
-                        Button(action: {
-                            if !entitlementManager.hasPremium {
-                                showPremium = true
-                                return
-                            }
-                            spek.share(
-                                selectedVoiceName,
-                                fileURL: FileManager().temporaryDirectory.appendingPathComponent("Mi-Speaks-" + Date().ISO8601Format().replacingOccurrences(of: ":", with: "-") + ".m4a")
-                            )
-                        }, label: {
-                            Image(systemName: "square.and.arrow.up")
-                        })
-                        .disabled(spek.isSpeaking || spek.isPaused)
-                    }
-                    Spacer()
                 }
                 Spacer()
                 if !spek.isSpeaking && !spek.isPaused && spek.playbackPosition > 0 {
@@ -438,7 +413,9 @@ struct ContentView: View {
             spek.setup()
             spek.stop()
         }
-        .onChange(of: spek.playbackPosition) { newPosition in
+        .onReceive(spek.$playbackPosition
+            .debounce(for: .milliseconds(500), scheduler: RunLoop.main)
+            .removeDuplicates()) { newPosition in
             speechesManager.update(id: spek.speechId, playbackPosition: newPosition)
         }
         .padding()
