@@ -155,14 +155,19 @@ struct ContentView: View {
                                 spek.visibleSentenceCount = 25
                             }
                             
+                            // Ensure current sentence index is set based on playback position
+                            if spek.playbackPosition > 0 && spek.currentSentenceIndex == 0 {
+                                spek.currentSentenceIndex = spek.findSentenceIndex(for: spek.playbackPosition)
+                            }
+                            
                             // Update visible sentences and ensure current position is shown
                             spek.updateVisibleSentences()
                             
                             // Scroll to active sentence after a brief delay to ensure view is ready
-                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
                                 if let activeSentence = spek.visibleSentences.first(where: { $0.isActive }) {
                                     withAnimation(.easeInOut(duration: 0.3)) {
-                                        proxy.scrollTo(activeSentence.id, anchor: .center)
+                                        proxy.scrollTo(activeSentence.id, anchor: .top)
                                     }
                                 }
                             }
@@ -443,6 +448,13 @@ struct ContentView: View {
         .padding()
         .tint(.accentColor)
         .onAppear {
+            // Initialize cursor position from saved playback position on app launch
+            if spek.playbackPosition > 0 {
+                cursorPosition = spek.playbackPosition
+                // Ensure the sentence index is set correctly for reader view
+                spek.currentSentenceIndex = spek.findSentenceIndex(for: spek.playbackPosition)
+                spek.updateVisibleSentences()
+            }
             focused = true
         }
     }
@@ -496,22 +508,24 @@ struct SpeechEditor: UIViewRepresentable {
                     let range = NSRange(location: pendingPosition, length: 0)
                     uiView.scrollRangeToVisible(range)
                     
-                    // Schedule additional scrolling after layout
-                    DispatchQueue.main.async {
+                    // Schedule scrolling after keyboard appears
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
                         // Force layout to ensure content size is calculated
                         uiView.layoutIfNeeded()
                         
-                        // Scroll to make cursor visible in center of screen
+                        // Scroll to make cursor visible at top of viewport above keyboard
                         if let position = uiView.position(from: uiView.beginningOfDocument, offset: pendingPosition) {
                             let caretRect = uiView.caretRect(for: position)
-                            let screenHeight = uiView.bounds.height
                             
-                            // Calculate position to center the cursor
-                            let targetY = max(0, caretRect.origin.y - (screenHeight * 0.4))
-                            let maxY = max(0, uiView.contentSize.height - screenHeight)
-                            let finalY = min(targetY, maxY)
+                            // Get keyboard height (estimate if not available)
+                            let keyboardHeight = context.coordinator.keyboardHeight > 0 ? context.coordinator.keyboardHeight : 350
+                            let visibleHeight = uiView.bounds.height - keyboardHeight
                             
-                            uiView.setContentOffset(CGPoint(x: 0, y: finalY), animated: true)
+                            // Position cursor at top of visible area (above keyboard)
+                            // Add small offset (50 points) so cursor isn't right at the edge
+                            let targetY = max(0, caretRect.origin.y - 50)
+                            
+                            uiView.setContentOffset(CGPoint(x: 0, y: targetY), animated: true)
                             
                             // Re-set cursor to ensure it's visible and blinking
                             DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
@@ -549,6 +563,41 @@ struct SpeechEditor: UIViewRepresentable {
         var pendingCursorPosition: Int?
         var shouldScrollToPosition: Bool = false
         var lastKnownPosition: Int = 0
+        var keyboardHeight: CGFloat = 0
+        
+        override init() {
+            super.init()
+            setupKeyboardObservers()
+        }
+        
+        deinit {
+            NotificationCenter.default.removeObserver(self)
+        }
+        
+        func setupKeyboardObservers() {
+            NotificationCenter.default.addObserver(
+                self,
+                selector: #selector(keyboardWillShow),
+                name: UIResponder.keyboardWillShowNotification,
+                object: nil
+            )
+            NotificationCenter.default.addObserver(
+                self,
+                selector: #selector(keyboardWillHide),
+                name: UIResponder.keyboardWillHideNotification,
+                object: nil
+            )
+        }
+        
+        @objc func keyboardWillShow(_ notification: Notification) {
+            if let keyboardFrame = notification.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect {
+                keyboardHeight = keyboardFrame.height
+            }
+        }
+        
+        @objc func keyboardWillHide(_ notification: Notification) {
+            keyboardHeight = 0
+        }
         
         lazy var textView: UITextView = {
             let textView = UITextView()
