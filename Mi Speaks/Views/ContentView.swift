@@ -249,33 +249,31 @@ struct ContentView: View {
                         }
                     }
                     Spacer()
-                    Button(action: {
-                        if !entitlementManager.hasPremium {
-                            showPremium = true
-                            return
+                    if spek.isExporting {
+                        VStack(spacing: 2) {
+                            ProgressView(value: spek.exportProgress)
+                                .frame(width: 30)
+                            Text("\(Int(spek.exportProgress * 100))%")
+                                .font(.caption2)
                         }
-                        spek.share(
-                            selectedVoiceName,
-                            fileURL: FileManager().temporaryDirectory.appendingPathComponent("Mi-Speaks-" + Date().ISO8601Format().replacingOccurrences(of: ":", with: "-") + ".m4a")
-                        )
-                    }, label: {
-                        if spek.isExporting {
-                            VStack(spacing: 2) {
-                                ProgressView(value: spek.exportProgress)
-                                    .frame(width: 30)
-                                    .allowsHitTesting(false)
-                                Text("\(Int(spek.exportProgress * 100))%")
-                                    .font(.caption2)
+                        .contentShape(Rectangle())
+                        .onTapGesture {
+                            showCancelExportAlert = true
+                        }
+                    } else {
+                        Button(action: {
+                            if !entitlementManager.hasPremium {
+                                showPremium = true
+                                return
                             }
-                            .contentShape(Rectangle())
-                            .onTapGesture {
-                                showCancelExportAlert = true
-                            }
-                        } else {
+                            spek.share(
+                                selectedVoiceName,
+                                fileURL: FileManager().temporaryDirectory.appendingPathComponent("Mi-Speaks-" + Date().ISO8601Format().replacingOccurrences(of: ":", with: "-") + ".m4a")
+                            )
+                        }, label: {
                             Image(systemName: "square.and.arrow.up")
-                        }
-                    })
-                    .disabled(spek.isExporting)
+                        })
+                    }
                     Spacer()
                     Picker("Pick A Voice", selection: $selectedVoiceName) {
                         ForEach(spek.voiceNames, id: \.self) {
@@ -285,33 +283,32 @@ struct ContentView: View {
                 } else {
                     // Show share button during playback with same UI as editor mode
                     Spacer()
-                    Button(action: {
-                        if !entitlementManager.hasPremium {
-                            showPremium = true
-                            return
+                    if spek.isExporting {
+                        VStack(spacing: 2) {
+                            ProgressView(value: spek.exportProgress)
+                                .frame(width: 30)
+                            Text("\(Int(spek.exportProgress * 100))%")
+                                .font(.caption2)
                         }
-                        spek.share(
-                            selectedVoiceName,
-                            fileURL: FileManager().temporaryDirectory.appendingPathComponent("Mi-Speaks-" + Date().ISO8601Format().replacingOccurrences(of: ":", with: "-") + ".m4a")
-                        )
-                    }, label: {
-                        if spek.isExporting {
-                            VStack(spacing: 2) {
-                                ProgressView(value: spek.exportProgress)
-                                    .frame(width: 30)
-                                    .allowsHitTesting(false)
-                                Text("\(Int(spek.exportProgress * 100))%")
-                                    .font(.caption2)
+                        .contentShape(Rectangle())
+                        .onTapGesture {
+                            showCancelExportAlert = true
+                        }
+                    } else {
+                        Button(action: {
+                            if !entitlementManager.hasPremium {
+                                showPremium = true
+                                return
                             }
-                            .contentShape(Rectangle())
-                            .onTapGesture {
-                                showCancelExportAlert = true
-                            }
-                        } else {
+                            spek.share(
+                                selectedVoiceName,
+                                fileURL: FileManager().temporaryDirectory.appendingPathComponent("Mi-Speaks-" + Date().ISO8601Format().replacingOccurrences(of: ":", with: "-") + ".m4a")
+                            )
+                        }, label: {
                             Image(systemName: "square.and.arrow.up")
-                        }
-                    })
-                    .disabled(spek.isExporting || spek.isSpeaking || spek.isPaused)
+                        })
+                        .disabled(spek.isSpeaking || spek.isPaused)
+                    }
                     Spacer()
                 }
                 Spacer()
