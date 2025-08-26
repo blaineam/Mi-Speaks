@@ -784,13 +784,14 @@ extension SpeakEasy: AVSpeechSynthesizerDelegate {
     }
     
     func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, willSpeakRangeOfSpeechString characterRange: NSRange, utterance: AVSpeechUtterance) {
-        // Run updates synchronously to minimize lag
-        DispatchQueue.main.sync { [weak self] in
-            guard let self = self else { return }
-            
-            let newPosition = self.initialPosition + characterRange.location
+        let newPosition = self.initialPosition + characterRange.location
+        let newPlayedCount = newPosition + characterRange.length
+        
+        // Check if we're on main thread to avoid deadlock
+        if Thread.isMainThread {
+            // Direct updates when already on main thread
             self.playbackPosition = newPosition
-            self.playedCount = newPosition + characterRange.length
+            self.playedCount = newPlayedCount
             
             // Update slider position less frequently
             if self.totalCharacters > 0 {
@@ -806,6 +807,30 @@ extension SpeakEasy: AVSpeechSynthesizerDelegate {
             // Find and update active sentence immediately
             if let activeIndex = self.visibleSentences.firstIndex(where: { $0.isActive }) {
                 self.visibleSentences[activeIndex].currentWordRange = characterRange
+            }
+        } else {
+            // Use async when on background thread
+            DispatchQueue.main.async { [weak self] in
+                guard let self = self else { return }
+                
+                self.playbackPosition = newPosition
+                self.playedCount = newPlayedCount
+                
+                // Update slider position less frequently
+                if self.totalCharacters > 0 {
+                    let newSliderPosition = Float(self.playbackPosition) / Float(self.totalCharacters)
+                    if abs(newSliderPosition - self.sliderPosition) > 0.01 {
+                        self.sliderPosition = newSliderPosition
+                    }
+                }
+                
+                // Direct array modification for fastest updates
+                self.currentWordInSentence = characterRange
+                
+                // Find and update active sentence immediately
+                if let activeIndex = self.visibleSentences.firstIndex(where: { $0.isActive }) {
+                    self.visibleSentences[activeIndex].currentWordRange = characterRange
+                }
             }
         }
     }
