@@ -411,8 +411,8 @@ internal class SpeakEasy: NSObject, ObservableObject {
                     throw "No processed text available for export"
                 }
                 
-                // Use smaller chunks for faster processing
-                let chunks = fullProcessedText.split(by: 10_000) // Smaller chunks for faster processing
+                // Use much smaller chunks to avoid memory issues
+                let chunks = fullProcessedText.split(by: 5_000) // Smaller chunks for memory efficiency
                 
                 print("Export using processed text: \(fullProcessedText.count) characters")
                 print("Export creating \(chunks.count) chunks")
@@ -433,6 +433,7 @@ internal class SpeakEasy: NSObject, ObservableObject {
                     
                     let chunkURL = tempDir.appendingPathComponent("chunk_\(index).caf")
                     
+                    var succeeded = false
                     autoreleasepool {
                         let utterance = AVSpeechUtterance(string: chunk)
                         utterance.voice = self.voiceByName(name: voice)
@@ -448,8 +449,11 @@ internal class SpeakEasy: NSObject, ObservableObject {
                         var bufferCount = 0
                         var isComplete = false
                         
-                        // Use the main synthesizer with polling
-                        self.synthesizer.write(utterance) { buffer in
+                        // Create a new synthesizer for this chunk to avoid memory buildup
+                        let chunkSynthesizer = AVSpeechSynthesizer()
+                        
+                        // Use the chunk synthesizer with polling
+                        chunkSynthesizer.write(utterance) { buffer in
                             guard let pcmBuffer = buffer as? AVAudioPCMBuffer else {
                                 isComplete = true
                                 return
@@ -486,8 +490,9 @@ internal class SpeakEasy: NSObject, ObservableObject {
                             print("Timeout writing chunk \(index) after \(bufferCount) buffers")
                         }
                         
-                        // Close the output file to ensure data is flushed
+                        // Force close the output file to ensure data is flushed and memory is released
                         chunkOutput = nil
+                        succeeded = isComplete
                     } // End autoreleasepool
                     
                     // Verify file was written
@@ -514,12 +519,13 @@ internal class SpeakEasy: NSObject, ObservableObject {
                         self.exportProgress = progress
                     }
                     
-                    // Minimal delay between chunks
-                    Thread.sleep(forTimeInterval: 0.05) // 50ms is enough
+                    // Small delay between chunks to allow memory cleanup
+                    Thread.sleep(forTimeInterval: 0.1) // Allow memory to be released
                 }
                 
                 // Merge all chunk files if we have any
                 if !chunkFiles.isEmpty {
+                    print("Starting merge of \(chunkFiles.count) audio chunks")
                     self.mergeAudioFilesSync(chunkFiles, outputURL: fileURL)
                 } else {
                     throw "No audio chunks were generated"
@@ -597,33 +603,47 @@ internal class SpeakEasy: NSObject, ObservableObject {
                 interleaved: processingFormat.isInterleaved
             )
             
-            // Merge all files
+            // Merge all files with memory-efficient streaming
             for (index, inputURL) in inputFiles.enumerated() {
-                do {
-                    let inputFile = try AVAudioFile(forReading: inputURL)
-                    let frameCount = AVAudioFrameCount(inputFile.length)
-                    
-                    guard frameCount > 0 else {
-                        print("Skipping empty chunk \(index)")
-                        continue
+                autoreleasepool {
+                    do {
+                        let inputFile = try AVAudioFile(forReading: inputURL)
+                        let frameCount = AVAudioFrameCount(inputFile.length)
+                        
+                        guard frameCount > 0 else {
+                            print("Skipping empty chunk \(index)")
+                            return
+                        }
+                        
+                        // Process in smaller buffers to avoid memory spikes
+                        let bufferSize: AVAudioFrameCount = min(frameCount, 4096)
+                        var remainingFrames = frameCount
+                        
+                        while remainingFrames > 0 {
+                            let framesToRead = min(bufferSize, remainingFrames)
+                            let buffer = AVAudioPCMBuffer(pcmFormat: processingFormat, frameCapacity: framesToRead)!
+                            buffer.frameLength = framesToRead
+                            
+                            try inputFile.read(into: buffer)
+                            try outputFile.write(from: buffer)
+                            
+                            remainingFrames -= framesToRead
+                        }
+                        
+                        print("Merged chunk \(index) with \(frameCount) frames")
+                        
+                        // Delete the chunk file after merging to free disk space
+                        try? FileManager.default.removeItem(at: inputURL)
+                        
+                        // Update progress after each merge for accurate reporting
+                        let progress = 0.8 + (Float(index + 1) / Float(inputFiles.count) * 0.2)
+                        DispatchQueue.main.async {
+                            self.exportProgress = progress
+                        }
+                    } catch {
+                        print("Error merging chunk \(index): \(error)")
+                        // Continue with other chunks
                     }
-                    
-                    let buffer = AVAudioPCMBuffer(pcmFormat: processingFormat, frameCapacity: frameCount)!
-                    buffer.frameLength = frameCount
-                    
-                    try inputFile.read(into: buffer)
-                    try outputFile.write(from: buffer)
-                    
-                    print("Merged chunk \(index) with \(frameCount) frames")
-                    
-                    // Update progress after each merge for accurate reporting
-                    let progress = 0.8 + (Float(index + 1) / Float(inputFiles.count) * 0.2)
-                    DispatchQueue.main.async {
-                        self.exportProgress = progress
-                    }
-                } catch {
-                    print("Error merging chunk \(index): \(error)")
-                    // Continue with other chunks
                 }
             }
             
