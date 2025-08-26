@@ -49,6 +49,7 @@ internal class SpeakEasy: NSObject, ObservableObject {
     @Published var cursorPercentage: Int?
     @Published var exportProgress: Float = 0.0
     @Published var isExporting: Bool = false
+    private var shouldCancelExport: Bool = false
     @Published var sliderPosition: Float = 0.0
     @Published var attributedSpeech: AttributedString?
     
@@ -389,6 +390,8 @@ internal class SpeakEasy: NSObject, ObservableObject {
         DispatchQueue.global(qos: .userInitiated).async { [weak self] in
             guard let self = self else { return }
             
+            let tempDir = FileManager.default.temporaryDirectory.appendingPathComponent("TTS_Export_\(UUID().uuidString)")
+            
             do {
                 if #available(iOS 17.0, *), (self.voiceByName(name: voice).voiceTraits.contains(.isPersonalVoice) ) {
                     throw "Apple prohibts the use of your Personal Voice in this way."
@@ -397,6 +400,7 @@ internal class SpeakEasy: NSObject, ObservableObject {
                 DispatchQueue.main.async {
                     self.isExporting = true
                     self.exportProgress = 0.0
+                    self.shouldCancelExport = false
                 }
                 
                 // Use the same processed sentences that playback uses
@@ -412,13 +416,18 @@ internal class SpeakEasy: NSObject, ObservableObject {
                 
                 print("Export using processed text: \(fullProcessedText.count) characters")
                 print("Export creating \(chunks.count) chunks")
-                let tempDir = FileManager.default.temporaryDirectory.appendingPathComponent("TTS_Export_\(UUID().uuidString)")
                 try FileManager.default.createDirectory(at: tempDir, withIntermediateDirectories: true)
                 
                 var chunkFiles: [URL] = []
                 
                 // Process chunks more efficiently
                 for (index, chunk) in chunks.enumerated() {
+                    // Check for cancellation
+                    if self.shouldCancelExport {
+                        print("Export cancelled by user")
+                        throw "Export cancelled by user"
+                    }
+                    
                     // Update progress at the start of each chunk
                     print("Processing chunk \(index + 1) of \(chunks.count)")
                     
@@ -543,14 +552,28 @@ internal class SpeakEasy: NSObject, ObservableObject {
                 }
                 
             } catch let error {
+                // Clean up on cancellation or error
+                if self.shouldCancelExport {
+                    // Cleanup temp files if cancelled
+                    try? FileManager.default.removeItem(at: tempDir)
+                }
+                
                 DispatchQueue.main.async {
-                    self.errorDescription = error.localizedDescription
-                    self.isShowingSpeakingErrorAlert = true
+                    if !self.shouldCancelExport {
+                        self.errorDescription = error.localizedDescription
+                        self.isShowingSpeakingErrorAlert = true
+                    }
                     self.isExporting = false
                     self.exportProgress = 0.0
+                    self.shouldCancelExport = false
                 }
             }
         }
+    }
+    
+    func cancelExport() {
+        shouldCancelExport = true
+        print("User requested export cancellation")
     }
     
     private func mergeAudioFilesSync(_ inputFiles: [URL], outputURL: URL) {
