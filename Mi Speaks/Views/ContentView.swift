@@ -301,21 +301,8 @@ struct ContentView: View {
                         self.editText = false
                         cursorPosition = spek.playbackPosition
                     }) {
-                        VStack(spacing: 2) {
-                            Image(systemName: "location")
-                            Text("\(spek.calcPlaybackPercentage())%")
-                                .font(.caption2)
-                        }
+                        Image(systemName: "location")
                     }
-                    Spacer()
-                } else {
-                    Text(
-                        String(
-                            spek.calcPlaybackPercentage()
-                        )
-                        +
-                        "%"
-                    )
                     Spacer()
                 }
                 Button {
