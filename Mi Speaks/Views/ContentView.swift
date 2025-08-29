@@ -796,15 +796,29 @@ struct SentenceView: View {
         ZStack {
             if sentence.currentWordRange != nil && isCenter {
                 // Highlighted word version
-                highlightedText()
+                if ProcessInfo.processInfo.isiOSAppOnMac {
+                    highlightedText().padding(.leading, 45).padding(.trailing, 15)
+                } else {
+                    highlightedText()
+                }
             } else {
                 // Regular text
-                Text(sentence.text)
-                    .font(.title2) // Consistent font size
-                    .foregroundColor(isCenter ? .primary : .secondary.opacity(0.5))
-                    .multilineTextAlignment(.leading)
-                    .fixedSize(horizontal: false, vertical: true) // Allow text wrapping
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                if ProcessInfo.processInfo.isiOSAppOnMac {
+                    Text(sentence.text)
+                        .padding(.leading, isCenter ? 45 : 15).padding(.trailing, isCenter ? 15 : 15)
+                        .font(.title2) // Consistent font size
+                        .foregroundColor(isCenter ? .primary : .secondary.opacity(0.5))
+                        .multilineTextAlignment(.leading)
+                        .fixedSize(horizontal: false, vertical: true) // Allow text wrapping
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                } else {
+                    Text(sentence.text)
+                        .font(.title2) // Consistent font size
+                        .foregroundColor(isCenter ? .primary : .secondary.opacity(0.5))
+                        .multilineTextAlignment(.leading)
+                        .fixedSize(horizontal: false, vertical: true) // Allow text wrapping
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
             }
         }
         .opacity(fadeOpacity())
@@ -831,12 +845,12 @@ struct SentenceView: View {
             attributedString[startIndex..<endIndex].foregroundColor = .primary
         }
         
-        return Text(attributedString)
-            .font(.title2)
-            .foregroundColor(.primary)
-            .multilineTextAlignment(.leading)
-            .fixedSize(horizontal: false, vertical: true)
-            .frame(maxWidth: .infinity, alignment: .leading)
+            return Text(attributedString)
+                .font(.title2)
+                .foregroundColor(.primary)
+                .multilineTextAlignment(.leading)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
     }
     
     private func findCurrentWordIndex(words: [String.SubSequence], wordRange: NSRange) -> Int {
