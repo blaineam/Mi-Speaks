@@ -796,33 +796,18 @@ struct SentenceView: View {
         ZStack {
             if sentence.currentWordRange != nil && isCenter {
                 // Highlighted word version
-                if ProcessInfo.processInfo.isiOSAppOnMac {
-                    highlightedText().padding(.leading, 45).padding(.trailing, 15)
-                } else {
-                    highlightedText()
-                }
+                highlightedText()
             } else {
                 // Regular text
-                if ProcessInfo.processInfo.isiOSAppOnMac {
-                    Text(sentence.text)
-                        .padding(.leading, isCenter ? 45 : 15).padding(.trailing, isCenter ? 15 : 15)
-                        .font(.title2) // Consistent font size
-                        .foregroundColor(isCenter ? .primary : .secondary.opacity(0.5))
-                        .multilineTextAlignment(.leading)
-                        .fixedSize(horizontal: false, vertical: true) // Allow text wrapping
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                } else {
-                    Text(sentence.text)
-                        .font(.title2) // Consistent font size
-                        .foregroundColor(isCenter ? .primary : .secondary.opacity(0.5))
-                        .multilineTextAlignment(.leading)
-                        .fixedSize(horizontal: false, vertical: true) // Allow text wrapping
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                }
+                Text(sentence.text)
+                    .font(.title2) // Consistent font size
+                    .foregroundColor(isCenter ? .primary : .secondary.opacity(0.5))
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true) // Allow text wrapping
+                    .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
         .opacity(fadeOpacity())
-        .scaleEffect(isCenter ? 1.05 : 1.0) // Subtle scale effect
         .animation(.easeInOut(duration: 0.1), value: isCenter) // Faster animation
         .animation(.easeInOut(duration: 0.05), value: sentence.currentWordRange) // Very fast word updates
         .onTapGesture {
