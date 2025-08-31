@@ -4,7 +4,9 @@
       "Bash(xcodebuild:*)",
       "Bash(git add:*)",
       "Bash(git commit:*)",
-      "Bash(swiftc:*)"
+      "Bash(swiftc:*)",
+      "WebSearch",
+      "Bash(sed:*)"
     ],
     "deny": [],
     "ask": []
