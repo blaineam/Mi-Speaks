@@ -63,13 +63,13 @@ struct ContentView: View {
                     self.speechesView.toggle()
                 } label: {
                     Image(systemName: "folder")
-                }
+                }.padding(10).glassEffect(.regular, in: .circle)
                 Spacer()
                 Button {
                     self.openFile.toggle()
                 } label: {
                     Image(systemName: "doc.plaintext")
-                }
+                }.padding(10).glassEffect(.regular, in: .circle)
                 Spacer()
                 PhotosPicker(
                     selection: $selectedItems,
@@ -102,7 +102,7 @@ struct ContentView: View {
                     spek.speech = ""
                 } label: {
                     Image(systemName: "bin.xmark")
-                }
+                }.padding(10).glassEffect(.regular, in: .circle)
                 Spacer()
             }
             .font(.title)
@@ -130,7 +130,8 @@ struct ContentView: View {
                                 }
                             }
                             .padding()
-                        }
+                            }.disabled(true).scrollClipDisabled(true)
+                                .ignoresSafeArea(edges: [.top, .bottom])
                         .onChange(of: spek.currentSentenceIndex) { newIndex in
                             // Debounce the scroll to prevent multiple updates per frame
                             DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) {
@@ -146,15 +147,15 @@ struct ContentView: View {
                             // Adjust visible sentence count based on screen height
                             let screenHeight = geometry.size.height
                             if screenHeight < 500 { // Very small phones
-                                spek.visibleSentenceCount = 7
-                            } else if screenHeight < 600 { // Small phones
                                 spek.visibleSentenceCount = 10
-                            } else if screenHeight < 700 { // Standard phones
+                            } else if screenHeight < 600 { // Small phones
                                 spek.visibleSentenceCount = 15
-                            } else if screenHeight < 850 { // Large phones (Pro Max)
-                                spek.visibleSentenceCount = 20
-                            } else { // iPads
+                            } else if screenHeight < 700 { // Standard phones
                                 spek.visibleSentenceCount = 25
+                            } else if screenHeight < 850 { // Large phones (Pro Max)
+                                spek.visibleSentenceCount = 30
+                            } else { // iPads
+                                spek.visibleSentenceCount = 40
                             }
                             
                             // Always ensure current sentence index is set based on playback position
@@ -245,7 +246,7 @@ struct ContentView: View {
                     }
                 }, label: {
                     Image(systemName: spek.isSpeaking ? "pause" : "play")
-                })
+                }).padding(10).glassEffect(.regular, in: .circle)
                 
                 if !spek.isSpeaking && !spek.isPaused {
                     Spacer()
@@ -304,7 +305,7 @@ struct ContentView: View {
                         } else {
                             Image(systemName: "gauge")
                         }
-                    }
+                    }.padding(10).glassEffect(.regular, in: .circle)
                     Spacer()
                     if spek.isExporting {
                         VStack(spacing: 2) {
@@ -329,14 +330,18 @@ struct ContentView: View {
                             )
                         }, label: {
                             Image(systemName: "square.and.arrow.up")
-                        })
+                        }).padding(10).glassEffect(.regular, in: .circle)
                     }
                     Spacer()
-                    Picker("Pick A Voice", selection: $selectedVoiceName) {
-                        ForEach(spek.voiceNames, id: \.self) {
-                            Text($0)
+                    Menu {
+                        Picker("Pick a voice", selection: $selectedVoiceName) {
+                            ForEach(spek.voiceNames, id: \.self) {
+                                Text($0)
+                            }
                         }
-                    }
+                    } label: {
+                        Image(systemName: "voiceover")
+                    }.padding(10).glassEffect(.regular, in: .circle)
                 }
                 Spacer()
                 if !spek.isSpeaking && !spek.isPaused && spek.playbackPosition > 0 {
@@ -354,14 +359,14 @@ struct ContentView: View {
                         }
                     }) {
                         Image(systemName: "location")
-                    }
+                    }.padding(10).glassEffect(.regular, in: .circle)
                     Spacer()
                 }
                 Button {
                     self.showHelp.toggle()
                 } label: {
                     Image(systemName: "questionmark.circle")
-                }
+                }.padding(10).glassEffect(.regular, in: .circle)
             }
             .font(.title)
         }
@@ -826,7 +831,8 @@ struct SentenceView: View {
         if wordRange.location >= 0 && wordRange.location + wordRange.length <= fullText.count {
             let startIndex = attributedString.index(attributedString.startIndex, offsetByCharacters: wordRange.location)
             let endIndex = attributedString.index(startIndex, offsetByCharacters: wordRange.length)
-            attributedString[startIndex..<endIndex].backgroundColor = .accentColor.opacity(0.3)
+            attributedString[startIndex..<endIndex].backgroundColor = .accent.opacity(0.3)
+            //Color(.sRGB, red: 255.0, green: 73.0, blue: 240.0)
             attributedString[startIndex..<endIndex].foregroundColor = .primary
         }
         

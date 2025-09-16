@@ -40,7 +40,7 @@ internal class SpeakEasy: NSObject, ObservableObject {
     @Published var visibleSentences: [SentenceSegment] = []
     @Published var currentSentenceIndex: Int = 0
     @Published var currentWordInSentence: NSRange?
-    @Published var visibleSentenceCount = 10 // Dynamic based on screen size
+    @Published var visibleSentenceCount = 20 // Dynamic based on screen size
     private let synthesizer: AVSpeechSynthesizer = AVSpeechSynthesizer()
     private var usableVoices: [AVSpeechSynthesisVoice] = AVSpeechSynthesisVoice.speechVoices().filter {
         return $0.language.contains(UserDefaults.standard.stringArray(forKey: "AppleLanguages")?.first ?? "en")

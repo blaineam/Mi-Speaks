@@ -22,6 +22,7 @@
 		0D9C13892A65C5280083B541 /* Preparations.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0D9C13872A65C5280083B541 /* Preparations.swift */; };
 		0D9CED902AEE0BF600CF0B06 /* ADadta.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0D9CED8F2AEE0BF600CF0B06 /* ADadta.swift */; };
 		0DA093C82A6476660002641F /* UIApplication+Ext.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0DA093C72A6476660002641F /* UIApplication+Ext.swift */; };
+		0DC5CD602E790CB100CBEE89 /* MiSpeaks.icon in Resources */ = {isa = PBXBuildFile; fileRef = 0DC5CD5F2E790CB100CBEE89 /* MiSpeaks.icon */; };
 		0DC7D7BC2A6355A20065EE97 /* MiSpeaksApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0DC7D7BB2A6355A20065EE97 /* MiSpeaksApp.swift */; };
 		0DC7D7BE2A6355A20065EE97 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0DC7D7BD2A6355A20065EE97 /* ContentView.swift */; };
 		0DC7D7C02A6355A50065EE97 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 0DC7D7BF2A6355A50065EE97 /* Assets.xcassets */; };
@@ -74,6 +75,7 @@
 		0D9C13872A65C5280083B541 /* Preparations.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; name = Preparations.swift; path = "Mi Speaks/Utilities/Preparations.swift"; sourceTree = SOURCE_ROOT; };
 		0D9CED8F2AEE0BF600CF0B06 /* ADadta.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = ADadta.swift; sourceTree = "<group>"; };
 		0DA093C72A6476660002641F /* UIApplication+Ext.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "UIApplication+Ext.swift"; sourceTree = "<group>"; };
+		0DC5CD5F2E790CB100CBEE89 /* MiSpeaks.icon */ = {isa = PBXFileReference; lastKnownFileType = folder.iconcomposer.icon; path = MiSpeaks.icon; sourceTree = "<group>"; };
 		0DC7D7B82A6355A20065EE97 /* Mi Speaks.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "Mi Speaks.app"; sourceTree = BUILT_PRODUCTS_DIR; };
 		0DC7D7BB2A6355A20065EE97 /* MiSpeaksApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MiSpeaksApp.swift; sourceTree = "<group>"; };
 		0DC7D7BD2A6355A20065EE97 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
@@ -106,6 +108,7 @@
 		0D2F44D82A662E64006A5C05 /* Assets */ = {
 			isa = PBXGroup;
 			children = (
+				0DC5CD5F2E790CB100CBEE89 /* MiSpeaks.icon */,
 				0DC7D7BF2A6355A50065EE97 /* Assets.xcassets */,
 				0D52A28A2A63C68F0066A298 /* Logo.png */,
 			);
@@ -304,6 +307,7 @@
 				0D52A28B2A63C68F0066A298 /* Logo.png in Resources */,
 				0DC7D7C32A6355A50065EE97 /* Preview Assets.xcassets in Resources */,
 				0D2F44D72A662DB6006A5C05 /* Mi Speaks.storekit in Resources */,
+				0DC5CD602E790CB100CBEE89 /* MiSpeaks.icon in Resources */,
 				0D4F51422BB5196F00E4B84B /* PrivacyInfo.xcprivacy in Resources */,
 				0DC7D7C02A6355A50065EE97 /* Assets.xcassets in Resources */,
 			);
@@ -368,20 +372,20 @@
 			buildSettings = {
 				CODE_SIGN_ENTITLEMENTS = "Mi Speaks Share/Mi Speaks Share.entitlements";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1.0.16;
+				CURRENT_PROJECT_VERSION = 1.0.17;
 				DEVELOPMENT_TEAM = 8ZVSPZYSVF;
 				ENABLE_USER_SCRIPT_SANDBOXING = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = "Mi-Speaks-Share-Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = "Mi Speaks Share";
 				INFOPLIST_KEY_NSHumanReadableCopyright = "";
-				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 1.3.1;
+				MARKETING_VERSION = 1.4.1;
 				PRODUCT_BUNDLE_IDENTIFIER = "com.blaineam.Mi-Speaks.Mi-Speaks-Share";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
@@ -396,20 +400,20 @@
 			buildSettings = {
 				CODE_SIGN_ENTITLEMENTS = "Mi Speaks Share/Mi Speaks Share.entitlements";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1.0.16;
+				CURRENT_PROJECT_VERSION = 1.0.17;
 				DEVELOPMENT_TEAM = 8ZVSPZYSVF;
 				ENABLE_USER_SCRIPT_SANDBOXING = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = "Mi-Speaks-Share-Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = "Mi Speaks Share";
 				INFOPLIST_KEY_NSHumanReadableCopyright = "";
-				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 1.3.1;
+				MARKETING_VERSION = 1.4.1;
 				PRODUCT_BUNDLE_IDENTIFIER = "com.blaineam.Mi-Speaks.Mi-Speaks-Share";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
@@ -548,11 +552,11 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ALWAYS_EMBED_SWIFT_STANDARD_LIBRARIES = YES;
-				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_APPICON_NAME = MiSpeaks;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = "Mi Speaks/Mi Speaks.entitlements";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1.0.15;
+				CURRENT_PROJECT_VERSION = 1.0.17;
 				DEVELOPMENT_ASSET_PATHS = "\"Mi Speaks/Preview Content\"";
 				DEVELOPMENT_TEAM = 8ZVSPZYSVF;
 				ENABLE_PREVIEWS = YES;
@@ -566,12 +570,12 @@
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
-				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.3.1;
+				MARKETING_VERSION = 1.4.1;
 				PRODUCT_BUNDLE_IDENTIFIER = "com.blaineam.Mi-Speaks";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;
@@ -584,11 +588,11 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ALWAYS_EMBED_SWIFT_STANDARD_LIBRARIES = YES;
-				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_APPICON_NAME = MiSpeaks;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = "Mi Speaks/Mi Speaks.entitlements";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1.0.15;
+				CURRENT_PROJECT_VERSION = 1.0.17;
 				DEVELOPMENT_ASSET_PATHS = "\"Mi Speaks/Preview Content\"";
 				DEVELOPMENT_TEAM = 8ZVSPZYSVF;
 				ENABLE_PREVIEWS = YES;
@@ -602,12 +606,12 @@
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
-				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.3.1;
+				MARKETING_VERSION = 1.4.1;
 				PRODUCT_BUNDLE_IDENTIFIER = "com.blaineam.Mi-Speaks";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;
