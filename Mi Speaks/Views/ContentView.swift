@@ -38,7 +38,8 @@ struct ContentView: View {
     @State var textHeight = 0
     @State var showCancelExportAlert = false
     @State private var uiTextView: UITextView?
-    @SceneStorage("ContentView.selectedVoice") private var selectedVoiceName: String = SpeakEasy().voiceNames.first ?? AVSpeechSynthesisVoice(language: 
+    @State private var cachedVoiceNames: [String] = []
+    @SceneStorage("ContentView.selectedVoice") private var selectedVoiceName: String = SpeakEasy().voiceNames.first ?? AVSpeechSynthesisVoice(language:
                                                                                                                                                 UserDefaults.standard.stringArray(forKey: "AppleLanguages")?.first)?.name ?? ""
     @SceneStorage("ContentView.playbackPosition") private var savedPlaybackPosition: Int = 0
     @SceneStorage("ContentView.currentSpeechId") private var savedSpeechId: String = ""
@@ -335,7 +336,7 @@ struct ContentView: View {
                     Spacer()
                     Menu {
                         Picker("Pick a voice", selection: $selectedVoiceName) {
-                            ForEach(spek.voiceNames, id: \.self) {
+                            ForEach(cachedVoiceNames, id: \.self) {
                                 Text($0)
                             }
                         }
@@ -369,6 +370,12 @@ struct ContentView: View {
                 }.padding(10).glassEffect(.regular, in: .circle)
             }
             .font(.title)
+        }
+        .onAppear {
+            // Cache voice names once to prevent picker from scrolling during updates
+            if cachedVoiceNames.isEmpty {
+                cachedVoiceNames = spek.voiceNames
+            }
         }
         .onChange(of: scenePhase) { newPhase in
             if newPhase == .active {
