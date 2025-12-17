@@ -215,24 +215,16 @@ struct ContentView: View {
                 .font(.title)
                 .frame(maxHeight: .infinity)
                 .onChange(of: cursorPosition) { position in
-                    spek.playbackPosition = position
+                    // Only update playback position if not currently playing
+                    // This prevents feedback loops during editing
+                    if !spek.isSpeaking && !spek.isPaused {
+                        spek.playbackPosition = position
+                    }
                 }
                 .onAppear {
                     // Set cursor to current playback position when editor appears
-                    let targetPosition = spek.playbackPosition
-                    cursorPosition = targetPosition
+                    cursorPosition = spek.playbackPosition
                     focused = true
-                    
-                    // Force scroll after a delay to ensure keyboard appears
-                    if targetPosition > 0 {
-                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
-                            // Trigger cursor update to force scrolling
-                            cursorPosition = 0
-                            DispatchQueue.main.async {
-                                cursorPosition = targetPosition
-                            }
-                        }
-                    }
                 }
             }
             HStack {
@@ -466,22 +458,28 @@ struct ContentView: View {
         }
         .onChange(of: spek.speech) { newSpeech in
             self.speechesView = false
-            
+
             if !entitlementManager.hasPremium && spek.speech.count > 255 {
                 spek.speech = String(spek.speech.prefix(254))
                 self.showPremium = true
             }
             if self.speechSelected {
                 self.speechSelected = false
+                // Only switch to playback mode if a speech was selected from saved list
                 self.editText = false
                 // Update cursor position to match playback position when speech is selected
                 cursorPosition = spek.playbackPosition
-            } else if entitlementManager.hasPremium {
+            } else if entitlementManager.hasPremium && !didStartEditing {
+                // Only update saved speech if user is not actively typing
                 speechesManager.update(id: spek.speechId, speech: newSpeech)
             }
-            
-            spek.setup()
-            spek.stop()
+
+            // Only rebuild speech segments if not actively editing
+            // This prevents interruptions while typing
+            if !editText || speechSelected {
+                spek.setup()
+                spek.stop()
+            }
         }
         .onReceive(spek.$playbackPosition
             .debounce(for: .milliseconds(500), scheduler: RunLoop.main)
@@ -680,12 +678,9 @@ struct SpeechEditor: UIViewRepresentable {
                     uiView.scrollRangeToVisible(range)
                 }
             }
-        } else if cursorPosition != context.coordinator.lastKnownPosition && cursorPosition > 0 {
-            // Handle cursor position updates during editing
-            context.coordinator.lastKnownPosition = cursorPosition
-            context.coordinator.pendingCursorPosition = cursorPosition
-            context.coordinator.shouldScrollToPosition = true
         }
+        // Don't force cursor repositioning during normal editing
+        // The cursor position is managed by the text view delegate
         
         // Update callbacks
         context.coordinator.textChanged = { string in
