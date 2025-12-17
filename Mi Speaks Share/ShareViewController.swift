@@ -29,16 +29,18 @@ class ShareViewController: UIViewController {
                     if let url = item as? URL {
                         print("web url: \(url)")
                         webURLs.append(url)
-                        self.finishSharing(fileUrls: nil, webUrls: webURLs, speech: nil, iteration: iteration, count: itemProviders.count)
                     }
+                    self.finishSharing(fileUrls: nil, webUrls: webURLs, speech: nil, iteration: iteration, count: itemProviders.count)
                 }
             } else if itemProvider.hasItemConformingToTypeIdentifier(UTType.text.identifier) {
                 itemProvider.loadItem(forTypeIdentifier: UTType.text.identifier) { item, _ in
                     iteration += 1
+                    var extractedText: String? = nil
                     if let string = (item as! NSString).utf8String {
-                        print("speech: \(string)")
-                        self.finishSharing(fileUrls: nil, webUrls: nil, speech: String(utf8String: string), iteration: iteration, count: itemProviders.count)
+                        extractedText = String(utf8String: string)
+                        print("speech: \(extractedText ?? "")")
                     }
+                    self.finishSharing(fileUrls: nil, webUrls: nil, speech: extractedText, iteration: iteration, count: itemProviders.count)
                 }
             } else if itemProvider.hasItemConformingToTypeIdentifier(UTType.pdf.identifier) {
                 itemProvider.loadItem(forTypeIdentifier: UTType.pdf.identifier) { item, _ in
@@ -46,8 +48,8 @@ class ShareViewController: UIViewController {
                     if let url = (item as! NSURL).absoluteURL{
                         print("pdf url: \(url)")
                         urls.append(url)
-                        self.finishSharing(fileUrls: urls, webUrls: nil, speech: nil, iteration: iteration, count: itemProviders.count)
                     }
+                    self.finishSharing(fileUrls: urls, webUrls: nil, speech: nil, iteration: iteration, count: itemProviders.count)
                 }
             } else if itemProvider.hasItemConformingToTypeIdentifier(UTType.png.identifier) {
                 itemProvider.loadItem(forTypeIdentifier: UTType.png.identifier) { item, _ in
@@ -55,8 +57,8 @@ class ShareViewController: UIViewController {
                     if let url = (item as! NSURL).absoluteURL{
                         print("image url: \(url)")
                         urls.append(url)
-                        self.finishSharing(fileUrls: urls, webUrls: nil, speech: nil, iteration: iteration, count: itemProviders.count)
                     }
+                    self.finishSharing(fileUrls: urls, webUrls: nil, speech: nil, iteration: iteration, count: itemProviders.count)
                 }
             } else if itemProvider.hasItemConformingToTypeIdentifier(UTType.jpeg.identifier) {
                 itemProvider.loadItem(forTypeIdentifier: UTType.jpeg.identifier) { item, _ in
@@ -64,8 +66,8 @@ class ShareViewController: UIViewController {
                     if let url = (item as! NSURL).absoluteURL{
                         print("image url: \(url)")
                         urls.append(url)
-                        self.finishSharing(fileUrls: urls, webUrls: nil, speech: nil, iteration: iteration, count: itemProviders.count)
                     }
+                    self.finishSharing(fileUrls: urls, webUrls: nil, speech: nil, iteration: iteration, count: itemProviders.count)
                 }
             } else {
                 iteration += 1
