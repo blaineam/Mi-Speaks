@@ -19,6 +19,7 @@
             || ANY $attachment.registeredTypeIdentifiers UTI-CONFORMS-TO "public.text"
             || ANY $attachment.registeredTypeIdentifiers UTI-CONFORMS-TO "public.jpeg"
             || ANY $attachment.registeredTypeIdentifiers UTI-CONFORMS-TO "public.png"
+            || ANY $attachment.registeredTypeIdentifiers UTI-CONFORMS-TO "public.url"
         ).@count == $extensionItem.attachments.@count
 ).@count &gt;= 1</string>
 		</dict>
