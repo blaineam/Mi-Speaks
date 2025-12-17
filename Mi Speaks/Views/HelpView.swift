@@ -17,18 +17,59 @@ struct HelpView: View {
                     Divider()
                     Text("Mi Speaks is a simple app that lets you listen to written text.")
                     Text("It supports sharing spoken text as an audio file to other apps")
-                    Text("You can select many voices that are downloaded to your device from System Settings")
-                    Text("You can also share Text, Adobe PDF files, and images with Mi Speaks from other application's share menus.")
+                    Text("You can also share Text, URLs, Adobe PDF files, and images with Mi Speaks from other application's share menus.")
                     Spacer(minLength: 20)
-                    Text("Button Guide: ")
+                    Text("Voices")
+                        .font(.title)
+                        .bold()
+                    Divider()
+                    Text("Download Additional Voices:")
+                        .bold()
+                    Text("To download more voices with different accents and quality levels:")
+                    HStack {
+                        VStack(alignment: .leading, spacing: 10) {
+                            Text("1. Open iOS Settings app")
+                            Text("2. Go to Accessibility")
+                            Text("3. Select Spoken Content")
+                            Text("4. Tap Voices")
+                            Text("5. Choose your language")
+                            Text("6. Download Enhanced or Premium voices")
+                        }
+                        Spacer()
+                    }
+                    if let url = URL(string: "App-Prefs:root=ACCESSIBILITY") {
+                        Link(destination: url) {
+                            HStack {
+                                Image(systemName: "gear")
+                                Text("Open Settings")
+                            }
+                            .padding()
+                            .background(Color.blue)
+                            .foregroundColor(.white)
+                            .cornerRadius(10)
+                        }
+                    }
+                    Spacer(minLength: 10)
+                    Text("Voice Quality Levels:")
+                        .bold()
+                    Text("• Compact: Smallest size, basic quality")
+                    Text("• Enhanced: Medium size, good quality, natural sounding")
+                    Text("• Premium: Largest size, highest quality, most natural speech patterns and prosody")
+                    Text("Note: Enhanced and Premium voices require more storage (50-300 MB each) but provide significantly better audio quality.")
+                    Spacer(minLength: 20)
+                    Text("Button Guide")
+                        .font(.title)
+                        .bold()
                     Divider()
                     HStack {
                         Image(systemName: "folder").frame(width: 75)
-                        VStack(alignment: .leading, spacing: 20) {
-                            Text("Opens saved speeches")
-                            Text("Tap the + to add a new speech")
-                            Text("Tap a speech to open it")
-                            Text("Swipe a speech to delete it")
+                        VStack(alignment: .leading, spacing: 10) {
+                            Text("Saved Speeches (Premium Only)")
+                                .bold()
+                            Text("Opens your saved speeches library")
+                            Text("Tap the + to create a new speech")
+                            Text("Tap any speech to open it")
+                            Text("Swipe left on a speech to delete it")
                         }
                     }
                 }
@@ -36,57 +77,141 @@ struct HelpView: View {
                     Divider()
                     HStack {
                         Image(systemName: "doc.plaintext").frame(width: 75)
-                        Text("Select a PDF file to read the text from")
+                        VStack(alignment: .leading, spacing: 10) {
+                            Text("Import PDF")
+                                .bold()
+                            Text("Select a PDF file to extract and read the text from it")
+                        }
                     }
                 }
                 Group {
                     Divider()
                     HStack {
                         Image(systemName: "photo.on.rectangle").frame(width: 75)
-                        Text("Select images to read the text from")
+                        VStack(alignment: .leading, spacing: 10) {
+                            Text("Import Images")
+                                .bold()
+                            Text("Select images to extract text using OCR (Optical Character Recognition)")
+                        }
                     }
                     Divider()
                     HStack {
                         Image(systemName: "bin.xmark").frame(width: 75)
-                        VStack(alignment: .leading, spacing: 20) {
-                            Text("Clear your text of the currently displayed speech")
+                        VStack(alignment: .leading, spacing: 10) {
+                            Text("Clear Text")
+                                .bold()
+                            Text("Clear all text from the current speech")
+                            Text("Note: This will reset your playback position")
                         }
                     }
                     Divider()
                     HStack {
                         Image(systemName: "play").frame(width: 75)
-                        Text("Start or Resume reading the text in the app")
+                        VStack(alignment: .leading, spacing: 10) {
+                            Text("Play / Pause")
+                                .bold()
+                            Text("Start or resume reading the text")
+                            Text("Tap again to pause playback")
+                        }
+                    }
+                    Divider()
+                    HStack {
+                        Image(systemName: "voiceover").frame(width: 75)
+                        VStack(alignment: .leading, spacing: 10) {
+                            Text("Voice Selection")
+                                .bold()
+                            Text("Choose from available voices on your device")
+                            Text("Download more voices in Settings → Accessibility → Spoken Content → Voices")
+                        }
+                    }
+                }
+                Group {
+                    Divider()
+                    HStack {
+                        Image(systemName: "gauge").frame(width: 75)
+                        VStack(alignment: .leading, spacing: 10) {
+                            Text("Playback Speed")
+                                .bold()
+                            Text("Adjust reading speed from 0.5x to 2.0x")
+                            Text("Note: Speeds other than 1.0x require Premium")
+                        }
                     }
                     Divider()
                     HStack {
                         Image(systemName: "bolt").frame(width: 75)
-                        Text("Active Turbo mode to increase playback speed")
+                        VStack(alignment: .leading, spacing: 10) {
+                            Text("Turbo Mode (Premium Only)")
+                                .bold()
+                            Text("Activate Turbo mode to increase playback speed to 1.25x")
+                        }
                     }
                     Divider()
                     HStack {
                         Image(systemName: "bolt.slash").frame(width: 75)
-                        Text("Deactive Turbo mode to reset playback speed")
+                        VStack(alignment: .leading, spacing: 10) {
+                            Text("Deactivate Turbo Mode")
+                                .bold()
+                            Text("Return to normal playback speed")
+                        }
                     }
                 }
                 Group {
                     Divider()
                     HStack {
                         Image(systemName: "stop").frame(width: 75)
-                        VStack(alignment: .leading, spacing: 20) {
-                            Text("Stop reading the text in the app")
-                            Text("Note: This will loose track of playback position, but will allow you to change the readers voice")
+                        VStack(alignment: .leading, spacing: 10) {
+                            Text("Stop")
+                                .bold()
+                            Text("Stop reading and reset to beginning")
+                            Text("Note: This will reset playback position but allows you to change the voice")
                         }
                     }
                     Divider()
                     HStack {
                         Image(systemName: "square.and.arrow.up").frame(width: 75)
-                        VStack(alignment: .leading, spacing: 20) {
-                            Text("Share the spoken text as an audio file")
+                        VStack(alignment: .leading, spacing: 10) {
+                            Text("Export Audio (Premium Only)")
+                                .bold()
+                            Text("Share the spoken text as an audio file to other apps")
                             if #available(iOS 17.0, *) {
-                                Text("Note: Personal Voices are prevented from using this feature")
+                                Text("Note: Personal Voices cannot be exported for privacy reasons")
                             }
                         }
                     }
+                    Divider()
+                    HStack {
+                        Image(systemName: "location").frame(width: 75)
+                        VStack(alignment: .leading, spacing: 10) {
+                            Text("Jump to Position")
+                                .bold()
+                            Text("When in edit mode with existing progress, tap to toggle between editor and reader view")
+                            Text("Maintains your current playback position")
+                        }
+                    }
+                    Divider()
+                    HStack {
+                        Image(systemName: "questionmark.circle").frame(width: 75)
+                        VStack(alignment: .leading, spacing: 10) {
+                            Text("Help")
+                                .bold()
+                            Text("Opens this help guide")
+                        }
+                    }
+                }
+                Group {
+                    Spacer(minLength: 20)
+                    Text("Features")
+                        .font(.title)
+                        .bold()
+                    Divider()
+                    Text("Share Extension:")
+                        .bold()
+                    Text("Share text, URLs, PDFs, or images with Mi Speaks from any app using the iOS share sheet")
+                    Spacer(minLength: 10)
+                    Text("Free vs Premium:")
+                        .bold()
+                    Text("• Free: 255 character limit, basic playback, single session")
+                    Text("• Premium: Unlimited text, save speeches, variable playback speeds, turbo mode, audio export, iCloud sync")
                 }
             })
         }.padding()
