@@ -89,12 +89,16 @@ struct ContentView: View {
                             // Switching to editor - jump to playback position
                             cursorPosition = spek.playbackPosition
                             focused = true
+                            // Mark that we're editing to prevent forced reader mode
+                            speechSelected = false
+                            didStartEditing = true
                         } else {
                             // Switching to reader - sync edits and jump to position
                             spek.setup() // Re-parse sentences with edited text
                             spek.playbackPosition = cursorPosition // Update playback to cursor
                             spek.currentSentenceIndex = spek.findSentenceIndex(for: cursorPosition)
                             spek.updateVisibleSentences()
+                            didStartEditing = false
                         }
                     }) {
                         Image(systemName: editText ? "doc.text" : "pencil")
@@ -386,6 +390,11 @@ struct ContentView: View {
                             spek.speechId = lastSpeech.id
                             // Update cursor position to match playback position
                             cursorPosition = lastSpeech.playbackPosition
+                            // Force refresh reader view with imported speech
+                            spek.setup()
+                            spek.stop()
+                            // Ensure we're in reader mode for imported speech
+                            self.editText = false
                         }
                     } else {
                         // For non-premium users, just show the last queued speech
@@ -393,6 +402,11 @@ struct ContentView: View {
                         // Reset position for non-premium users
                         spek.playbackPosition = 0
                         cursorPosition = 0
+                        // Force refresh reader view with imported speech
+                        spek.setup()
+                        spek.stop()
+                        // Ensure we're in reader mode for imported speech
+                        self.editText = false
                     }
                 } else if spek.playbackPosition > 0 && editText {
                     // If returning to editor mode with existing progress, ensure cursor is at correct position
@@ -474,10 +488,11 @@ struct ContentView: View {
                 spek.speech = String(spek.speech.prefix(254))
                 self.showPremium = true
             }
-            if self.speechSelected {
+            if self.speechSelected && !self.editText {
+                // Only switch to reader mode if:
+                // 1. A speech was selected from saved list (speechSelected = true)
+                // 2. AND we're not currently in edit mode (editText = false)
                 self.speechSelected = false
-                // Only switch to playback mode if a speech was selected from saved list
-                self.editText = false
                 // Update cursor position to match playback position when speech is selected
                 cursorPosition = spek.playbackPosition
                 spek.setup()

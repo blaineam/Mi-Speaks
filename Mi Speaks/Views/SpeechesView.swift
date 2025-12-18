@@ -26,8 +26,9 @@ struct SpeechesView: View {
                     spek.speech = ""
                     spek.speechId = newSpeech.id
                     spek.playbackPosition = 0
-                    // Don't set speechSelected = true for new speeches
-                    // This allows the user to start in editor mode
+                    // Ensure new speeches start in editor mode
+                    // speechSelected must be false to prevent forced reader mode
+                    self.speechSelected = false
                     dismiss()
                 } label: {
                     Label("", systemImage: "plus").font(.title)
@@ -35,9 +36,23 @@ struct SpeechesView: View {
                 List {
                     ForEach(self.speechesManager.speeches) { speech in
                         Button {
-                            spek.speech = (ADadta.shared.string("Mi-Speaks-Speech-" + speech.id.uuidString) ?? "")
-                            spek.playbackPosition = speech.playbackPosition
+                            let speechText = ADadta.shared.string("Mi-Speaks-Speech-" + speech.id.uuidString) ?? ""
+
+                            // Always refresh, even if selecting the same speech
                             spek.speechId = speech.id
+                            spek.playbackPosition = speech.playbackPosition
+
+                            // Force update even if speech is the same by setting to empty first
+                            if spek.speech == speechText && spek.speechId == speech.id {
+                                // Same speech - force refresh by rebuilding
+                                spek.speech = speechText
+                                spek.setup()
+                                spek.stop()
+                            } else {
+                                // Different speech - normal flow
+                                spek.speech = speechText
+                            }
+
                             self.speechSelected = true
                             dismiss()
                         } label: {
