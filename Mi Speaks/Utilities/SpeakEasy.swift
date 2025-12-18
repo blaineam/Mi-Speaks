@@ -42,11 +42,12 @@ internal class SpeakEasy: NSObject, ObservableObject {
     @Published var currentWordInSentence: NSRange?
     @Published var visibleSentenceCount = 20 // Dynamic based on screen size
     private let synthesizer: AVSpeechSynthesizer = AVSpeechSynthesizer()
-    private var usableVoices: [AVSpeechSynthesisVoice] = AVSpeechSynthesisVoice.speechVoices().filter {
-        return $0.language.contains(UserDefaults.standard.stringArray(forKey: "AppleLanguages")?.first ?? "en")
-      }.sorted(by: { a, b in
-          a.name < b.name
-      })
+    // Initialize empty, will be populated asynchronously to avoid startup spam
+    private var usableVoices: [AVSpeechSynthesisVoice] = []
+    // Cache voice names to avoid repeated map operations
+    private var cachedVoiceNames: [String] = []
+    // Cache default voice to avoid creating new instances repeatedly
+    private var defaultVoice: AVSpeechSynthesisVoice?
     @Published var isSpeaking: Bool = false
     @Published var isPaused: Bool = false
     @Published var isStopping: Bool = false
@@ -59,12 +60,12 @@ internal class SpeakEasy: NSObject, ObservableObject {
     private var shouldCancelExport: Bool = false
     @Published var sliderPosition: Float = 0.0
     @Published var attributedSpeech: AttributedString?
-    
+
     @Published var turbo = false
     @Published var playbackSpeed: Float = 1.0
-    
+
     private var lastUsedVoice: String?;
-    
+
     @Published var playedCount: Int = 0
     
     func calcPlaybackPercentage() -> Int {
@@ -91,9 +92,8 @@ internal class SpeakEasy: NSObject, ObservableObject {
     public var availablePlaybackSpeeds: [Float] = [0.5, 0.75, 1.0, 1.25, 1.5, 1.75, 2.0]
     
     public var voiceNames: [String] {
-        usableVoices.map { voice in
-            return voice.name
-        }
+        // Return cached names to avoid repeated map operations
+        return cachedVoiceNames
     }
 
     override init() {
@@ -102,49 +102,96 @@ internal class SpeakEasy: NSObject, ObservableObject {
         self.speech = ADadta.shared.string("Mi-Speaks-Speech") ?? ""
         _ = processSpeechQueue()
         self.setup()
-        AVSpeechSynthesisVoice.speechVoices()
         self.synthesizer.delegate = self
-        fetchPersonalVoices()
+
+        // Create default voice once to avoid repeated creation
+        let preferredLanguage = UserDefaults.standard.stringArray(forKey: "AppleLanguages")?.first ?? "en-US"
+        self.defaultVoice = AVSpeechSynthesisVoice(language: preferredLanguage)
+
+        // Don't fetch voices on init - let the view trigger it on appear
     }
     
-    func processSpeechQueue() -> String? {
+    func processSpeechQueue() -> [String] {
         guard let defaults = UserDefaults(suiteName: "group.com.blaineam.Mi-Speaks") else {
-            print("No Defaults found")
-            return nil
+            Swift.print("No Defaults found")
+            return []
         }
+
+        // Check for queued speeches
+        if let queue = defaults.stringArray(forKey: "Mi-Speaks-Speech-Queue"), !queue.isEmpty {
+            Swift.print("Processing \(queue.count) queued speech(es)")
+
+            // Clear the queue
+            defaults.removeObject(forKey: "Mi-Speaks-Speech-Queue")
+            defaults.synchronize()
+
+            return queue
+        }
+
+        // Fallback to old single-item method for backwards compatibility
         if let newSpeech: String = defaults.string(forKey: "Mi-Speaks-New-Speech") {
-            //self.speech = newSpeech
-            //ADadta.shared.store(newSpeech, forKey: "Mi-Speaks-Speech")
             defaults.removeObject(forKey: "Mi-Speaks-New-Speech")
             defaults.synchronize()
-            //self.stop()
-            //self.setup()
-            return newSpeech
+            return [newSpeech]
         }
-        return nil
+
+        return []
     }
     
     func fetchPersonalVoices() {
-        if #available(iOS 17.0, *) {
-            AVSpeechSynthesizer.requestPersonalVoiceAuthorization() { status in
-                if status == .authorized {
-                    self.usableVoices = AVSpeechSynthesisVoice.speechVoices().filter { $0.language == UserDefaults.standard.stringArray(forKey: "AppleLanguages")?.first
-                    }.sorted(by: { a, b in
-                        a.name < b.name
-                    })
+        // Use background queue to avoid blocking main thread and reduce log spam
+        DispatchQueue.global(qos: .background).async {
+            // Fetch all voices once to avoid repeated system calls
+            let allVoices = AVSpeechSynthesisVoice.speechVoices()
+            let preferredLanguage = UserDefaults.standard.stringArray(forKey: "AppleLanguages")?.first ?? "en"
+
+            // Filter to preferred language voices
+            let filteredVoices = allVoices.filter {
+                return $0.language.contains(preferredLanguage)
+            }.sorted(by: { a, b in
+                a.name < b.name
+            })
+
+            DispatchQueue.main.async {
+                self.usableVoices = filteredVoices
+                // Update cached voice names when voices are fetched
+                self.cachedVoiceNames = filteredVoices.map { $0.name }
+            }
+
+            #if !targetEnvironment(macCatalyst)
+            // Personal voice is only available on iOS, not on Mac Catalyst
+            if #available(iOS 17.0, *) {
+                if !ProcessInfo.processInfo.isiOSAppOnMac {
+                    // Request authorization asynchronously, update voices if granted
+                    AVSpeechSynthesizer.requestPersonalVoiceAuthorization() { status in
+                        if status == .authorized {
+                            // Re-fetch voices to include personal voices
+                            let updatedVoices = AVSpeechSynthesisVoice.speechVoices()
+                            let personalVoices = updatedVoices.filter { $0.language == preferredLanguage }
+                                .sorted(by: { a, b in a.name < b.name })
+                            DispatchQueue.main.async {
+                                self.usableVoices = personalVoices
+                                // Update cached voice names
+                                self.cachedVoiceNames = personalVoices.map { $0.name }
+                            }
+                        }
+                    }
                 }
             }
+            #endif
         }
-        
-        self.usableVoices = AVSpeechSynthesisVoice.speechVoices().filter {
-            return $0.language.contains(UserDefaults.standard.stringArray(forKey: "AppleLanguages")?.first ?? "en")
-        }.sorted(by: { a, b in
-            a.name < b.name
-        })
     }
     
     internal func voiceByName(name: String) -> AVSpeechSynthesisVoice {
-        return AVSpeechSynthesisVoice.speechVoices().first(where: { voice in  voice.name == name}) ?? usableVoices.first ?? AVSpeechSynthesisVoice(language: UserDefaults.standard.stringArray(forKey: "AppleLanguages")?.first)!
+        // Use cached usableVoices instead of querying system every time
+        if !usableVoices.isEmpty {
+            return usableVoices.first(where: { voice in voice.name == name })
+                ?? usableVoices.first
+                ?? defaultVoice!
+        }
+
+        // If voices haven't loaded yet, return cached default voice (created once in init)
+        return defaultVoice!
     }
     
     internal func setup() {
@@ -246,7 +293,7 @@ internal class SpeakEasy: NSObject, ObservableObject {
             if allSentences.isEmpty {
                 self.parseSentences()
                 if allSentences.isEmpty {
-                    print("No sentences to speak")
+                    Swift.print("No sentences to speak")
                     return
                 }
             }
@@ -258,7 +305,7 @@ internal class SpeakEasy: NSObject, ObservableObject {
             
             // Validate index bounds
             if currentSentenceIndex < 0 || currentSentenceIndex >= allSentences.count {
-                print("Invalid sentence index: \(currentSentenceIndex), resetting to 0")
+                Swift.print("Invalid sentence index: \(currentSentenceIndex), resetting to 0")
                 currentSentenceIndex = 0 // Reset to beginning if invalid
                 if allSentences.isEmpty {
                     return
@@ -420,8 +467,8 @@ internal class SpeakEasy: NSObject, ObservableObject {
                 // Use much smaller chunks to avoid memory issues
                 let chunks = fullProcessedText.split(by: 5_000) // Smaller chunks for memory efficiency
                 
-                print("Export using processed text: \(fullProcessedText.count) characters")
-                print("Export creating \(chunks.count) chunks")
+                Swift.print("Export using processed text: \(fullProcessedText.count) characters")
+                Swift.print("Export creating \(chunks.count) chunks")
                 try FileManager.default.createDirectory(at: tempDir, withIntermediateDirectories: true)
                 
                 var chunkFiles: [URL] = []
@@ -430,16 +477,15 @@ internal class SpeakEasy: NSObject, ObservableObject {
                 for (index, chunk) in chunks.enumerated() {
                     // Check for cancellation
                     if self.shouldCancelExport {
-                        print("Export cancelled by user")
+                        Swift.print("Export cancelled by user")
                         throw "Export cancelled by user"
                     }
                     
                     // Update progress at the start of each chunk
-                    print("Processing chunk \(index + 1) of \(chunks.count)")
+                    Swift.print("Processing chunk \(index + 1) of \(chunks.count)")
                     
                     let chunkURL = tempDir.appendingPathComponent("chunk_\(index).caf")
-                    
-                    var succeeded = false
+
                     autoreleasepool {
                         let utterance = AVSpeechUtterance(string: chunk)
                         utterance.voice = self.voiceByName(name: voice)
@@ -480,7 +526,7 @@ internal class SpeakEasy: NSObject, ObservableObject {
                                     }
                                     try chunkOutput?.write(from: pcmBuffer)
                                 } catch {
-                                    print("Error writing buffer \(bufferCount) of chunk \(index): \(error)")
+                                    Swift.print("Error writing buffer \(bufferCount) of chunk \(index): \(error)")
                                     isComplete = true
                                 }
                             } else if pcmBuffer.frameLength == 0 {
@@ -496,12 +542,11 @@ internal class SpeakEasy: NSObject, ObservableObject {
                         }
                         
                         if !isComplete {
-                            print("Timeout writing chunk \(index) after \(bufferCount) buffers")
+                            Swift.print("Timeout writing chunk \(index) after \(bufferCount) buffers")
                         }
-                        
+
                         // Force close the output file to ensure data is flushed and memory is released
                         chunkOutput = nil
-                        succeeded = isComplete
                     } // End autoreleasepool
                     
                     // Verify file was written
@@ -511,15 +556,15 @@ internal class SpeakEasy: NSObject, ObservableObject {
                             let fileSize = attributes[.size] as? Int64 ?? 0
                             if fileSize > 0 {
                                 chunkFiles.append(chunkURL)
-                                print("Chunk \(index + 1)/\(chunks.count) written successfully: \(fileSize) bytes")
+                                Swift.print("Chunk \(index + 1)/\(chunks.count) written successfully: \(fileSize) bytes")
                             } else {
-                                print("Chunk \(index) is empty")
+                                Swift.print("Chunk \(index) is empty")
                             }
                         } catch {
-                            print("Error checking chunk \(index) size: \(error)")
+                            Swift.print("Error checking chunk \(index) size: \(error)")
                         }
                     } else {
-                        print("Failed to write chunk \(index)")
+                        Swift.print("Failed to write chunk \(index)")
                     }
                     
                     // Update progress after every chunk for better responsiveness
@@ -534,7 +579,7 @@ internal class SpeakEasy: NSObject, ObservableObject {
                 
                 // Merge all chunk files if we have any
                 if !chunkFiles.isEmpty {
-                    print("Starting merge of \(chunkFiles.count) audio chunks")
+                    Swift.print("Starting merge of \(chunkFiles.count) audio chunks")
                     self.mergeAudioFilesSync(chunkFiles, outputURL: fileURL)
                 } else {
                     throw "No audio chunks were generated"
@@ -552,7 +597,7 @@ internal class SpeakEasy: NSObject, ObservableObject {
                 if FileManager.default.fileExists(atPath: fileURL.path) {
                     let attributes = try FileManager.default.attributesOfItem(atPath: fileURL.path)
                     let fileSize = attributes[.size] as? Int64 ?? 0
-                    print("Final audio file size: \(fileSize) bytes")
+                    Swift.print("Final audio file size: \(fileSize) bytes")
                     
                     if fileSize > 0 {
                         DispatchQueue.main.async {
@@ -588,7 +633,7 @@ internal class SpeakEasy: NSObject, ObservableObject {
     
     func cancelExport() {
         shouldCancelExport = true
-        print("User requested export cancellation")
+        Swift.print("User requested export cancellation")
     }
     
     private func mergeAudioFilesSync(_ inputFiles: [URL], outputURL: URL) {
@@ -596,7 +641,7 @@ internal class SpeakEasy: NSObject, ObservableObject {
             try? FileManager.default.removeItem(at: outputURL)
             
             guard !inputFiles.isEmpty else {
-                print("No input files to merge")
+                Swift.print("No input files to merge")
                 return
             }
             
@@ -620,7 +665,7 @@ internal class SpeakEasy: NSObject, ObservableObject {
                         let frameCount = AVAudioFrameCount(inputFile.length)
                         
                         guard frameCount > 0 else {
-                            print("Skipping empty chunk \(index)")
+                            Swift.print("Skipping empty chunk \(index)")
                             return
                         }
                         
@@ -639,7 +684,7 @@ internal class SpeakEasy: NSObject, ObservableObject {
                             remainingFrames -= framesToRead
                         }
                         
-                        print("Merged chunk \(index) with \(frameCount) frames")
+                        Swift.print("Merged chunk \(index) with \(frameCount) frames")
                         
                         // Delete the chunk file after merging to free disk space
                         try? FileManager.default.removeItem(at: inputURL)
@@ -650,15 +695,15 @@ internal class SpeakEasy: NSObject, ObservableObject {
                             self.exportProgress = progress
                         }
                     } catch {
-                        print("Error merging chunk \(index): \(error)")
+                        Swift.print("Error merging chunk \(index): \(error)")
                         // Continue with other chunks
                     }
                 }
             }
             
-            print("Final merged file length: \(outputFile.length) frames")
+            Swift.print("Final merged file length: \(outputFile.length) frames")
         } catch {
-            print("Error in mergeAudioFilesSync: \(error)")
+            Swift.print("Error in mergeAudioFilesSync: \(error)")
         }
     }
     

@@ -39,8 +39,7 @@ struct ContentView: View {
     @State var showCancelExportAlert = false
     @State private var uiTextView: UITextView?
     @State private var cachedVoiceNames: [String] = []
-    @SceneStorage("ContentView.selectedVoice") private var selectedVoiceName: String = SpeakEasy().voiceNames.first ?? AVSpeechSynthesisVoice(language:
-                                                                                                                                                UserDefaults.standard.stringArray(forKey: "AppleLanguages")?.first)?.name ?? ""
+    @SceneStorage("ContentView.selectedVoice") private var selectedVoiceName: String = ""
     @SceneStorage("ContentView.playbackPosition") private var savedPlaybackPosition: Int = 0
     @SceneStorage("ContentView.currentSpeechId") private var savedSpeechId: String = ""
     
@@ -133,7 +132,7 @@ struct ContentView: View {
                             .padding()
                             }.disabled(true).scrollClipDisabled(true)
                                 .ignoresSafeArea(edges: [.top, .bottom])
-                        .onChange(of: spek.currentSentenceIndex) { newIndex in
+                        .onChange(of: spek.currentSentenceIndex) { _, newIndex in
                             // Debounce the scroll to prevent multiple updates per frame
                             DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) {
                                 if spek.currentSentenceIndex == newIndex,
@@ -214,7 +213,7 @@ struct ContentView: View {
                 .focused($focused)
                 .font(.title)
                 .frame(maxHeight: .infinity)
-                .onChange(of: cursorPosition) { position in
+                .onChange(of: cursorPosition) { _, position in
                     // Only update playback position if not currently playing
                     // This prevents feedback loops during editing
                     if !spek.isSpeaking && !spek.isPaused {
@@ -327,9 +326,23 @@ struct ContentView: View {
                     }
                     Spacer()
                     Menu {
-                        Picker("Pick a voice", selection: $selectedVoiceName) {
-                            ForEach(cachedVoiceNames, id: \.self) {
-                                Text($0)
+                        if cachedVoiceNames.isEmpty {
+                            Button("Loading voices...") {
+                                // Do nothing
+                            }
+                            .disabled(true)
+                        } else {
+                            ForEach(cachedVoiceNames, id: \.self) { voiceName in
+                                Button(action: {
+                                    selectedVoiceName = voiceName
+                                }) {
+                                    HStack {
+                                        Text(voiceName)
+                                        if selectedVoiceName == voiceName {
+                                            Image(systemName: "checkmark")
+                                        }
+                                    }
+                                }
                             }
                         }
                     } label: {
@@ -364,24 +377,44 @@ struct ContentView: View {
             .font(.title)
         }
         .onAppear {
+            // Fetch voices only on appear, not continuously
+            spek.fetchPersonalVoices()
+
             // Cache voice names once to prevent picker from scrolling during updates
-            if cachedVoiceNames.isEmpty {
-                cachedVoiceNames = spek.voiceNames
+            // Wait a moment for voices to load
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
+                if cachedVoiceNames.isEmpty {
+                    cachedVoiceNames = spek.voiceNames
+                    // Set default voice if not already set
+                    if selectedVoiceName.isEmpty && !cachedVoiceNames.isEmpty {
+                        selectedVoiceName = cachedVoiceNames.first ?? ""
+                    }
+                }
             }
         }
-        .onChange(of: scenePhase) { newPhase in
+        .onChange(of: scenePhase) { _, newPhase in
             if newPhase == .active {
-                if let speech = spek.processSpeechQueue() {
+                let queuedSpeeches = spek.processSpeechQueue()
+                if !queuedSpeeches.isEmpty {
                     if entitlementManager.hasPremium {
-                        let mispeech = self.speechesManager.add(speech: speech)
-                        self.speechesManager.selectedSpeach = self.speechesManager.find(id: mispeech.id)
-                        spek.speech = speech
-                        spek.playbackPosition = mispeech.playbackPosition
-                        spek.speechId = mispeech.id
-                        // Update cursor position to match playback position
-                        cursorPosition = mispeech.playbackPosition
+                        // Create a speech for each queued item
+                        var lastSpeech: Speech? = nil
+                        for speech in queuedSpeeches {
+                            lastSpeech = self.speechesManager.add(speech: speech)
+                        }
+
+                        // Show the most recently added speech
+                        if let lastSpeech = lastSpeech {
+                            self.speechesManager.selectedSpeach = self.speechesManager.find(id: lastSpeech.id)
+                            spek.speech = queuedSpeeches.last!
+                            spek.playbackPosition = lastSpeech.playbackPosition
+                            spek.speechId = lastSpeech.id
+                            // Update cursor position to match playback position
+                            cursorPosition = lastSpeech.playbackPosition
+                        }
                     } else {
-                        spek.speech = speech
+                        // For non-premium users, just show the last queued speech
+                        spek.speech = queuedSpeeches.last!
                         // Reset position for non-premium users
                         spek.playbackPosition = 0
                         cursorPosition = 0
@@ -400,7 +433,7 @@ struct ContentView: View {
         .sheet(isPresented: $speechesView, content: {
             SpeechesView(spek: spek, speechSelected: $speechSelected).environmentObject(self.speechesManager)
         })
-        .onChange(of: entitlementManager.hasPremium) { hasPremium in
+        .onChange(of: entitlementManager.hasPremium) { _, hasPremium in
             if hasPremium {
                 showPremium = false
             }
@@ -429,10 +462,10 @@ struct ContentView: View {
                     spek.speechId = newSpeech.id
                 }
             case .failure(let error):
-                print(error)
+                Swift.print(error)
             }
         })
-        .onChange(of: selectedItems) { _ in
+        .onChange(of: selectedItems) {
             Task {
                 spek.speech = ""
                 for item in selectedItems {
@@ -449,14 +482,14 @@ struct ContentView: View {
                         }
                     }
                 }
-                
+
                 if entitlementManager.hasPremium {
                     let newSpeech = speechesManager.add(speech: spek.speech)
                     spek.speechId = newSpeech.id
                 }
             }
         }
-        .onChange(of: spek.speech) { newSpeech in
+        .onChange(of: spek.speech) { _, newSpeech in
             self.speechesView = false
 
             if !entitlementManager.hasPremium && spek.speech.count > 255 {

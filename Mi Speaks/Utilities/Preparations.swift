@@ -41,19 +41,19 @@ internal class Preparations: NSObject {
                     continue
                 }
                 await withCheckedContinuation { continuation in
-                    print("url: \(url.absoluteString)")
+                    Swift.print("url: \(url.absoluteString)")
                     guard url.startAccessingSecurityScopedResource() else {
-                        print("prohibited url")
+                        Swift.print("prohibited url")
                         continuation.resume()
                         return
                     }
                     guard let data = try? Data(contentsOf: url) else {
-                        print("no data")
+                        Swift.print("no data")
                         continuation.resume()
                         return
                     }
                     if let uiImage = UIImage(data: data), let cgimage = uiImage.cgImage {
-                        print("Image Found")
+                        Swift.print("Image Found")
                         image(cgimage) { text in
                             speech += text
                             continuation.resume()

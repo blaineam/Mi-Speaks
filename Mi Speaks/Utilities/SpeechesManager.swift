@@ -44,7 +44,7 @@ class SpeechesManager: ObservableObject {
             do {
                 self.speeches = try PropertyListDecoder().decode([Speech].self, from: data)
             } catch {
-                print(error)
+                Swift.print(error)
                 self.speeches = []
             }
         } else if let data = UserDefaults.standard.data(forKey: "Mi-Speaks-Speeches") {
@@ -53,7 +53,7 @@ class SpeechesManager: ObservableObject {
                 NSUbiquitousKeyValueStore.default.set(data, forKey: "Mi-Speaks-Speeches")
                 NSUbiquitousKeyValueStore.default.synchronize()
             } catch {
-                print(error)
+                Swift.print(error)
                 self.speeches = []
             }
         } else {
@@ -72,15 +72,15 @@ class SpeechesManager: ObservableObject {
                 }
                 
                 guard let string = value else {
-                    print("could not parse value for key: \(key)")
+                    Swift.print("could not parse value for key: \(key)")
                     return
                 }
-                
+
                 let speechKey = key.replacingOccurrences(of: "Mi-Speaks-Speech-", with: "")
                                    .replacingOccurrences(of: ".plist", with: "")
-                
+
                 guard let uuid = UUID(uuidString: speechKey) else {
-                    print("could not parse speech uuid from: \(speechKey)")
+                    Swift.print("could not parse speech uuid from: \(speechKey)")
                     return
                 }
                 
@@ -105,7 +105,7 @@ class SpeechesManager: ObservableObject {
             do {
                 self.speeches = try PropertyListDecoder().decode([Speech].self, from: data)
             } catch {
-                print(error)
+                Swift.print(error)
             }
         }
         self.objectWillChange.send()

@@ -3,7 +3,7 @@
 <plist version="1.0">
 <dict>
 	<key>MinimumOSVersion</key>
-	<string>16.0</string>
+	<string>26.0</string>
 	<key>NSExtension</key>
 	<dict>
 		<key>NSExtensionAttributes</key>
@@ -16,15 +16,15 @@
             $extensionItem.attachments,
             $attachment,
             ANY $attachment.registeredTypeIdentifiers UTI-CONFORMS-TO "com.adobe.pdf"
+            || ANY $attachment.registeredTypeIdentifiers UTI-CONFORMS-TO "public.plain-text"
             || ANY $attachment.registeredTypeIdentifiers UTI-CONFORMS-TO "public.text"
-            || ANY $attachment.registeredTypeIdentifiers UTI-CONFORMS-TO "public.jpeg"
-            || ANY $attachment.registeredTypeIdentifiers UTI-CONFORMS-TO "public.png"
+            || ANY $attachment.registeredTypeIdentifiers UTI-CONFORMS-TO "public.image"
             || ANY $attachment.registeredTypeIdentifiers UTI-CONFORMS-TO "public.url"
-        ).@count == $extensionItem.attachments.@count
-).@count &gt;= 1</string>
+        ).@count &gt; 0
+).@count &gt; 0</string>
 		</dict>
-		<key>NSExtensionMainStoryboard</key>
-		<string>MainInterface</string>
+		<key>NSExtensionPrincipalClass</key>
+		<string>ShareViewController</string>
 		<key>NSExtensionPointIdentifier</key>
 		<string>com.apple.share-services</string>
 	</dict>

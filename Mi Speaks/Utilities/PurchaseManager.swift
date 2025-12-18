@@ -30,7 +30,6 @@ class PurchaseManager: NSObject, ObservableObject {
         self.entitlementManager = entitlementManager
         super.init()
         self.updates = observeTransactionUpdates()
-        SKPaymentQueue.default().add(self)
     }
 
     deinit {
@@ -93,15 +92,5 @@ class PurchaseManager: NSObject, ObservableObject {
                 await self.updatePurchasedProducts()
             }
         }
-    }
-}
-
-extension PurchaseManager: SKPaymentTransactionObserver {
-    nonisolated func paymentQueue(_ queue: SKPaymentQueue, updatedTransactions transactions: [SKPaymentTransaction]) {
-
-    }
-
-    nonisolated func paymentQueue(_ queue: SKPaymentQueue, shouldAddStorePayment payment: SKPayment, for product: SKProduct) -> Bool {
-        return true
     }
 }
