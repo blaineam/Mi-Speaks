@@ -32,27 +32,19 @@ class ShareViewController: UIViewController {
     override func loadView() {
         NSLog("🔵🔵🔵 MI-SPEAKS-SHARE: loadView START 🔵🔵🔵")
 
-        do {
-            // Create view programmatically since we're not using a storyboard
-            let view = UIView()
-            view.backgroundColor = .clear
-            self.view = view
+        // Create view programmatically since we're not using a storyboard
+        let view = UIView()
+        view.backgroundColor = .clear
+        self.view = view
 
-            NSLog("🔵🔵🔵 MI-SPEAKS-SHARE: loadView END 🔵🔵🔵")
-        } catch {
-            NSLog("🔵🔵🔵 MI-SPEAKS-SHARE: loadView CRASHED: \(error)")
-        }
+        NSLog("🔵🔵🔵 MI-SPEAKS-SHARE: loadView END 🔵🔵🔵")
     }
 
     override func viewDidLoad() {
         NSLog("🔵🔵🔵 MI-SPEAKS-SHARE: viewDidLoad START 🔵🔵🔵")
 
-        do {
-            super.viewDidLoad()
-            NSLog("🔵🔵🔵 MI-SPEAKS-SHARE: viewDidLoad - super called 🔵🔵🔵")
-        } catch {
-            NSLog("🔵🔵🔵 MI-SPEAKS-SHARE: viewDidLoad CRASHED: \(error)")
-        }
+        super.viewDidLoad()
+        NSLog("🔵🔵🔵 MI-SPEAKS-SHARE: viewDidLoad - super called 🔵🔵🔵")
     }
 
     override func viewWillAppear(_ animated: Bool) {
@@ -62,12 +54,11 @@ class ShareViewController: UIViewController {
 
         NSLog("🔵🔵🔵 MI-SPEAKS-SHARE: viewWillAppear - super called 🔵🔵🔵")
 
-        do {
-            guard let extensionItems = extensionContext?.inputItems as? [NSExtensionItem] else {
-                NSLog("🔵 MI-SPEAKS-SHARE: ❌ No extension items found")
-                showErrorAlert(message: "Unable to access shared content. Please try again.")
-                return
-            }
+        guard let extensionItems = extensionContext?.inputItems as? [NSExtensionItem] else {
+            NSLog("🔵 MI-SPEAKS-SHARE: ❌ No extension items found")
+            showErrorAlert(message: "Unable to access shared content. Please try again.")
+            return
+        }
 
         NSLog("🔵 MI-SPEAKS-SHARE: Got \(extensionItems.count) extension items")
 
@@ -231,10 +222,6 @@ class ShareViewController: UIViewController {
                 webURLs: collectedWebURLs
             )
         }
-        } catch {
-            NSLog("🔵🔵🔵 MI-SPEAKS-SHARE: viewWillAppear CRASHED: \(error)")
-            showErrorAlert(message: "Something went wrong. Please try again.")
-        }
     }
 
     func processLoadedContent(texts: [String], fileURLs: [URL], webURLs: [URL]) {
@@ -351,8 +338,55 @@ class ShareViewController: UIViewController {
         }
     }
 
+    func decodeNumericHTMLEntities(_ text: String) -> String {
+        var result = text
+
+        // Decode decimal entities like &#8217;
+        let decimalPattern = "&#(\\d+);"
+        if let regex = try? NSRegularExpression(pattern: decimalPattern, options: []) {
+            let nsString = result as NSString
+            let matches = regex.matches(in: result, options: [], range: NSRange(location: 0, length: nsString.length))
+
+            // Process matches in reverse to avoid index issues
+            for match in matches.reversed() {
+                if let numberRange = Range(match.range(at: 1), in: result),
+                   let number = Int(result[numberRange]),
+                   let scalar = UnicodeScalar(number) {
+                    let character = String(scalar)
+                    let fullRange = Range(match.range, in: result)!
+                    result.replaceSubrange(fullRange, with: character)
+                }
+            }
+        }
+
+        // Decode hexadecimal entities like &#x2019;
+        let hexPattern = "&#x([0-9A-Fa-f]+);"
+        if let regex = try? NSRegularExpression(pattern: hexPattern, options: []) {
+            let nsString = result as NSString
+            let matches = regex.matches(in: result, options: [], range: NSRange(location: 0, length: nsString.length))
+
+            // Process matches in reverse to avoid index issues
+            for match in matches.reversed() {
+                if let hexRange = Range(match.range(at: 1), in: result),
+                   let number = Int(result[hexRange], radix: 16),
+                   let scalar = UnicodeScalar(number) {
+                    let character = String(scalar)
+                    let fullRange = Range(match.range, in: result)!
+                    result.replaceSubrange(fullRange, with: character)
+                }
+            }
+        }
+
+        return result
+    }
+
     func extractTextFromHTML(_ html: String) -> String {
         var text = html
+
+        // Decode HTML entities EARLY, before processing tags
+        // This ensures we catch entities everywhere, not just in text nodes
+        text = decodeNumericHTMLEntities(text)
+        text = decodeNamedHTMLEntities(text)
 
         // Extract title from <title> tag
         var title = ""
@@ -404,17 +438,9 @@ class ShareViewController: UIViewController {
         // Remove all remaining HTML tags
         text = text.replacingOccurrences(of: "<[^>]+>", with: "", options: .regularExpression)
 
-        // Decode HTML entities
-        let entities: [(String, String)] = [
-            ("&nbsp;", " "), ("&amp;", "&"), ("&lt;", "<"), ("&gt;", ">"),
-            ("&quot;", "\""), ("&#39;", "'"), ("&apos;", "'"),
-            ("&mdash;", "—"), ("&ndash;", "–"), ("&rsquo;", "'"),
-            ("&lsquo;", "'"), ("&rdquo;", "\""), ("&ldquo;", "\""),
-            ("&hellip;", "…"), ("&bull;", "•")
-        ]
-        for (entity, replacement) in entities {
-            text = text.replacingOccurrences(of: entity, with: replacement)
-        }
+        // Decode entities one more time to catch any that were in attributes or generated during processing
+        text = decodeNumericHTMLEntities(text)
+        text = decodeNamedHTMLEntities(text)
 
         // Clean up whitespace
         text = text.replacingOccurrences(of: "[ \\t]+", with: " ", options: .regularExpression)
@@ -427,6 +453,31 @@ class ShareViewController: UIViewController {
         }
 
         return text
+    }
+
+    func decodeNamedHTMLEntities(_ text: String) -> String {
+        var result = text
+
+        // Expanded list of named HTML entities
+        let entities: [(String, String)] = [
+            ("&nbsp;", " "), ("&amp;", "&"), ("&lt;", "<"), ("&gt;", ">"),
+            ("&quot;", "\""), ("&apos;", "'"),
+            ("&mdash;", "—"), ("&ndash;", "–"), ("&rsquo;", "'"),
+            ("&lsquo;", "'"), ("&rdquo;", "\""), ("&ldquo;", "\""),
+            ("&hellip;", "…"), ("&bull;", "•"), ("&copy;", "©"),
+            ("&reg;", "®"), ("&trade;", "™"), ("&euro;", "€"),
+            ("&pound;", "£"), ("&yen;", "¥"), ("&cent;", "¢"),
+            ("&sect;", "§"), ("&para;", "¶"), ("&dagger;", "†"),
+            ("&Dagger;", "‡"), ("&permil;", "‰"), ("&lsaquo;", "‹"),
+            ("&rsaquo;", "›"), ("&spades;", "♠"), ("&clubs;", "♣"),
+            ("&hearts;", "♥"), ("&diams;", "♦")
+        ]
+
+        for (entity, replacement) in entities {
+            result = result.replacingOccurrences(of: entity, with: replacement)
+        }
+
+        return result
     }
 
     func showCompletionAlert() {

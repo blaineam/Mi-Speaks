@@ -39,6 +39,7 @@ struct ContentView: View {
     @State var showCancelExportAlert = false
     @State private var uiTextView: UITextView?
     @State private var cachedVoiceNames: [String] = []
+    @State private var showVoicePicker = false
     @SceneStorage("ContentView.selectedVoice") private var selectedVoiceName: String = ""
     @SceneStorage("ContentView.playbackPosition") private var savedPlaybackPosition: Int = 0
     @SceneStorage("ContentView.currentSpeechId") private var savedSpeechId: String = ""
@@ -77,7 +78,7 @@ struct ContentView: View {
                     photoLibrary: .shared()
                 ) {
                     Image(systemName: "photo.on.rectangle")
-                }
+                }.padding(10).glassEffect(.regular, in: .circle)
                 Spacer()
                 if !spek.speech.isEmpty {
                     Button(action: {
@@ -85,17 +86,19 @@ struct ContentView: View {
                             self.editText.toggle()
                         }
                         if self.editText {
-                            // Force the editor to reload with current position
+                            // Switching to editor - jump to playback position
                             cursorPosition = spek.playbackPosition
                             focused = true
                         } else {
-                            // Ensure reader view is updated when switching back
-                            spek.currentSentenceIndex = spek.findSentenceIndex(for: spek.playbackPosition)
+                            // Switching to reader - sync edits and jump to position
+                            spek.setup() // Re-parse sentences with edited text
+                            spek.playbackPosition = cursorPosition // Update playback to cursor
+                            spek.currentSentenceIndex = spek.findSentenceIndex(for: cursorPosition)
                             spek.updateVisibleSentences()
                         }
                     }) {
                         Image(systemName: editText ? "doc.text" : "pencil")
-                    }
+                    }.padding(10).glassEffect(.regular, in: .circle)
                     Spacer()
                 }
                 Button {
@@ -233,6 +236,10 @@ struct ContentView: View {
                     } else if spek.isPaused {
                         spek.resume()
                     } else {
+                        // Ensure any edits are saved before playing
+                        if self.editText {
+                            spek.setup() // Re-parse with edited text
+                        }
                         self.editText = false
                         spek.speak(selectedVoiceName)
                     }
@@ -325,49 +332,13 @@ struct ContentView: View {
                         }).padding(10).glassEffect(.regular, in: .circle)
                     }
                     Spacer()
-                    Menu {
-                        if cachedVoiceNames.isEmpty {
-                            Button("Loading voices...") {
-                                // Do nothing
-                            }
-                            .disabled(true)
-                        } else {
-                            ForEach(cachedVoiceNames, id: \.self) { voiceName in
-                                Button(action: {
-                                    selectedVoiceName = voiceName
-                                }) {
-                                    HStack {
-                                        Text(voiceName)
-                                        if selectedVoiceName == voiceName {
-                                            Image(systemName: "checkmark")
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    } label: {
+                    Button(action: {
+                        showVoicePicker = true
+                    }) {
                         Image(systemName: "voiceover")
                     }.padding(10).glassEffect(.regular, in: .circle)
                 }
                 Spacer()
-                if !spek.isSpeaking && !spek.isPaused && spek.playbackPosition > 0 {
-                    Button(action: {
-                        // Toggle between reader and editor view
-                        self.editText.toggle()
-                        if self.editText {
-                            // Switching to editor - set cursor position
-                            cursorPosition = spek.playbackPosition
-                            focused = true
-                        } else {
-                            // Switching to reader - ensure correct sentence is shown
-                            spek.currentSentenceIndex = spek.findSentenceIndex(for: spek.playbackPosition)
-                            spek.updateVisibleSentences()
-                        }
-                    }) {
-                        Image(systemName: "location")
-                    }.padding(10).glassEffect(.regular, in: .circle)
-                    Spacer()
-                }
                 Button {
                     self.showHelp.toggle()
                 } label: {
@@ -383,13 +354,17 @@ struct ContentView: View {
             // Cache voice names once to prevent picker from scrolling during updates
             // Wait a moment for voices to load
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
-                if cachedVoiceNames.isEmpty {
-                    cachedVoiceNames = spek.voiceNames
-                    // Set default voice if not already set
-                    if selectedVoiceName.isEmpty && !cachedVoiceNames.isEmpty {
-                        selectedVoiceName = cachedVoiceNames.first ?? ""
-                    }
+                cachedVoiceNames = spek.voiceNames
+                // Set default voice if not already set
+                if selectedVoiceName.isEmpty && !cachedVoiceNames.isEmpty {
+                    selectedVoiceName = cachedVoiceNames.first ?? ""
                 }
+            }
+        }
+        .onChange(of: spek.voiceNames) { _, newVoices in
+            // Update cached voices when they change
+            if !newVoices.isEmpty {
+                cachedVoiceNames = newVoices
             }
         }
         .onChange(of: scenePhase) { _, newPhase in
@@ -441,6 +416,9 @@ struct ContentView: View {
         .sheet(isPresented: $showHelp, content: {
             HelpView()
         })
+        .sheet(isPresented: $showVoicePicker) {
+            VoicePickerView(voices: cachedVoiceNames, selectedVoice: $selectedVoiceName)
+        }
         .alert(isPresented: $spek.isShowingSpeakingErrorAlert) {
             Alert(title: Text(spek.errorDescription ?? "An unknown error occurred, try again later. If the issue persists email support@millers.cloud"))
         }
@@ -502,17 +480,15 @@ struct ContentView: View {
                 self.editText = false
                 // Update cursor position to match playback position when speech is selected
                 cursorPosition = spek.playbackPosition
+                spek.setup()
+                spek.stop()
             } else if entitlementManager.hasPremium && !didStartEditing {
                 // Only update saved speech if user is not actively typing
                 speechesManager.update(id: spek.speechId, speech: newSpeech)
             }
 
-            // Only rebuild speech segments if not actively editing
-            // This prevents interruptions while typing
-            if !editText || speechSelected {
-                spek.setup()
-                spek.stop()
-            }
+            // Don't rebuild while actively editing to prevent interruptions
+            // Changes will be synced when switching modes or playing
         }
         .onReceive(spek.$playbackPosition
             .debounce(for: .milliseconds(500), scheduler: RunLoop.main)
@@ -720,7 +696,10 @@ struct SpeechEditor: UIViewRepresentable {
             text = string
         }
         context.coordinator.cursorPositionChanged = { int in
-            cursorPosition = int
+            // Defer state update to avoid modifying state during view update
+            DispatchQueue.main.async {
+                cursorPosition = int
+            }
         }
     }
     
@@ -909,5 +888,48 @@ struct SentenceView: View {
         let opacity = maxOpacity - (Double(distance) / maxDistance) * (maxOpacity - minOpacity)
         
         return max(minOpacity, opacity)
+    }
+}
+
+struct VoicePickerView: View {
+    let voices: [String]
+    @Binding var selectedVoice: String
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationView {
+            List {
+                if voices.isEmpty {
+                    Text("Loading voices...")
+                        .foregroundColor(.secondary)
+                } else {
+                    ForEach(voices, id: \.self) { voiceName in
+                        Button(action: {
+                            selectedVoice = voiceName
+                            dismiss()
+                        }) {
+                            HStack {
+                                Text(voiceName)
+                                    .foregroundColor(.primary)
+                                Spacer()
+                                if selectedVoice == voiceName {
+                                    Image(systemName: "checkmark")
+                                        .foregroundColor(.accentColor)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            .navigationTitle("Select Voice")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .navigationBarTrailing) {
+                    Button("Done") {
+                        dismiss()
+                    }
+                }
+            }
+        }
     }
 }
