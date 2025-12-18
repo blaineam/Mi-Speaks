@@ -96,6 +96,17 @@ struct HelpView: View {
                     }
                     Divider()
                     HStack {
+                        Image(systemName: "pencil").frame(width: 75)
+                        VStack(alignment: .leading, spacing: 10) {
+                            Text("Editor / Reader Toggle")
+                                .bold()
+                            Text("Switch between editor and reader modes")
+                            Text("Automatically jumps to your current playback position")
+                            Text("Syncs changes when switching modes or playing")
+                        }
+                    }
+                    Divider()
+                    HStack {
                         Image(systemName: "bin.xmark").frame(width: 75)
                         VStack(alignment: .leading, spacing: 10) {
                             Text("Clear Text")
@@ -120,7 +131,8 @@ struct HelpView: View {
                         VStack(alignment: .leading, spacing: 10) {
                             Text("Voice Selection")
                                 .bold()
-                            Text("Choose from available voices on your device")
+                            Text("Opens a list to choose from available voices on your device")
+                            Text("Tap any voice to select it")
                             Text("Download more voices in Settings → Accessibility → Spoken Content → Voices")
                         }
                     }
@@ -176,16 +188,6 @@ struct HelpView: View {
                             if #available(iOS 17.0, *) {
                                 Text("Note: Personal Voices cannot be exported for privacy reasons")
                             }
-                        }
-                    }
-                    Divider()
-                    HStack {
-                        Image(systemName: "location").frame(width: 75)
-                        VStack(alignment: .leading, spacing: 10) {
-                            Text("Jump to Position")
-                                .bold()
-                            Text("When in edit mode with existing progress, tap to toggle between editor and reader view")
-                            Text("Maintains your current playback position")
                         }
                     }
                     Divider()

@@ -23,9 +23,11 @@ struct SpeechesView: View {
             VStack(alignment: .trailing, content: {
                 Button {
                     let newSpeech = speechesManager.add(speech: "")
-                    spek.speech = (ADadta.shared.string("Mi-Speaks-Speech-" + newSpeech.id.uuidString) ?? "")
+                    spek.speech = ""
                     spek.speechId = newSpeech.id
-                    self.speechSelected = true
+                    spek.playbackPosition = 0
+                    // Don't set speechSelected = true for new speeches
+                    // This allows the user to start in editor mode
                     dismiss()
                 } label: {
                     Label("", systemImage: "plus").font(.title)
