@@ -372,7 +372,7 @@
 			buildSettings = {
 				CODE_SIGN_ENTITLEMENTS = "Mi Speaks Share/Mi Speaks Share.entitlements";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1.0.19;
+				CURRENT_PROJECT_VERSION = 1.0.20;
 				ENABLE_USER_SCRIPT_SANDBOXING = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = "Mi-Speaks-Share-Info.plist";
@@ -402,7 +402,7 @@
 			buildSettings = {
 				CODE_SIGN_ENTITLEMENTS = "Mi Speaks Share/Mi Speaks Share.entitlements";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1.0.19;
+				CURRENT_PROJECT_VERSION = 1.0.20;
 				ENABLE_USER_SCRIPT_SANDBOXING = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = "Mi-Speaks-Share-Info.plist";
@@ -563,7 +563,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = "Mi Speaks/Mi Speaks.entitlements";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1.0.19;
+				CURRENT_PROJECT_VERSION = 1.0.20;
 				DEVELOPMENT_ASSET_PATHS = "\"Mi Speaks/Preview Content\"";
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -600,7 +600,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = "Mi Speaks/Mi Speaks.entitlements";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1.0.19;
+				CURRENT_PROJECT_VERSION = 1.0.20;
 				DEVELOPMENT_ASSET_PATHS = "\"Mi Speaks/Preview Content\"";
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
