@@ -25,7 +25,7 @@ class ADadta {
         for legacySpeech in legacySpeeches ?? [] {
             if legacySpeech.hasSuffix(".plist") {
                 try? FileManager.default.moveItem(at: legacySpeechDirectory.appending(path: legacySpeech) , to: destination.appending(path: legacySpeech))
-                print("Restoring from local: \(legacySpeech)")
+                Swift.print("Restoring from local: \(legacySpeech)")
             }
         }
         
@@ -38,7 +38,7 @@ class ADadta {
                     let newPath = destination.appending(path: oldSpeech)
                     if !FileManager.default.fileExists(atPath: newPath.path()) {
                         try? FileManager.default.moveItem(at: oldPath, to: newPath)
-                        print("Migrating from old iCloud folder: \(oldSpeech)")
+                        Swift.print("Migrating from old iCloud folder: \(oldSpeech)")
                     }
                 }
             }
@@ -54,7 +54,7 @@ class ADadta {
             }
             return output
         } catch {
-            print("Error: \(error)")
+            Swift.print("Error: \(error)")
             return nil
         }
     }

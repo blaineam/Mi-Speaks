@@ -73,7 +73,7 @@ struct PremiumView: View {
                                     do {
                                         try await purchaseManager.purchase(product)
                                     } catch {
-                                        print(error)
+                                        Swift.print(error)
                                     }
                                 }
                             } label: {
@@ -109,7 +109,7 @@ struct PremiumView: View {
                             do {
                                 try await AppStore.sync()
                             } catch {
-                                print(error)
+                                Swift.print(error)
                             }
                         }
                     } label: {
@@ -123,7 +123,7 @@ struct PremiumView: View {
                     do {
                         try await purchaseManager.loadProducts()
                     } catch {
-                        print(error)
+                        Swift.print(error)
                     }
                 }
             }

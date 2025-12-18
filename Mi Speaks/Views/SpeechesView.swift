@@ -56,14 +56,14 @@ struct SpeechesView: View {
                         .swipeActions {
                            Button(role: .destructive) {
                                speechesManager.remove(id: speech.id )
-                               print("Deleting Speech")
+                               Swift.print("Deleting Speech")
                            } label: {
                                Label("Delete", systemImage: "trash")
                            }
                         }.contextMenu(ContextMenu(menuItems: {
                             Button(role: .destructive) {
                                 speechesManager.remove(id: speech.id )
-                                print("Deleting Speech")
+                                Swift.print("Deleting Speech")
                             } label: {
                                 Label("Delete", systemImage: "trash")
                             }

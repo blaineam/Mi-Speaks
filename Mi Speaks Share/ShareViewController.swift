@@ -6,183 +6,465 @@
 //
 
 import UIKit
-import SwiftUI
-import Social
 import UniformTypeIdentifiers
 
+// Log when extension binary loads - this happens BEFORE class init
+@_cdecl("ShareExtensionLoaded")
+public func ShareExtensionLoaded() {
+    NSLog("🔵🔵🔵 MI-SPEAKS-SHARE: BINARY LOADED 🔵🔵🔵")
+}
+
+@objc(ShareViewController)
 class ShareViewController: UIViewController {
-    override func viewWillAppear(_ animated: Bool) {
-        super.viewWillAppear(animated)
-        let itemProviders = extensionContext!.inputItems.map({ item in
-            return (item as? NSExtensionItem)?.attachments?.compactMap { $0 }
-        }).compactMap{ $0 }.reduce([], +)
 
-        var iteration = 0
-        var urls: [URL] = []
-        var webURLs: [URL] = []
+    // Log when class is initialized
+    override init(nibName nibNameOrNil: String?, bundle nibBundleOrNil: Bundle?) {
+        NSLog("🔵🔵🔵 MI-SPEAKS-SHARE: init(nibName:bundle:) 🔵🔵🔵")
+        super.init(nibName: nibNameOrNil, bundle: nibBundleOrNil)
+        NSLog("🔵🔵🔵 MI-SPEAKS-SHARE: init completed 🔵🔵🔵")
+    }
 
-        for itemProvider in itemProviders {
-            if itemProvider.hasItemConformingToTypeIdentifier(UTType.url.identifier) {
-                // Handle URLs (web links)
-                itemProvider.loadItem(forTypeIdentifier: UTType.url.identifier) { item, _ in
-                    iteration += 1
-                    if let url = item as? URL {
-                        print("web url: \(url)")
-                        webURLs.append(url)
-                    }
-                    self.finishSharing(fileUrls: nil, webUrls: webURLs, speech: nil, iteration: iteration, count: itemProviders.count)
-                }
-            } else if itemProvider.hasItemConformingToTypeIdentifier(UTType.text.identifier) {
-                itemProvider.loadItem(forTypeIdentifier: UTType.text.identifier) { item, _ in
-                    iteration += 1
-                    var extractedText: String? = nil
-                    if let string = (item as! NSString).utf8String {
-                        extractedText = String(utf8String: string)
-                        print("speech: \(extractedText ?? "")")
-                    }
-                    self.finishSharing(fileUrls: nil, webUrls: nil, speech: extractedText, iteration: iteration, count: itemProviders.count)
-                }
-            } else if itemProvider.hasItemConformingToTypeIdentifier(UTType.pdf.identifier) {
-                itemProvider.loadItem(forTypeIdentifier: UTType.pdf.identifier) { item, _ in
-                    iteration += 1
-                    if let url = (item as! NSURL).absoluteURL{
-                        print("pdf url: \(url)")
-                        urls.append(url)
-                    }
-                    self.finishSharing(fileUrls: urls, webUrls: nil, speech: nil, iteration: iteration, count: itemProviders.count)
-                }
-            } else if itemProvider.hasItemConformingToTypeIdentifier(UTType.png.identifier) {
-                itemProvider.loadItem(forTypeIdentifier: UTType.png.identifier) { item, _ in
-                    iteration += 1
-                    if let url = (item as! NSURL).absoluteURL{
-                        print("image url: \(url)")
-                        urls.append(url)
-                    }
-                    self.finishSharing(fileUrls: urls, webUrls: nil, speech: nil, iteration: iteration, count: itemProviders.count)
-                }
-            } else if itemProvider.hasItemConformingToTypeIdentifier(UTType.jpeg.identifier) {
-                itemProvider.loadItem(forTypeIdentifier: UTType.jpeg.identifier) { item, _ in
-                    iteration += 1
-                    if let url = (item as! NSURL).absoluteURL{
-                        print("image url: \(url)")
-                        urls.append(url)
-                    }
-                    self.finishSharing(fileUrls: urls, webUrls: nil, speech: nil, iteration: iteration, count: itemProviders.count)
-                }
-            } else {
-                iteration += 1
-                self.finishSharing(fileUrls: nil, webUrls: nil, speech: nil, iteration: iteration, count: itemProviders.count)
-            }
+    required init?(coder: NSCoder) {
+        NSLog("🔵🔵🔵 MI-SPEAKS-SHARE: init(coder:) 🔵🔵🔵")
+        super.init(coder: coder)
+        NSLog("🔵🔵🔵 MI-SPEAKS-SHARE: init(coder:) completed 🔵🔵🔵")
+    }
+    override func loadView() {
+        NSLog("🔵🔵🔵 MI-SPEAKS-SHARE: loadView START 🔵🔵🔵")
+
+        do {
+            // Create view programmatically since we're not using a storyboard
+            let view = UIView()
+            view.backgroundColor = .clear
+            self.view = view
+
+            NSLog("🔵🔵🔵 MI-SPEAKS-SHARE: loadView END 🔵🔵🔵")
+        } catch {
+            NSLog("🔵🔵🔵 MI-SPEAKS-SHARE: loadView CRASHED: \(error)")
         }
     }
 
-    func finishSharing(fileUrls: [URL]?, webUrls: [URL]?, speech: String?, iteration: Int, count: Int) {
-        if (iteration < count) {
+    override func viewDidLoad() {
+        NSLog("🔵🔵🔵 MI-SPEAKS-SHARE: viewDidLoad START 🔵🔵🔵")
+
+        do {
+            super.viewDidLoad()
+            NSLog("🔵🔵🔵 MI-SPEAKS-SHARE: viewDidLoad - super called 🔵🔵🔵")
+        } catch {
+            NSLog("🔵🔵🔵 MI-SPEAKS-SHARE: viewDidLoad CRASHED: \(error)")
+        }
+    }
+
+    override func viewWillAppear(_ animated: Bool) {
+        NSLog("🔵🔵🔵 MI-SPEAKS-SHARE: viewWillAppear START 🔵🔵🔵")
+
+        super.viewWillAppear(animated)
+
+        NSLog("🔵🔵🔵 MI-SPEAKS-SHARE: viewWillAppear - super called 🔵🔵🔵")
+
+        do {
+            guard let extensionItems = extensionContext?.inputItems as? [NSExtensionItem] else {
+                NSLog("🔵 MI-SPEAKS-SHARE: ❌ No extension items found")
+                showErrorAlert(message: "Unable to access shared content. Please try again.")
+                return
+            }
+
+        NSLog("🔵 MI-SPEAKS-SHARE: Got \(extensionItems.count) extension items")
+
+        let attachments = extensionItems.compactMap { $0.attachments }.flatMap { $0 }
+
+        guard !attachments.isEmpty else {
+            NSLog("🔵 MI-SPEAKS-SHARE: ❌ No attachments found")
+            showErrorAlert(message: "No content found to share.")
             return
         }
 
-        if speech != nil {
-            // Direct text - save immediately and show alert
-            UserDefaults(suiteName: "group.com.blaineam.Mi-Speaks")?.set(speech, forKey: "Mi-Speaks-New-Speech")
-            UserDefaults(suiteName: "group.com.blaineam.Mi-Speaks")?.synchronize()
-            self.showCompletionAlert()
-        } else if fileUrls != nil {
-            // PDFs or images - wait for async processing
-            Preparations().batch(fileUrls!) { text in
-                UserDefaults(suiteName: "group.com.blaineam.Mi-Speaks")?.set(text, forKey: "Mi-Speaks-New-Speech")
-                UserDefaults(suiteName: "group.com.blaineam.Mi-Speaks")?.synchronize()
-                self.showCompletionAlert()
+        NSLog("🔵 MI-SPEAKS-SHARE: Processing \(attachments.count) attachments")
+
+        // Use dispatch group to wait for all items to load
+        let group = DispatchGroup()
+        let queue = DispatchQueue(label: "com.blaineam.Mi-Speaks.ShareProcessing")
+
+        var collectedTexts: [String] = []
+        var collectedFileURLs: [URL] = []
+        var collectedWebURLs: [URL] = []
+
+        for (index, itemProvider) in attachments.enumerated() {
+            NSLog("🔵 MI-SPEAKS-SHARE: Attachment \(index): \(itemProvider.registeredTypeIdentifiers.joined(separator: ", "))")
+
+            // Check what types this attachment conforms to
+            let hasText = itemProvider.hasItemConformingToTypeIdentifier(UTType.plainText.identifier)
+            let hasURL = itemProvider.hasItemConformingToTypeIdentifier(UTType.url.identifier)
+            let hasPDF = itemProvider.hasItemConformingToTypeIdentifier(UTType.pdf.identifier)
+            let hasImage = itemProvider.hasItemConformingToTypeIdentifier(UTType.image.identifier)
+
+            NSLog("🔵 MI-SPEAKS-SHARE: Types - Text:\(hasText) URL:\(hasURL) PDF:\(hasPDF) Image:\(hasImage)")
+
+            // Priority order: PDF > Image > Plain Text > URL
+            // This ensures files are processed over their URLs
+            if hasPDF {
+                NSLog("🔵 MI-SPEAKS-SHARE: Loading PDF from attachment \(index)")
+                group.enter()
+
+                itemProvider.loadItem(forTypeIdentifier: UTType.pdf.identifier, options: nil) { item, error in
+                    defer { group.leave() }
+
+                    if let error = error {
+                        NSLog("🔵 MI-SPEAKS-SHARE: ❌ Error loading PDF: \(error.localizedDescription)")
+                        return
+                    }
+
+                    if let url = item as? URL {
+                        NSLog("🔵 MI-SPEAKS-SHARE: ✅ Got PDF URL: \(url.lastPathComponent)")
+                        queue.sync {
+                            collectedFileURLs.append(url)
+                        }
+                    } else {
+                        NSLog("🔵 MI-SPEAKS-SHARE: ⚠️  PDF item is not a URL: \(String(describing: item))")
+                    }
+                }
+            } else if hasImage {
+                NSLog("🔵 MI-SPEAKS-SHARE: Loading Image from attachment \(index)")
+                group.enter()
+
+                // Try to load as image using public.image which covers all formats
+                itemProvider.loadItem(forTypeIdentifier: UTType.image.identifier, options: nil) { item, error in
+                    defer { group.leave() }
+
+                    if let error = error {
+                        NSLog("🔵 MI-SPEAKS-SHARE: ❌ Error loading image: \(error.localizedDescription)")
+                        return
+                    }
+
+                    if let url = item as? URL {
+                        NSLog("🔵 MI-SPEAKS-SHARE: ✅ Got Image URL: \(url.lastPathComponent)")
+                        queue.sync {
+                            collectedFileURLs.append(url)
+                        }
+                    } else if let data = item as? Data {
+                        NSLog("🔵 MI-SPEAKS-SHARE: ✅ Got Image Data (\(data.count) bytes), saving to temp file")
+                        // Save data to temporary file
+                        let tempURL = FileManager.default.temporaryDirectory
+                            .appendingPathComponent(UUID().uuidString)
+                            .appendingPathExtension("png")
+                        do {
+                            try data.write(to: tempURL)
+                            queue.sync {
+                                collectedFileURLs.append(tempURL)
+                            }
+                        } catch {
+                            NSLog("🔵 MI-SPEAKS-SHARE: ❌ Failed to save image data: \(error)")
+                        }
+                    } else {
+                        NSLog("🔵 MI-SPEAKS-SHARE: ⚠️  Image item is neither URL nor Data: \(String(describing: item))")
+                    }
+                }
+            } else if hasText {
+                NSLog("🔵 MI-SPEAKS-SHARE: Loading Text from attachment \(index)")
+                group.enter()
+
+                itemProvider.loadItem(forTypeIdentifier: UTType.plainText.identifier, options: nil) { item, error in
+                    defer { group.leave() }
+
+                    if let error = error {
+                        NSLog("🔵 MI-SPEAKS-SHARE: ❌ Error loading text: \(error.localizedDescription)")
+                        return
+                    }
+
+                    var extractedText: String? = nil
+
+                    if let string = item as? String {
+                        NSLog("🔵 MI-SPEAKS-SHARE: ✅ Got String directly (\(string.count) chars)")
+                        extractedText = string
+                    } else if let data = item as? Data {
+                        NSLog("🔵 MI-SPEAKS-SHARE: ✅ Got Data (\(data.count) bytes), converting to string")
+                        extractedText = String(data: data, encoding: .utf8)
+                    } else if let url = item as? URL {
+                        NSLog("🔵 MI-SPEAKS-SHARE: ✅ Got URL for text: \(url)")
+                        if url.isFileURL {
+                            extractedText = try? String(contentsOf: url, encoding: .utf8)
+                        }
+                    }
+
+                    if let text = extractedText, !text.isEmpty {
+                        NSLog("🔵 MI-SPEAKS-SHARE: ✅ Extracted text (\(text.count) chars): \(String(text.prefix(100)))...")
+                        queue.sync {
+                            collectedTexts.append(text)
+                        }
+                    } else {
+                        NSLog("🔵 MI-SPEAKS-SHARE: ⚠️  Failed to extract text from: \(String(describing: item))")
+                    }
+                }
+            } else if hasURL {
+                NSLog("🔵 MI-SPEAKS-SHARE: Loading URL from attachment \(index)")
+                group.enter()
+
+                itemProvider.loadItem(forTypeIdentifier: UTType.url.identifier, options: nil) { item, error in
+                    defer { group.leave() }
+
+                    if let error = error {
+                        NSLog("🔵 MI-SPEAKS-SHARE: ❌ Error loading URL: \(error.localizedDescription)")
+                        return
+                    }
+
+                    if let url = item as? URL {
+                        NSLog("🔵 MI-SPEAKS-SHARE: ✅ Got URL: \(url.absoluteString)")
+                        queue.sync {
+                            collectedWebURLs.append(url)
+                        }
+                    } else {
+                        NSLog("🔵 MI-SPEAKS-SHARE: ⚠️  URL item is not a URL: \(String(describing: item))")
+                    }
+                }
+            } else {
+                NSLog("🔵 MI-SPEAKS-SHARE: ⚠️  Unknown attachment type at index \(index)")
             }
-        } else if webUrls != nil {
-            // Web URLs - fetch content asynchronously
-            self.fetchWebContent(from: webUrls!) { combinedText in
-                UserDefaults(suiteName: "group.com.blaineam.Mi-Speaks")?.set(combinedText, forKey: "Mi-Speaks-New-Speech")
-                UserDefaults(suiteName: "group.com.blaineam.Mi-Speaks")?.synchronize()
-                self.showCompletionAlert()
+        }
+
+        // Wait for all items to load, then process
+        group.notify(queue: .main) {
+            NSLog("🔵 MI-SPEAKS-SHARE: ✅ All items loaded - Texts:\(collectedTexts.count) Files:\(collectedFileURLs.count) URLs:\(collectedWebURLs.count)")
+
+            self.processLoadedContent(
+                texts: collectedTexts,
+                fileURLs: collectedFileURLs,
+                webURLs: collectedWebURLs
+            )
+        }
+        } catch {
+            NSLog("🔵🔵🔵 MI-SPEAKS-SHARE: viewWillAppear CRASHED: \(error)")
+            showErrorAlert(message: "Something went wrong. Please try again.")
+        }
+    }
+
+    func processLoadedContent(texts: [String], fileURLs: [URL], webURLs: [URL]) {
+        NSLog("🔵 MI-SPEAKS-SHARE: Processing loaded content...")
+
+        // Priority: direct text > file URLs (PDFs/Images) > web URLs
+        // Note: We can have mixed content, e.g., 3 PDFs + 2 images in one share
+        if !texts.isEmpty {
+            let combinedText = texts.joined(separator: "\n\n")
+            NSLog("🔵 MI-SPEAKS-SHARE: Saving text directly (\(combinedText.count) characters)")
+            saveToAppGroup(text: combinedText)
+        } else if !fileURLs.isEmpty {
+            NSLog("🔵 MI-SPEAKS-SHARE: Processing \(fileURLs.count) file(s)")
+            for url in fileURLs {
+                NSLog("🔵 MI-SPEAKS-SHARE: - \(url.lastPathComponent)")
+            }
+
+            // Preparations.batch() handles multiple PDFs and images
+            Preparations().batch(fileURLs) { text in
+                NSLog("🔵 MI-SPEAKS-SHARE: ✅ Batch complete (\(text.count) characters)")
+                self.saveToAppGroup(text: text)
+            }
+        } else if !webURLs.isEmpty {
+            // Fetch web page content
+            NSLog("🔵 MI-SPEAKS-SHARE: Fetching \(webURLs.count) web URL(s)")
+            fetchWebContent(from: webURLs) { combinedText in
+                NSLog("🔵 MI-SPEAKS-SHARE: ✅ Web fetch complete (\(combinedText.count) characters)")
+                self.saveToAppGroup(text: combinedText)
             }
         } else {
-            // No valid content
-            self.showCompletionAlert()
+            NSLog("🔵 MI-SPEAKS-SHARE: ⚠️  No content to process")
+            showErrorAlert(message: "This type of content isn't supported yet.")
+        }
+    }
+
+    func saveToAppGroup(text: String) {
+        guard !text.isEmpty else {
+            NSLog("🔵 MI-SPEAKS-SHARE: ❌ Empty text")
+            showErrorAlert(message: "Unable to extract text from this content.")
+            return
+        }
+
+        guard let defaults = UserDefaults(suiteName: "group.com.blaineam.Mi-Speaks") else {
+            NSLog("🔵 MI-SPEAKS-SHARE: ❌ Failed to get app group UserDefaults")
+            showErrorAlert(message: "Unable to save. Please restart Mi Speaks and try again.")
+            return
+        }
+
+        NSLog("🔵 MI-SPEAKS-SHARE: Saving \(text.count) chars: \(String(text.prefix(100)))...")
+
+        // Get existing queue or create new one
+        var queue = defaults.stringArray(forKey: "Mi-Speaks-Speech-Queue") ?? []
+
+        // Append new speech to queue
+        queue.append(text)
+
+        // Save updated queue
+        defaults.set(queue, forKey: "Mi-Speaks-Speech-Queue")
+
+        // Force synchronization
+        let synced = defaults.synchronize()
+        NSLog("🔵 MI-SPEAKS-SHARE: Synchronize result: \(synced)")
+
+        // Verify the data was saved
+        if let savedQueue = defaults.stringArray(forKey: "Mi-Speaks-Speech-Queue"), !savedQueue.isEmpty {
+            NSLog("🔵 MI-SPEAKS-SHARE: ✅ VERIFIED: Queue has \(savedQueue.count) item(s)")
+            showCompletionAlert()
+        } else {
+            NSLog("🔵 MI-SPEAKS-SHARE: ❌ VERIFICATION FAILED")
+            showErrorAlert(message: "Unable to save content. Please try again.")
         }
     }
 
     func fetchWebContent(from urls: [URL], completion: @escaping (String) -> Void) {
         var fetchedTexts: [String] = []
         let group = DispatchGroup()
+        let queue = DispatchQueue(label: "com.blaineam.Mi-Speaks.WebFetch")
 
-        for url in urls {
+        for (index, url) in urls.enumerated() {
+            NSLog("🔵 MI-SPEAKS-SHARE: Fetching URL \(index + 1)/\(urls.count): \(url.absoluteString)")
             group.enter()
+
             let task = URLSession.shared.dataTask(with: url) { data, response, error in
                 defer { group.leave() }
 
                 if let error = error {
-                    print("Error fetching URL \(url): \(error.localizedDescription)")
-                    fetchedTexts.append("Error loading \(url.absoluteString): \(error.localizedDescription)")
+                    NSLog("🔵 MI-SPEAKS-SHARE: ❌ Error fetching URL: \(error.localizedDescription)")
+                    queue.sync {
+                        fetchedTexts.append("Error loading \(url.absoluteString): \(error.localizedDescription)")
+                    }
                     return
                 }
 
-                guard let data = data else {
-                    print("No data received for URL: \(url)")
-                    fetchedTexts.append("Error: No data received from \(url.absoluteString)")
+                guard let data = data, let htmlString = String(data: data, encoding: .utf8) else {
+                    NSLog("🔵 MI-SPEAKS-SHARE: ❌ Could not decode HTML")
+                    queue.sync {
+                        fetchedTexts.append("Error: Could not decode \(url.absoluteString)")
+                    }
                     return
                 }
 
-                // Try to extract text from HTML
-                if let htmlString = String(data: data, encoding: .utf8) {
-                    let extractedText = self.extractTextFromHTML(htmlString)
+                let extractedText = self.extractTextFromHTML(htmlString)
+                NSLog("🔵 MI-SPEAKS-SHARE: ✅ Extracted \(extractedText.count) chars from HTML")
+                queue.sync {
                     fetchedTexts.append(extractedText)
-                } else {
-                    fetchedTexts.append("Error: Could not decode content from \(url.absoluteString)")
                 }
             }
             task.resume()
         }
 
         group.notify(queue: .main) {
-            let combinedText = fetchedTexts.joined(separator: "\n\n")
+            let combinedText = fetchedTexts.joined(separator: "\n\n---\n\n")
             completion(combinedText)
         }
     }
 
     func extractTextFromHTML(_ html: String) -> String {
-        // Remove script and style tags with their content
-        var text = html.replacingOccurrences(of: "<script[^>]*>.*?</script>", with: "", options: .regularExpression, range: nil)
-        text = text.replacingOccurrences(of: "<style[^>]*>.*?</style>", with: "", options: .regularExpression, range: nil)
+        var text = html
 
-        // Remove HTML tags
-        text = text.replacingOccurrences(of: "<[^>]+>", with: " ", options: .regularExpression, range: nil)
+        // Extract title from <title> tag
+        var title = ""
+        if let titleRange = text.range(of: "<title[^>]*>([\\s\\S]*?)</title>", options: .regularExpression) {
+            let titleTag = String(text[titleRange])
+            title = titleTag.replacingOccurrences(of: "<title[^>]*>", with: "", options: .regularExpression)
+                .replacingOccurrences(of: "</title>", with: "", options: .regularExpression)
+                .trimmingCharacters(in: .whitespacesAndNewlines)
+        }
+
+        // Try to find main content area (article, main, or highest content density)
+        let contentPatterns = [
+            "<article[^>]*>([\\s\\S]*?)</article>",
+            "<main[^>]*>([\\s\\S]*?)</main>",
+            "<div[^>]*(?:class|id)=[\"'][^\"']*(?:content|article|post|entry|main)[^\"']*[\"'][^>]*>([\\s\\S]*?)</div>"
+        ]
+
+        var mainContent = text
+        for pattern in contentPatterns {
+            if let range = text.range(of: pattern, options: .regularExpression) {
+                mainContent = String(text[range])
+                NSLog("🔵 MI-SPEAKS-SHARE: Found main content using pattern")
+                break
+            }
+        }
+
+        text = mainContent
+
+        // Remove unwanted sections
+        text = text.replacingOccurrences(of: "<script[^>]*>[\\s\\S]*?</script>", with: "", options: .regularExpression)
+        text = text.replacingOccurrences(of: "<style[^>]*>[\\s\\S]*?</style>", with: "", options: .regularExpression)
+        text = text.replacingOccurrences(of: "<nav[^>]*>[\\s\\S]*?</nav>", with: "", options: .regularExpression)
+        text = text.replacingOccurrences(of: "<header[^>]*>[\\s\\S]*?</header>", with: "", options: .regularExpression)
+        text = text.replacingOccurrences(of: "<footer[^>]*>[\\s\\S]*?</footer>", with: "", options: .regularExpression)
+        text = text.replacingOccurrences(of: "<aside[^>]*>[\\s\\S]*?</aside>", with: "", options: .regularExpression)
+        text = text.replacingOccurrences(of: "<form[^>]*>[\\s\\S]*?</form>", with: "", options: .regularExpression)
+
+        // Remove common ad/social containers
+        text = text.replacingOccurrences(of: "<div[^>]*(?:class|id)=[\"'][^\"']*(?:ad|advertisement|social|share|comment)[^\"']*[\"'][^>]*>[\\s\\S]*?</div>", with: "", options: .regularExpression)
+
+        // Convert semantic tags to readable text with spacing
+        text = text.replacingOccurrences(of: "</p>", with: "\n\n", options: .regularExpression)
+        text = text.replacingOccurrences(of: "</h[1-6]>", with: "\n\n", options: .regularExpression)
+        text = text.replacingOccurrences(of: "<br\\s*/?>", with: "\n", options: .regularExpression)
+        text = text.replacingOccurrences(of: "</li>", with: "\n", options: .regularExpression)
+        text = text.replacingOccurrences(of: "</div>", with: "\n", options: .regularExpression)
+        text = text.replacingOccurrences(of: "</blockquote>", with: "\n\n", options: .regularExpression)
+
+        // Remove all remaining HTML tags
+        text = text.replacingOccurrences(of: "<[^>]+>", with: "", options: .regularExpression)
 
         // Decode HTML entities
-        text = text.replacingOccurrences(of: "&nbsp;", with: " ")
-        text = text.replacingOccurrences(of: "&amp;", with: "&")
-        text = text.replacingOccurrences(of: "&lt;", with: "<")
-        text = text.replacingOccurrences(of: "&gt;", with: ">")
-        text = text.replacingOccurrences(of: "&quot;", with: "\"")
-        text = text.replacingOccurrences(of: "&#39;", with: "'")
+        let entities: [(String, String)] = [
+            ("&nbsp;", " "), ("&amp;", "&"), ("&lt;", "<"), ("&gt;", ">"),
+            ("&quot;", "\""), ("&#39;", "'"), ("&apos;", "'"),
+            ("&mdash;", "—"), ("&ndash;", "–"), ("&rsquo;", "'"),
+            ("&lsquo;", "'"), ("&rdquo;", "\""), ("&ldquo;", "\""),
+            ("&hellip;", "…"), ("&bull;", "•")
+        ]
+        for (entity, replacement) in entities {
+            text = text.replacingOccurrences(of: entity, with: replacement)
+        }
 
         // Clean up whitespace
-        text = text.replacingOccurrences(of: "\\s+", with: " ", options: .regularExpression, range: nil)
+        text = text.replacingOccurrences(of: "[ \\t]+", with: " ", options: .regularExpression)
+        text = text.replacingOccurrences(of: "\\n\\s*\\n\\s*\\n+", with: "\n\n", options: .regularExpression)
         text = text.trimmingCharacters(in: .whitespacesAndNewlines)
+
+        // Add title at the beginning if found
+        if !title.isEmpty && !text.hasPrefix(title) {
+            text = "\(title)\n\n\(text)"
+        }
 
         return text
     }
 
     func showCompletionAlert() {
         DispatchQueue.main.async {
-            let alertWindow = UIWindow(frame: UIScreen.main.bounds)
-
             let alertController = UIAlertController(
-                title: "Completed",
-                message: "Mi Speaks processed your content and it will be available when you open the Mi Speaks App.",
-                preferredStyle: UIAlertController.Style.alert
+                title: "Saved to Mi Speaks",
+                message: "Open Mi Speaks to view your content.",
+                preferredStyle: .alert
             )
-            alertController.addAction(UIAlertAction(title: "Close", style: UIAlertAction.Style.cancel, handler: { _ in
-                alertWindow.isHidden = true
-                self.extensionContext!.completeRequest(returningItems: [], completionHandler: nil)
+
+            self.present(alertController, animated: true) {
+                // Auto-dismiss after 1.5 seconds
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                    alertController.dismiss(animated: true) {
+                        self.completeRequest()
+                    }
+                }
+            }
+        }
+    }
+
+    func showErrorAlert(message: String) {
+        DispatchQueue.main.async {
+            let alertController = UIAlertController(
+                title: "Error",
+                message: message,
+                preferredStyle: .alert
+            )
+            alertController.addAction(UIAlertAction(title: "OK", style: .default, handler: { _ in
+                self.completeRequest()
             }))
 
-            alertWindow.makeKeyAndVisible()
             self.present(alertController, animated: true, completion: nil)
         }
+    }
+
+    func completeRequest() {
+        NSLog("🔵 MI-SPEAKS-SHARE: 🏁 Completing request")
+        extensionContext?.completeRequest(returningItems: [], completionHandler: nil)
     }
 }

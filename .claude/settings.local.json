@@ -6,7 +6,11 @@
       "Bash(git commit:*)",
       "Bash(swiftc:*)",
       "WebSearch",
-      "Bash(sed:*)"
+      "Bash(sed:*)",
+      "Bash(find:*)",
+      "Bash(xcrun simctl:*)",
+      "Bash(xargs:*)",
+      "Bash(plutil:*)"
     ],
     "deny": [],
     "ask": []
