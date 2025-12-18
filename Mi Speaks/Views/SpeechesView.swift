@@ -9,14 +9,15 @@
 import SwiftUI
 
 struct SpeechesView: View {
-    
+
     @EnvironmentObject
     private var speechesManager: SpeechesManager
-    
+
     @StateObject var spek: SpeakEasy
-    
+
     @Binding var speechSelected: Bool
-    
+    @Binding var editText: Bool
+
     @Environment(\.dismiss) var dismiss
     
     var body: some View {
@@ -26,8 +27,8 @@ struct SpeechesView: View {
                     spek.speech = ""
                     spek.speechId = newSpeech.id
                     spek.playbackPosition = 0
-                    // Ensure new speeches start in editor mode
-                    // speechSelected must be false to prevent forced reader mode
+                    // Force editor mode for new speeches
+                    self.editText = true
                     self.speechSelected = false
                     dismiss()
                 } label: {
@@ -53,6 +54,8 @@ struct SpeechesView: View {
                                 spek.speech = speechText
                             }
 
+                            // Show selected speech in reader mode
+                            self.editText = false
                             self.speechSelected = true
                             dismiss()
                         } label: {
