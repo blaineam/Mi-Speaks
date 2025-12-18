@@ -61,6 +61,10 @@ struct ContentView: View {
                         showPremium = true
                         return
                     }
+                    // Save current speech before opening manager to prevent data loss
+                    if entitlementManager.hasPremium && !spek.speech.isEmpty {
+                        speechesManager.update(id: spek.speechId, speech: spek.speech)
+                    }
                     self.speechesView.toggle()
                 } label: {
                     Image(systemName: "folder")
@@ -420,8 +424,17 @@ struct ContentView: View {
             PremiumView().environmentObject(self.entitlementManager).environmentObject(self.purchaseManager)
         })
         .sheet(isPresented: $speechesView, content: {
-            SpeechesView(spek: spek, speechSelected: $speechSelected).environmentObject(self.speechesManager)
+            SpeechesView(spek: spek, speechSelected: $speechSelected, editText: $editText).environmentObject(self.speechesManager)
         })
+        .onChange(of: speechesView) { _, isShowing in
+            // When sheet is dismissed after creating/selecting a speech
+            if !isShowing {
+                // If we're in edit mode after dismissing, mark as editing
+                if editText {
+                    didStartEditing = true
+                }
+            }
+        }
         .onChange(of: entitlementManager.hasPremium) { _, hasPremium in
             if hasPremium {
                 showPremium = false
