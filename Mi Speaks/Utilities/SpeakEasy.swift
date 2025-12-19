@@ -30,9 +30,28 @@ internal class SpeakEasy: NSObject, ObservableObject {
     internal var errorDescription: String? = nil
     @Published var speech: String = ""
     @Published var speechId: UUID = UUID()
-    
+
     internal var totalCharacters: Int = 0
     @Published var currentWordRange: NSRange?
+
+    // Track listening time for app store rating
+    private var currentSessionStartTime: Date?
+    private var cumulativeListeningTime: TimeInterval {
+        get {
+            return UserDefaults.standard.double(forKey: "MiSpeaks_CumulativeListeningTime")
+        }
+        set {
+            UserDefaults.standard.set(newValue, forKey: "MiSpeaks_CumulativeListeningTime")
+        }
+    }
+    private var hasTriggeredRatingForListening: Bool {
+        get {
+            return UserDefaults.standard.bool(forKey: "MiSpeaks_HasTriggeredRatingForListening")
+        }
+        set {
+            UserDefaults.standard.set(newValue, forKey: "MiSpeaks_HasTriggeredRatingForListening")
+        }
+    }
     
     // Sentence-based lazy loading
     private var allSentences: [String] = []
@@ -777,39 +796,56 @@ extension SpeakEasy: AVSpeechSynthesizerDelegate {
     func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didStart utterance: AVSpeechUtterance) {
         self.isSpeaking = true
         self.isPaused = false
+
+        // Start tracking listening time
+        if currentSessionStartTime == nil {
+            currentSessionStartTime = Date()
+        }
     }
-    
+
     func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didPause utterance: AVSpeechUtterance) {
         self.isPaused = true
         self.isSpeaking = false
+
+        // Accumulate listening time when paused
+        recordListeningTime()
     }
-    
+
     func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didContinue utterance: AVSpeechUtterance) {
         self.isSpeaking = true
         self.isPaused = false
+
+        // Restart tracking when continuing
+        currentSessionStartTime = Date()
     }
-    
+
     func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didCancel utterance: AVSpeechUtterance) {
         self.isSpeaking = false
         self.isPaused = false
         try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
         clearHighlight()
+
+        // Accumulate listening time when cancelled
+        recordListeningTime()
     }
     
     func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) {
         clearHighlight()
-        
+
         if !self.isStopping {
             // Update playback position to end of current sentence
             if currentSentenceIndex < sentenceRanges.count {
                 let range = sentenceRanges[currentSentenceIndex]
                 self.playbackPosition = range.location + range.length
             }
-            
+
             // Move to next sentence
             let nextIndex = currentSentenceIndex + 1
-            
+
             if nextIndex < allSentences.count {
+                // Accumulate listening time before continuing to next sentence
+                recordListeningTime()
+
                 // Continue with next sentence
                 currentSentenceIndex = nextIndex
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
@@ -822,20 +858,51 @@ extension SpeakEasy: AVSpeechSynthesizerDelegate {
                 // Finished all sentences
                 self.playbackPosition = self.totalCharacters
                 currentSentenceIndex = max(0, allSentences.count - 1) // Keep at last sentence
+
+                // Accumulate listening time when finishing
+                recordListeningTime()
             }
+        } else {
+            // Accumulate listening time when stopping
+            recordListeningTime()
         }
-        
+
         try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
         self.isStopping = false
         self.isSpeaking = false
         self.isPaused = false
-        
+
         DispatchQueue.main.async {
             if self.totalCharacters > 0 {
                 self.sliderPosition = Float(self.playbackPosition) / Float(self.totalCharacters)
             }
             self.updateVisibleSentences()
         }
+    }
+
+    private func recordListeningTime() {
+        #if !targetEnvironment(appExtension)
+        guard let startTime = currentSessionStartTime else { return }
+
+        let sessionDuration = Date().timeIntervalSince(startTime)
+        currentSessionStartTime = nil
+
+        // Add to cumulative time
+        cumulativeListeningTime += sessionDuration
+
+        print("📊 MiSpeaks: Session duration: \(Int(sessionDuration))s, Cumulative: \(Int(cumulativeListeningTime))s")
+
+        // Check if we should trigger rating (premium users who've listened 5+ minutes)
+        if !hasTriggeredRatingForListening && cumulativeListeningTime >= 300 {
+            // Check if user has premium
+            if EntitlementManager.userDefaults.bool(forKey: "hasPremium") {
+                AppStoreRatingManager.shared.incrementSignificantActionCount()
+                AppStoreRatingManager.shared.requestReviewIfAppropriate()
+                hasTriggeredRatingForListening = true
+                print("⭐️ MiSpeaks: Triggered rating for 5+ minutes of premium listening")
+            }
+        }
+        #endif
     }
     
     func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, willSpeakRangeOfSpeechString characterRange: NSRange, utterance: AVSpeechUtterance) {
