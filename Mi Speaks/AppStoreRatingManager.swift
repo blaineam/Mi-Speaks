@@ -85,8 +85,8 @@ public class AppStoreRatingManager {
         // Request review using StoreKit
         // This will show the native iOS/macOS review prompt
         // Apple controls when/if the prompt actually appears
+        #if os(iOS) && !targetEnvironment(appExtension)
         Task { @MainActor in
-            #if os(iOS) && !targetEnvironment(appExtension)
             if #available(iOS 18.0, *) {
                 // Use new AppStore API for iOS 18+
                 if let windowScene = getWindowScene() {
@@ -98,26 +98,25 @@ public class AppStoreRatingManager {
                 SKStoreReviewController.requestReview(in: windowScene)
                 print("⭐️ AppStoreRating: Review requested (iOS 14-17)")
             }
-            #elseif os(macOS)
-            if #available(macOS 15.0, *) {
+        }
+        #elseif os(macOS)
+        if #available(macOS 15.0, *) {
+            Task { @MainActor in
                 // Use new AppStore API for macOS 15+
-                // On macOS, we need to get the current window's content view controller
                 if let window = NSApplication.shared.keyWindow,
                    let viewController = window.contentViewController {
                     AppStore.requestReview(in: viewController)
                     print("⭐️ AppStoreRating: Review requested (macOS 15+ AppStore API)")
-                } else {
-                    // Fallback if no view controller is available
-                    SKStoreReviewController.requestReview()
-                    print("⭐️ AppStoreRating: Review requested (macOS 15+ fallback)")
                 }
-            } else {
-                // Fallback for macOS 14 and earlier
+            }
+        } else {
+            // Use SKStoreReviewController for macOS 14 and earlier
+            DispatchQueue.main.async {
                 SKStoreReviewController.requestReview()
                 print("⭐️ AppStoreRating: Review requested (macOS 14 and earlier)")
             }
-            #endif
         }
+        #endif
     }
 
     /// Reset all tracking (useful for testing)
