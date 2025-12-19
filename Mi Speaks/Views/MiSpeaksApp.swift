@@ -6,6 +6,7 @@
 //
 
 import SwiftUI
+import StoreKit
 
 @main
 struct MiSpeaksApp: App {
@@ -26,6 +27,9 @@ struct MiSpeaksApp: App {
         self._entitlementManager = StateObject(wrappedValue: entitlementManager)
         self._purchaseManager = StateObject(wrappedValue: purchaseManager)
         self._speechesManager = StateObject(wrappedValue: speechesManager)
+
+        // Track app launch for rating prompt
+        AppStoreRatingManager.shared.incrementLaunchCount()
     }
 
     

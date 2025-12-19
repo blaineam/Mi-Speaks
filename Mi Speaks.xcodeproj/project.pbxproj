@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		5E11A7D8104E453A8A5AFFB9 /* AppStoreRatingManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = A4C9E5392960438A945C17DF /* AppStoreRatingManager.swift */; };
 		0D2F44D32A6624FB006A5C05 /* EntitlementManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0D2F44D22A6624FB006A5C05 /* EntitlementManager.swift */; };
 		0D2F44D52A662553006A5C05 /* PurchaseManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0D2F44D42A662553006A5C05 /* PurchaseManager.swift */; };
 		0D2F44D72A662DB6006A5C05 /* Mi Speaks.storekit in Resources */ = {isa = PBXBuildFile; fileRef = 0D2F44D62A662DB6006A5C05 /* Mi Speaks.storekit */; };
@@ -58,6 +59,7 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		A4C9E5392960438A945C17DF /* AppStoreRatingManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppStoreRatingManager.swift; sourceTree = "<group>"; };
 		0D1E41AC2BB604A3003BAB50 /* Mi-Speaks-Share-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = "Mi-Speaks-Share-Info.plist"; sourceTree = SOURCE_ROOT; };
 		0D2F44D22A6624FB006A5C05 /* EntitlementManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EntitlementManager.swift; sourceTree = "<group>"; };
 		0D2F44D42A662553006A5C05 /* PurchaseManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PurchaseManager.swift; sourceTree = "<group>"; };
@@ -191,6 +193,7 @@
 		0DC7D7BA2A6355A20065EE97 /* Mi Speaks */ = {
 			isa = PBXGroup;
 			children = (
+				A4C9E5392960438A945C17DF /* AppStoreRatingManager.swift */,
 				0D9C13852A65B3730083B541 /* Mi Speaks.entitlements */,
 				0D2F44D92A662E7B006A5C05 /* Resources */,
 				0D2F44D82A662E64006A5C05 /* Assets */,
@@ -319,8 +322,7 @@
 		0D80B1E72A6590FD00224DB8 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
-			files = (
-				0D80B1EE2A6590FD00224DB8 /* ShareViewController.swift in Sources */,
+			files = (				0D80B1EE2A6590FD00224DB8 /* ShareViewController.swift in Sources */,
 				0D9C13892A65C5280083B541 /* Preparations.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -342,6 +344,8 @@
 				0D9CED902AEE0BF600CF0B06 /* ADadta.swift in Sources */,
 				0D2F44DC2A663216006A5C05 /* PremiumView.swift in Sources */,
 				0DC7D7BC2A6355A20065EE97 /* MiSpeaksApp.swift in Sources */,
+				5E11A7D8104E453A8A5AFFB9 /* AppStoreRatingManager.swift in Sources */,
+
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
