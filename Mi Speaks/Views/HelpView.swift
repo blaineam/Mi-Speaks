@@ -62,7 +62,7 @@ struct HelpView: View {
                         .bold()
                     Divider()
                     HStack {
-                        Image(systemName: "folder").frame(width: 75)
+                        Image(systemName: "list.bullet.rectangle.portrait").frame(width: 75)
                         VStack(alignment: .leading, spacing: 10) {
                             Text("Saved Speeches (Premium Only)")
                                 .bold()
@@ -76,7 +76,7 @@ struct HelpView: View {
                 Group {
                     Divider()
                     HStack {
-                        Image(systemName: "doc.plaintext").frame(width: 75)
+                        Image(systemName: "doc.richtext").frame(width: 75)
                         VStack(alignment: .leading, spacing: 10) {
                             Text("Import PDF")
                                 .bold()
@@ -87,32 +87,41 @@ struct HelpView: View {
                 Group {
                     Divider()
                     HStack {
-                        Image(systemName: "photo.on.rectangle").frame(width: 75)
+                        Image(systemName: "text.viewfinder").frame(width: 75)
                         VStack(alignment: .leading, spacing: 10) {
-                            Text("Import Images")
+                            Text("Scan Text from Images")
                                 .bold()
                             Text("Select images to extract text using OCR (Optical Character Recognition)")
                         }
                     }
                     Divider()
                     HStack {
-                        Image(systemName: "pencil").frame(width: 75)
+                        Image(systemName: "square.and.pencil").frame(width: 75)
                         VStack(alignment: .leading, spacing: 10) {
-                            Text("Editor / Reader Toggle")
+                            Text("Edit Mode")
                                 .bold()
-                            Text("Switch between editor and reader modes")
+                            Text("Switch to editor to modify your text")
                             Text("Automatically jumps to your current playback position")
-                            Text("Syncs changes when switching modes or playing")
                         }
                     }
                     Divider()
                     HStack {
-                        Image(systemName: "bin.xmark").frame(width: 75)
+                        Image(systemName: "text.alignleft").frame(width: 75)
+                        VStack(alignment: .leading, spacing: 10) {
+                            Text("Reader Mode")
+                                .bold()
+                            Text("Switch to reader view with sentence highlighting")
+                            Text("Syncs changes when switching from editor")
+                        }
+                    }
+                    Divider()
+                    HStack {
+                        Image(systemName: "trash").frame(width: 75)
                         VStack(alignment: .leading, spacing: 10) {
                             Text("Clear Text")
                                 .bold()
-                            Text("Clear all text from the current speech")
-                            Text("Note: This will reset your playback position")
+                            Text("Clear all text and start fresh")
+                            Text("Switches to edit mode automatically")
                         }
                     }
                     Divider()

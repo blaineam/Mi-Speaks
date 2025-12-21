@@ -67,13 +67,13 @@ struct ContentView: View {
                     }
                     self.speechesView.toggle()
                 } label: {
-                    Image(systemName: "folder")
+                    Image(systemName: "list.bullet.rectangle.portrait")
                 }.padding(10).glassEffect(.regular, in: .circle)
                 Spacer()
                 Button {
                     self.openFile.toggle()
                 } label: {
-                    Image(systemName: "doc.plaintext")
+                    Image(systemName: "doc.richtext")
                 }.padding(10).glassEffect(.regular, in: .circle)
                 Spacer()
                 PhotosPicker(
@@ -81,7 +81,7 @@ struct ContentView: View {
                     matching: .images,
                     photoLibrary: .shared()
                 ) {
-                    Image(systemName: "photo.on.rectangle")
+                    Image(systemName: "text.viewfinder")
                 }.padding(10).glassEffect(.regular, in: .circle)
                 Spacer()
                 if !spek.speech.isEmpty {
@@ -105,14 +105,21 @@ struct ContentView: View {
                             didStartEditing = false
                         }
                     }) {
-                        Image(systemName: editText ? "doc.text" : "pencil")
+                        Image(systemName: editText ? "text.alignleft" : "square.and.pencil")
                     }.padding(10).glassEffect(.regular, in: .circle)
                     Spacer()
                 }
                 Button {
+                    // Clear speech and switch to edit mode
                     spek.speech = ""
+                    spek.playbackPosition = 0
+                    cursorPosition = 0
+                    editText = true
+                    focused = true
+                    didStartEditing = true
+                    speechSelected = false
                 } label: {
-                    Image(systemName: "bin.xmark")
+                    Image(systemName: "trash")
                 }.padding(10).glassEffect(.regular, in: .circle)
                 Spacer()
             }
@@ -401,16 +408,25 @@ struct ContentView: View {
                             self.editText = false
                         }
                     } else {
-                        // For non-premium users, just show the last queued speech
-                        spek.speech = queuedSpeeches.last!
+                        // For non-premium users, truncate BEFORE setting to prevent showing full text
+                        var importedSpeech = queuedSpeeches.last!
+                        if importedSpeech.count > 255 {
+                            importedSpeech = String(importedSpeech.prefix(254))
+                            // Show premium prompt after a brief delay
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+                                self.showPremium = true
+                            }
+                        }
+                        spek.speech = importedSpeech
                         // Reset position for non-premium users
                         spek.playbackPosition = 0
                         cursorPosition = 0
                         // Force refresh reader view with imported speech
                         spek.setup()
                         spek.stop()
-                        // Ensure we're in reader mode for imported speech
-                        self.editText = false
+                        // Start in editor mode so user can see/edit the truncated text
+                        self.editText = true
+                        self.focused = true
                     }
                 } else if spek.playbackPosition > 0 && editText {
                     // If returning to editor mode with existing progress, ensure cursor is at correct position
@@ -461,7 +477,20 @@ struct ContentView: View {
             (result) in
             switch result {
             case .success(let url):
-                spek.speech = prep.pdf(file: url.first!)
+                var extractedText = prep.pdf(file: url.first!)
+                // Truncate BEFORE setting for non-premium users
+                if !entitlementManager.hasPremium && extractedText.count > 255 {
+                    extractedText = String(extractedText.prefix(254))
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+                        self.showPremium = true
+                    }
+                }
+                spek.speech = extractedText
+                spek.playbackPosition = 0
+                cursorPosition = 0
+                spek.setup()
+                editText = true
+                focused = true
                 if entitlementManager.hasPremium {
                     let newSpeech = speechesManager.add(speech: spek.speech)
                     spek.speechId = newSpeech.id
@@ -472,25 +501,42 @@ struct ContentView: View {
         })
         .onChange(of: selectedItems) {
             Task {
-                spek.speech = ""
+                var accumulatedText = ""
                 for item in selectedItems {
                     await withCheckedContinuation { continuation in
                         Task {
                             if let data = try? await item.loadTransferable(type: Data.self), let uiImage = UIImage(data: data), let image = uiImage.cgImage {
                                 prep.image(image) { text in
-                                    DispatchQueue.main.async {
-                                        spek.speech += text
-                                    }
+                                    accumulatedText += text
                                     continuation.resume()
                                 }
+                            } else {
+                                continuation.resume()
                             }
                         }
                     }
                 }
 
-                if entitlementManager.hasPremium {
-                    let newSpeech = speechesManager.add(speech: spek.speech)
-                    spek.speechId = newSpeech.id
+                // Truncate BEFORE setting for non-premium users
+                await MainActor.run {
+                    var finalText = accumulatedText
+                    if !entitlementManager.hasPremium && finalText.count > 255 {
+                        finalText = String(finalText.prefix(254))
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+                            self.showPremium = true
+                        }
+                    }
+                    spek.speech = finalText
+                    spek.playbackPosition = 0
+                    cursorPosition = 0
+                    spek.setup()
+                    editText = true
+                    focused = true
+
+                    if entitlementManager.hasPremium {
+                        let newSpeech = speechesManager.add(speech: spek.speech)
+                        spek.speechId = newSpeech.id
+                    }
                 }
             }
         }
