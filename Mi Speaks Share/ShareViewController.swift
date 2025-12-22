@@ -383,18 +383,17 @@ class ShareViewController: UIViewController {
     func extractTextFromHTML(_ html: String) -> String {
         var text = html
 
-        // Decode HTML entities EARLY, before processing tags
-        // This ensures we catch entities everywhere, not just in text nodes
-        text = decodeNumericHTMLEntities(text)
-        text = decodeNamedHTMLEntities(text)
-
-        // Extract title from <title> tag
+        // Extract title from <title> tag BEFORE decoding entities
+        // This prevents entity characters from interfering with tag removal
         var title = ""
         if let titleRange = text.range(of: "<title[^>]*>([\\s\\S]*?)</title>", options: .regularExpression) {
             let titleTag = String(text[titleRange])
-            title = titleTag.replacingOccurrences(of: "<title[^>]*>", with: "", options: .regularExpression)
+            var titleText = titleTag.replacingOccurrences(of: "<title[^>]*>", with: "", options: .regularExpression)
                 .replacingOccurrences(of: "</title>", with: "", options: .regularExpression)
-                .trimmingCharacters(in: .whitespacesAndNewlines)
+            // Decode entities in title after tag removal
+            titleText = decodeNumericHTMLEntities(titleText)
+            titleText = decodeNamedHTMLEntities(titleText)
+            title = titleText.trimmingCharacters(in: .whitespacesAndNewlines)
         }
 
         // Try to find main content area (article, main, or highest content density)
@@ -435,12 +434,24 @@ class ShareViewController: UIViewController {
         text = text.replacingOccurrences(of: "</div>", with: "\n", options: .regularExpression)
         text = text.replacingOccurrences(of: "</blockquote>", with: "\n\n", options: .regularExpression)
 
-        // Remove all remaining HTML tags
+        // Remove all remaining HTML tags - using a more robust pattern that handles attributes with special characters
+        // First pass: remove tags with quoted attributes (handles class="..." or class='...')
+        text = text.replacingOccurrences(of: "<[^>]*?(?:\"[^\"]*\"|'[^']*')*[^>]*?>", with: "", options: .regularExpression)
+        // Second pass: remove any remaining simple tags
         text = text.replacingOccurrences(of: "<[^>]+>", with: "", options: .regularExpression)
 
         // Decode entities one more time to catch any that were in attributes or generated during processing
         text = decodeNumericHTMLEntities(text)
         text = decodeNamedHTMLEntities(text)
+
+        // Remove CSS class fragments that leaked through (Tailwind, data attributes, etc.)
+        // Remove patterns like [data-slot=icon], [&>...], and CSS utility class fragments
+        text = text.replacingOccurrences(of: "\\[data-[^\\]]+\\][^\\s]*", with: "", options: .regularExpression)
+        text = text.replacingOccurrences(of: "\\[&>[^\\]]+\\][^\\s]*", with: "", options: .regularExpression)
+        text = text.replacingOccurrences(of: "\\[[^\\]]*slot[^\\]]*\\][^\\s]*", with: "", options: .regularExpression)
+        // Remove standalone CSS class patterns like :-mx-0.5, :my-0.5, :size-5, :text-[...]
+        text = text.replacingOccurrences(of: ":-[a-z0-9\\-]+", with: "", options: .regularExpression)
+        text = text.replacingOccurrences(of: ":[a-z]+\\-\\[[^\\]]+\\]", with: "", options: .regularExpression)
 
         // Clean up whitespace
         text = text.replacingOccurrences(of: "[ \\t]+", with: " ", options: .regularExpression)
