@@ -32,6 +32,16 @@
 		BC40D3332A7426E000418728 /* SpeechesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC40D3322A7426E000418728 /* SpeechesView.swift */; };
 		BC40D3352A7427AB00418728 /* SpeechesManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC40D3342A7427AB00418728 /* SpeechesManager.swift */; };
 		BC40D3372A74297500418728 /* Array+Ext.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC40D3362A74297500418728 /* Array+Ext.swift */; };
+		AABBCC001122334400556677 /* SpeakEasyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AABBCC111122334400556677 /* SpeakEasyTests.swift */; };
+		AABBCC021122334400556677 /* SpeechesManagerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AABBCC121122334400556677 /* SpeechesManagerTests.swift */; };
+		AABBCC031122334400556677 /* ADadtaTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AABBCC131122334400556677 /* ADadtaTests.swift */; };
+		AABBCC041122334400556677 /* PreparationsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AABBCC141122334400556677 /* PreparationsTests.swift */; };
+		AABBCC051122334400556677 /* EntitlementManagerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AABBCC151122334400556677 /* EntitlementManagerTests.swift */; };
+		AABBCC061122334400556677 /* AppStoreRatingManagerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AABBCC161122334400556677 /* AppStoreRatingManagerTests.swift */; };
+		AABBCC071122334400556677 /* ArrayExtensionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AABBCC171122334400556677 /* ArrayExtensionTests.swift */; };
+		AABBCC081122334400556677 /* PurchaseManagerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AABBCC181122334400556677 /* PurchaseManagerTests.swift */; };
+		AABBCC091122334400556688 /* MiSpeaksUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AABBCC191122334400556688 /* MiSpeaksUITests.swift */; };
+		AABBCC0A1122334400556688 /* MiSpeaksUITestsLaunchTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AABBCC1A1122334400556688 /* MiSpeaksUITestsLaunchTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -41,6 +51,20 @@
 			proxyType = 1;
 			remoteGlobalIDString = 0D80B1EA2A6590FD00224DB8;
 			remoteInfo = "Mi Speaks Share";
+		};
+		AABBCC201122334400556677 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 0DC7D7B02A6355A20065EE97 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 0DC7D7B72A6355A20065EE97;
+			remoteInfo = "Mi Speaks";
+		};
+		AABBCC211122334400556688 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 0DC7D7B02A6355A20065EE97 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 0DC7D7B72A6355A20065EE97;
+			remoteInfo = "Mi Speaks";
 		};
 /* End PBXContainerItemProxy section */
 
@@ -87,6 +111,18 @@
 		BC40D3322A7426E000418728 /* SpeechesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpeechesView.swift; sourceTree = "<group>"; };
 		BC40D3342A7427AB00418728 /* SpeechesManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpeechesManager.swift; sourceTree = "<group>"; };
 		BC40D3362A74297500418728 /* Array+Ext.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Array+Ext.swift"; sourceTree = "<group>"; };
+		AABBCC101122334400556677 /* Mi SpeaksTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = "Mi SpeaksTests.xctest"; sourceTree = BUILT_PRODUCTS_DIR; };
+		AABBCC111122334400556677 /* SpeakEasyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpeakEasyTests.swift; sourceTree = "<group>"; };
+		AABBCC121122334400556677 /* SpeechesManagerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpeechesManagerTests.swift; sourceTree = "<group>"; };
+		AABBCC131122334400556677 /* ADadtaTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ADadtaTests.swift; sourceTree = "<group>"; };
+		AABBCC141122334400556677 /* PreparationsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PreparationsTests.swift; sourceTree = "<group>"; };
+		AABBCC151122334400556677 /* EntitlementManagerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EntitlementManagerTests.swift; sourceTree = "<group>"; };
+		AABBCC161122334400556677 /* AppStoreRatingManagerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppStoreRatingManagerTests.swift; sourceTree = "<group>"; };
+		AABBCC171122334400556677 /* ArrayExtensionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArrayExtensionTests.swift; sourceTree = "<group>"; };
+		AABBCC181122334400556677 /* PurchaseManagerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PurchaseManagerTests.swift; sourceTree = "<group>"; };
+		AABBCC101122334400556688 /* Mi SpeaksUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = "Mi SpeaksUITests.xctest"; sourceTree = BUILT_PRODUCTS_DIR; };
+		AABBCC191122334400556688 /* MiSpeaksUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MiSpeaksUITests.swift; sourceTree = "<group>"; };
+		AABBCC1A1122334400556688 /* MiSpeaksUITestsLaunchTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MiSpeaksUITestsLaunchTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -98,6 +134,20 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		0DC7D7B52A6355A20065EE97 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		AABBCC301122334400556677 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		AABBCC301122334400556688 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -177,6 +227,8 @@
 				0D4F51412BB5196F00E4B84B /* PrivacyInfo.xcprivacy */,
 				0DC7D7BA2A6355A20065EE97 /* Mi Speaks */,
 				0D80B1EC2A6590FD00224DB8 /* Mi Speaks Share */,
+				AABBCC401122334400556677 /* Mi SpeaksTests */,
+				AABBCC401122334400556688 /* Mi SpeaksUITests */,
 				0DC7D7B92A6355A20065EE97 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -186,6 +238,8 @@
 			children = (
 				0DC7D7B82A6355A20065EE97 /* Mi Speaks.app */,
 				0D80B1EB2A6590FD00224DB8 /* Mi Speaks Share.appex */,
+				AABBCC101122334400556677 /* Mi SpeaksTests.xctest */,
+				AABBCC101122334400556688 /* Mi SpeaksUITests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -211,6 +265,30 @@
 				0DC7D7C22A6355A50065EE97 /* Preview Assets.xcassets */,
 			);
 			path = "Preview Content";
+			sourceTree = "<group>";
+		};
+		AABBCC401122334400556677 /* Mi SpeaksTests */ = {
+			isa = PBXGroup;
+			children = (
+				AABBCC111122334400556677 /* SpeakEasyTests.swift */,
+				AABBCC121122334400556677 /* SpeechesManagerTests.swift */,
+				AABBCC131122334400556677 /* ADadtaTests.swift */,
+				AABBCC141122334400556677 /* PreparationsTests.swift */,
+				AABBCC151122334400556677 /* EntitlementManagerTests.swift */,
+				AABBCC161122334400556677 /* AppStoreRatingManagerTests.swift */,
+				AABBCC171122334400556677 /* ArrayExtensionTests.swift */,
+				AABBCC181122334400556677 /* PurchaseManagerTests.swift */,
+			);
+			path = "Mi SpeaksTests";
+			sourceTree = "<group>";
+		};
+		AABBCC401122334400556688 /* Mi SpeaksUITests */ = {
+			isa = PBXGroup;
+			children = (
+				AABBCC191122334400556688 /* MiSpeaksUITests.swift */,
+				AABBCC1A1122334400556688 /* MiSpeaksUITestsLaunchTests.swift */,
+			);
+			path = "Mi SpeaksUITests";
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -254,6 +332,42 @@
 			productReference = 0DC7D7B82A6355A20065EE97 /* Mi Speaks.app */;
 			productType = "com.apple.product-type.application";
 		};
+		AABBCC501122334400556677 /* Mi SpeaksTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = AABBCC601122334400556677 /* Build configuration list for PBXNativeTarget "Mi SpeaksTests" */;
+			buildPhases = (
+				AABBCC511122334400556677 /* Sources */,
+				AABBCC301122334400556677 /* Frameworks */,
+				AABBCC521122334400556677 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				AABBCC531122334400556677 /* PBXTargetDependency */,
+			);
+			name = "Mi SpeaksTests";
+			productName = "Mi SpeaksTests";
+			productReference = AABBCC101122334400556677 /* Mi SpeaksTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		AABBCC501122334400556688 /* Mi SpeaksUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = AABBCC601122334400556688 /* Build configuration list for PBXNativeTarget "Mi SpeaksUITests" */;
+			buildPhases = (
+				AABBCC511122334400556688 /* Sources */,
+				AABBCC301122334400556688 /* Frameworks */,
+				AABBCC521122334400556688 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				AABBCC531122334400556688 /* PBXTargetDependency */,
+			);
+			name = "Mi SpeaksUITests";
+			productName = "Mi SpeaksUITests";
+			productReference = AABBCC101122334400556688 /* Mi SpeaksUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -269,6 +383,14 @@
 					};
 					0DC7D7B72A6355A20065EE97 = {
 						CreatedOnToolsVersion = 15.0;
+					};
+					AABBCC501122334400556677 = {
+						CreatedOnToolsVersion = 15.0;
+						TestTargetID = 0DC7D7B72A6355A20065EE97;
+					};
+					AABBCC501122334400556688 = {
+						CreatedOnToolsVersion = 15.0;
+						TestTargetID = 0DC7D7B72A6355A20065EE97;
 					};
 				};
 			};
@@ -289,6 +411,8 @@
 			targets = (
 				0DC7D7B72A6355A20065EE97 /* Mi Speaks */,
 				0D80B1EA2A6590FD00224DB8 /* Mi Speaks Share */,
+				AABBCC501122334400556677 /* Mi SpeaksTests */,
+				AABBCC501122334400556688 /* Mi SpeaksUITests */,
 			);
 		};
 /* End PBXProject section */
@@ -313,6 +437,20 @@
 				0DC5CD602E790CB100CBEE89 /* MiSpeaks.icon in Resources */,
 				0D4F51422BB5196F00E4B84B /* PrivacyInfo.xcprivacy in Resources */,
 				0DC7D7C02A6355A50065EE97 /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		AABBCC521122334400556677 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		AABBCC521122334400556688 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -349,6 +487,30 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		AABBCC511122334400556677 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				AABBCC001122334400556677 /* SpeakEasyTests.swift in Sources */,
+				AABBCC021122334400556677 /* SpeechesManagerTests.swift in Sources */,
+				AABBCC031122334400556677 /* ADadtaTests.swift in Sources */,
+				AABBCC041122334400556677 /* PreparationsTests.swift in Sources */,
+				AABBCC051122334400556677 /* EntitlementManagerTests.swift in Sources */,
+				AABBCC061122334400556677 /* AppStoreRatingManagerTests.swift in Sources */,
+				AABBCC071122334400556677 /* ArrayExtensionTests.swift in Sources */,
+				AABBCC081122334400556677 /* PurchaseManagerTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		AABBCC511122334400556688 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				AABBCC091122334400556688 /* MiSpeaksUITests.swift in Sources */,
+				AABBCC0A1122334400556688 /* MiSpeaksUITestsLaunchTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -356,6 +518,16 @@
 			isa = PBXTargetDependency;
 			target = 0D80B1EA2A6590FD00224DB8 /* Mi Speaks Share */;
 			targetProxy = 0D80B1F32A6590FD00224DB8 /* PBXContainerItemProxy */;
+		};
+		AABBCC531122334400556677 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 0DC7D7B72A6355A20065EE97 /* Mi Speaks */;
+			targetProxy = AABBCC201122334400556677 /* PBXContainerItemProxy */;
+		};
+		AABBCC531122334400556688 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 0DC7D7B72A6355A20065EE97 /* Mi Speaks */;
+			targetProxy = AABBCC211122334400556688 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -634,6 +806,88 @@
 			};
 			name = Release;
 		};
+		AABBCC701122334400556677 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 8ZVSPZYSVF;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "com.blaineam.Mi-SpeaksTests";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Mi Speaks.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Mi Speaks";
+			};
+			name = Debug;
+		};
+		AABBCC711122334400556677 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 8ZVSPZYSVF;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "com.blaineam.Mi-SpeaksTests";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Mi Speaks.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Mi Speaks";
+			};
+			name = Release;
+		};
+		AABBCC701122334400556688 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 8ZVSPZYSVF;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "com.blaineam.Mi-SpeaksUITests";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = "Mi Speaks";
+			};
+			name = Debug;
+		};
+		AABBCC711122334400556688 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 8ZVSPZYSVF;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = "com.blaineam.Mi-SpeaksUITests";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = "Mi Speaks";
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -660,6 +914,24 @@
 			buildConfigurations = (
 				0DC7D7DD2A6355A50065EE97 /* Debug */,
 				0DC7D7DE2A6355A50065EE97 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		AABBCC601122334400556677 /* Build configuration list for PBXNativeTarget "Mi SpeaksTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				AABBCC701122334400556677 /* Debug */,
+				AABBCC711122334400556677 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		AABBCC601122334400556688 /* Build configuration list for PBXNativeTarget "Mi SpeaksUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				AABBCC701122334400556688 /* Debug */,
+				AABBCC711122334400556688 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
