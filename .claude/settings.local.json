@@ -10,7 +10,9 @@
       "Bash(find:*)",
       "Bash(xcrun simctl:*)",
       "Bash(xargs:*)",
-      "Bash(plutil:*)"
+      "Bash(plutil:*)",
+      "Bash(grep:*)",
+      "Bash(mkdir:*)"
     ],
     "deny": [],
     "ask": []
