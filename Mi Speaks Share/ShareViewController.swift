@@ -7,70 +7,57 @@
 
 import UIKit
 import UniformTypeIdentifiers
+import os.log
 
-// Log when extension binary loads - this happens BEFORE class init
-@_cdecl("ShareExtensionLoaded")
-public func ShareExtensionLoaded() {
-    NSLog("🔵🔵🔵 MI-SPEAKS-SHARE: BINARY LOADED 🔵🔵🔵")
-}
+private let logger = Logger(subsystem: "com.blaineam.Mi-Speaks.Share", category: "ShareExtension")
+
+/// Maximum size in characters for content passed through the share extension.
+/// Prevents memory exhaustion from extremely large inputs.
+private let maxShareContentLength = 500_000
+
+/// Maximum HTML size in bytes to process through regex-based extraction.
+/// Prevents ReDoS from very large or malicious HTML.
+private let maxHTMLSize = 1_000_000
 
 @objc(ShareViewController)
 class ShareViewController: UIViewController {
 
-    // Log when class is initialized
     override init(nibName nibNameOrNil: String?, bundle nibBundleOrNil: Bundle?) {
-        NSLog("🔵🔵🔵 MI-SPEAKS-SHARE: init(nibName:bundle:) 🔵🔵🔵")
         super.init(nibName: nibNameOrNil, bundle: nibBundleOrNil)
-        NSLog("🔵🔵🔵 MI-SPEAKS-SHARE: init completed 🔵🔵🔵")
     }
 
     required init?(coder: NSCoder) {
-        NSLog("🔵🔵🔵 MI-SPEAKS-SHARE: init(coder:) 🔵🔵🔵")
         super.init(coder: coder)
-        NSLog("🔵🔵🔵 MI-SPEAKS-SHARE: init(coder:) completed 🔵🔵🔵")
     }
-    override func loadView() {
-        NSLog("🔵🔵🔵 MI-SPEAKS-SHARE: loadView START 🔵🔵🔵")
 
-        // Create view programmatically since we're not using a storyboard
+    override func loadView() {
         let view = UIView()
         view.backgroundColor = .clear
         self.view = view
-
-        NSLog("🔵🔵🔵 MI-SPEAKS-SHARE: loadView END 🔵🔵🔵")
     }
 
     override func viewDidLoad() {
-        NSLog("🔵🔵🔵 MI-SPEAKS-SHARE: viewDidLoad START 🔵🔵🔵")
-
         super.viewDidLoad()
-        NSLog("🔵🔵🔵 MI-SPEAKS-SHARE: viewDidLoad - super called 🔵🔵🔵")
     }
 
     override func viewWillAppear(_ animated: Bool) {
-        NSLog("🔵🔵🔵 MI-SPEAKS-SHARE: viewWillAppear START 🔵🔵🔵")
-
         super.viewWillAppear(animated)
 
-        NSLog("🔵🔵🔵 MI-SPEAKS-SHARE: viewWillAppear - super called 🔵🔵🔵")
-
         guard let extensionItems = extensionContext?.inputItems as? [NSExtensionItem] else {
-            NSLog("🔵 MI-SPEAKS-SHARE: ❌ No extension items found")
+            logger.error("No extension items found")
             showErrorAlert(message: "Unable to access shared content. Please try again.")
             return
         }
 
-        NSLog("🔵 MI-SPEAKS-SHARE: Got \(extensionItems.count) extension items")
-
         let attachments = extensionItems.compactMap { $0.attachments }.flatMap { $0 }
 
         guard !attachments.isEmpty else {
-            NSLog("🔵 MI-SPEAKS-SHARE: ❌ No attachments found")
+            logger.error("No attachments found")
             showErrorAlert(message: "No content found to share.")
             return
         }
 
-        NSLog("🔵 MI-SPEAKS-SHARE: Processing \(attachments.count) attachments")
+        logger.info("Processing \(attachments.count) attachments")
 
         // Use dispatch group to wait for all items to load
         let group = DispatchGroup()
@@ -81,60 +68,51 @@ class ShareViewController: UIViewController {
         var collectedWebURLs: [URL] = []
 
         for (index, itemProvider) in attachments.enumerated() {
-            NSLog("🔵 MI-SPEAKS-SHARE: Attachment \(index): \(itemProvider.registeredTypeIdentifiers.joined(separator: ", "))")
-
             // Check what types this attachment conforms to
             let hasText = itemProvider.hasItemConformingToTypeIdentifier(UTType.plainText.identifier)
             let hasURL = itemProvider.hasItemConformingToTypeIdentifier(UTType.url.identifier)
             let hasPDF = itemProvider.hasItemConformingToTypeIdentifier(UTType.pdf.identifier)
             let hasImage = itemProvider.hasItemConformingToTypeIdentifier(UTType.image.identifier)
 
-            NSLog("🔵 MI-SPEAKS-SHARE: Types - Text:\(hasText) URL:\(hasURL) PDF:\(hasPDF) Image:\(hasImage)")
+            logger.info("Attachment \(index): Text:\(hasText) URL:\(hasURL) PDF:\(hasPDF) Image:\(hasImage)")
 
             // Priority order: PDF > Image > Plain Text > URL
-            // This ensures files are processed over their URLs
             if hasPDF {
-                NSLog("🔵 MI-SPEAKS-SHARE: Loading PDF from attachment \(index)")
                 group.enter()
 
                 itemProvider.loadItem(forTypeIdentifier: UTType.pdf.identifier, options: nil) { item, error in
                     defer { group.leave() }
 
                     if let error = error {
-                        NSLog("🔵 MI-SPEAKS-SHARE: ❌ Error loading PDF: \(error.localizedDescription)")
+                        logger.error("Error loading PDF: \(error.localizedDescription)")
                         return
                     }
 
                     if let url = item as? URL {
-                        NSLog("🔵 MI-SPEAKS-SHARE: ✅ Got PDF URL: \(url.lastPathComponent)")
+                        logger.info("Got PDF file")
                         queue.sync {
                             collectedFileURLs.append(url)
                         }
-                    } else {
-                        NSLog("🔵 MI-SPEAKS-SHARE: ⚠️  PDF item is not a URL: \(String(describing: item))")
                     }
                 }
             } else if hasImage {
-                NSLog("🔵 MI-SPEAKS-SHARE: Loading Image from attachment \(index)")
                 group.enter()
 
-                // Try to load as image using public.image which covers all formats
                 itemProvider.loadItem(forTypeIdentifier: UTType.image.identifier, options: nil) { item, error in
                     defer { group.leave() }
 
                     if let error = error {
-                        NSLog("🔵 MI-SPEAKS-SHARE: ❌ Error loading image: \(error.localizedDescription)")
+                        logger.error("Error loading image: \(error.localizedDescription)")
                         return
                     }
 
                     if let url = item as? URL {
-                        NSLog("🔵 MI-SPEAKS-SHARE: ✅ Got Image URL: \(url.lastPathComponent)")
+                        logger.info("Got image file")
                         queue.sync {
                             collectedFileURLs.append(url)
                         }
                     } else if let data = item as? Data {
-                        NSLog("🔵 MI-SPEAKS-SHARE: ✅ Got Image Data (\(data.count) bytes), saving to temp file")
-                        // Save data to temporary file
+                        logger.info("Got image data (\(data.count) bytes)")
                         let tempURL = FileManager.default.temporaryDirectory
                             .appendingPathComponent(UUID().uuidString)
                             .appendingPathExtension("png")
@@ -144,77 +122,64 @@ class ShareViewController: UIViewController {
                                 collectedFileURLs.append(tempURL)
                             }
                         } catch {
-                            NSLog("🔵 MI-SPEAKS-SHARE: ❌ Failed to save image data: \(error)")
+                            logger.error("Failed to save image data: \(error.localizedDescription)")
                         }
-                    } else {
-                        NSLog("🔵 MI-SPEAKS-SHARE: ⚠️  Image item is neither URL nor Data: \(String(describing: item))")
                     }
                 }
             } else if hasText {
-                NSLog("🔵 MI-SPEAKS-SHARE: Loading Text from attachment \(index)")
                 group.enter()
 
                 itemProvider.loadItem(forTypeIdentifier: UTType.plainText.identifier, options: nil) { item, error in
                     defer { group.leave() }
 
                     if let error = error {
-                        NSLog("🔵 MI-SPEAKS-SHARE: ❌ Error loading text: \(error.localizedDescription)")
+                        logger.error("Error loading text: \(error.localizedDescription)")
                         return
                     }
 
                     var extractedText: String? = nil
 
                     if let string = item as? String {
-                        NSLog("🔵 MI-SPEAKS-SHARE: ✅ Got String directly (\(string.count) chars)")
                         extractedText = string
                     } else if let data = item as? Data {
-                        NSLog("🔵 MI-SPEAKS-SHARE: ✅ Got Data (\(data.count) bytes), converting to string")
                         extractedText = String(data: data, encoding: .utf8)
                     } else if let url = item as? URL {
-                        NSLog("🔵 MI-SPEAKS-SHARE: ✅ Got URL for text: \(url)")
                         if url.isFileURL {
                             extractedText = try? String(contentsOf: url, encoding: .utf8)
                         }
                     }
 
                     if let text = extractedText, !text.isEmpty {
-                        NSLog("🔵 MI-SPEAKS-SHARE: ✅ Extracted text (\(text.count) chars): \(String(text.prefix(100)))...")
+                        logger.info("Extracted text (\(text.count) chars)")
                         queue.sync {
                             collectedTexts.append(text)
                         }
-                    } else {
-                        NSLog("🔵 MI-SPEAKS-SHARE: ⚠️  Failed to extract text from: \(String(describing: item))")
                     }
                 }
             } else if hasURL {
-                NSLog("🔵 MI-SPEAKS-SHARE: Loading URL from attachment \(index)")
                 group.enter()
 
                 itemProvider.loadItem(forTypeIdentifier: UTType.url.identifier, options: nil) { item, error in
                     defer { group.leave() }
 
                     if let error = error {
-                        NSLog("🔵 MI-SPEAKS-SHARE: ❌ Error loading URL: \(error.localizedDescription)")
+                        logger.error("Error loading URL: \(error.localizedDescription)")
                         return
                     }
 
                     if let url = item as? URL {
-                        NSLog("🔵 MI-SPEAKS-SHARE: ✅ Got URL: \(url.absoluteString)")
+                        logger.info("Got URL")
                         queue.sync {
                             collectedWebURLs.append(url)
                         }
-                    } else {
-                        NSLog("🔵 MI-SPEAKS-SHARE: ⚠️  URL item is not a URL: \(String(describing: item))")
                     }
                 }
-            } else {
-                NSLog("🔵 MI-SPEAKS-SHARE: ⚠️  Unknown attachment type at index \(index)")
             }
         }
 
         // Wait for all items to load, then process
         group.notify(queue: .main) {
-            NSLog("🔵 MI-SPEAKS-SHARE: ✅ All items loaded - Texts:\(collectedTexts.count) Files:\(collectedFileURLs.count) URLs:\(collectedWebURLs.count)")
+            logger.info("All items loaded - Texts:\(collectedTexts.count) Files:\(collectedFileURLs.count) URLs:\(collectedWebURLs.count)")
 
             self.processLoadedContent(
                 texts: collectedTexts,
@@ -225,72 +190,52 @@ class ShareViewController: UIViewController {
     }
 
     func processLoadedContent(texts: [String], fileURLs: [URL], webURLs: [URL]) {
-        NSLog("🔵 MI-SPEAKS-SHARE: Processing loaded content...")
-
-        // Priority: direct text > file URLs (PDFs/Images) > web URLs
-        // Note: We can have mixed content, e.g., 3 PDFs + 2 images in one share
         if !texts.isEmpty {
             let combinedText = texts.joined(separator: "\n\n")
-            NSLog("🔵 MI-SPEAKS-SHARE: Saving text directly (\(combinedText.count) characters)")
             saveToAppGroup(text: combinedText)
         } else if !fileURLs.isEmpty {
-            NSLog("🔵 MI-SPEAKS-SHARE: Processing \(fileURLs.count) file(s)")
-            for url in fileURLs {
-                NSLog("🔵 MI-SPEAKS-SHARE: - \(url.lastPathComponent)")
-            }
-
-            // Preparations.batch() handles multiple PDFs and images
             Preparations().batch(fileURLs) { text in
-                NSLog("🔵 MI-SPEAKS-SHARE: ✅ Batch complete (\(text.count) characters)")
                 self.saveToAppGroup(text: text)
             }
         } else if !webURLs.isEmpty {
-            // Fetch web page content
-            NSLog("🔵 MI-SPEAKS-SHARE: Fetching \(webURLs.count) web URL(s)")
             fetchWebContent(from: webURLs) { combinedText in
-                NSLog("🔵 MI-SPEAKS-SHARE: ✅ Web fetch complete (\(combinedText.count) characters)")
                 self.saveToAppGroup(text: combinedText)
             }
         } else {
-            NSLog("🔵 MI-SPEAKS-SHARE: ⚠️  No content to process")
             showErrorAlert(message: "This type of content isn't supported yet.")
         }
     }
 
     func saveToAppGroup(text: String) {
         guard !text.isEmpty else {
-            NSLog("🔵 MI-SPEAKS-SHARE: ❌ Empty text")
             showErrorAlert(message: "Unable to extract text from this content.")
             return
         }
 
         guard let defaults = UserDefaults(suiteName: "group.com.blaineam.Mi-Speaks") else {
-            NSLog("🔵 MI-SPEAKS-SHARE: ❌ Failed to get app group UserDefaults")
             showErrorAlert(message: "Unable to save. Please restart Mi Speaks and try again.")
             return
         }
 
-        NSLog("🔵 MI-SPEAKS-SHARE: Saving \(text.count) chars: \(String(text.prefix(100)))...")
+        // Enforce size limit to prevent memory exhaustion in the main app
+        let truncatedText: String
+        if text.count > maxShareContentLength {
+            truncatedText = String(text.prefix(maxShareContentLength))
+            logger.warning("Content truncated from \(text.count) to \(maxShareContentLength) chars")
+        } else {
+            truncatedText = text
+        }
 
-        // Get existing queue or create new one
+        logger.info("Saving \(truncatedText.count) chars to app group")
+
         var queue = defaults.stringArray(forKey: "Mi-Speaks-Speech-Queue") ?? []
-
-        // Append new speech to queue
-        queue.append(text)
-
-        // Save updated queue
+        queue.append(truncatedText)
         defaults.set(queue, forKey: "Mi-Speaks-Speech-Queue")
+        defaults.synchronize()
 
-        // Force synchronization
-        let synced = defaults.synchronize()
-        NSLog("🔵 MI-SPEAKS-SHARE: Synchronize result: \(synced)")
-
-        // Verify the data was saved
         if let savedQueue = defaults.stringArray(forKey: "Mi-Speaks-Speech-Queue"), !savedQueue.isEmpty {
-            NSLog("🔵 MI-SPEAKS-SHARE: ✅ VERIFIED: Queue has \(savedQueue.count) item(s)")
             showCompletionAlert()
         } else {
-            NSLog("🔵 MI-SPEAKS-SHARE: ❌ VERIFICATION FAILED")
             showErrorAlert(message: "Unable to save content. Please try again.")
         }
     }
@@ -300,31 +245,54 @@ class ShareViewController: UIViewController {
         let group = DispatchGroup()
         let queue = DispatchQueue(label: "com.blaineam.Mi-Speaks.WebFetch")
 
-        for (index, url) in urls.enumerated() {
-            NSLog("🔵 MI-SPEAKS-SHARE: Fetching URL \(index + 1)/\(urls.count): \(url.absoluteString)")
+        for url in urls {
+            // Only allow http/https schemes for web fetching — prevent file:// and custom scheme SSRF
+            guard let scheme = url.scheme?.lowercased(), scheme == "http" || scheme == "https" else {
+                logger.warning("Rejected non-HTTP URL scheme")
+                continue
+            }
+
             group.enter()
 
-            let task = URLSession.shared.dataTask(with: url) { data, response, error in
+            var request = URLRequest(url: url)
+            request.timeoutInterval = 15
+
+            let task = URLSession.shared.dataTask(with: request) { data, response, error in
                 defer { group.leave() }
 
                 if let error = error {
-                    NSLog("🔵 MI-SPEAKS-SHARE: ❌ Error fetching URL: \(error.localizedDescription)")
+                    logger.error("Error fetching URL: \(error.localizedDescription)")
                     queue.sync {
-                        fetchedTexts.append("Error loading \(url.absoluteString): \(error.localizedDescription)")
+                        fetchedTexts.append("Error loading page.")
                     }
                     return
                 }
 
-                guard let data = data, let htmlString = String(data: data, encoding: .utf8) else {
-                    NSLog("🔵 MI-SPEAKS-SHARE: ❌ Could not decode HTML")
+                guard let data = data else {
                     queue.sync {
-                        fetchedTexts.append("Error: Could not decode \(url.absoluteString)")
+                        fetchedTexts.append("Error: Could not load page.")
+                    }
+                    return
+                }
+
+                // Enforce size limit to prevent ReDoS on very large HTML
+                let safeData: Data
+                if data.count > maxHTMLSize {
+                    safeData = data.prefix(maxHTMLSize)
+                    logger.warning("HTML truncated from \(data.count) to \(maxHTMLSize) bytes")
+                } else {
+                    safeData = data
+                }
+
+                guard let htmlString = String(data: safeData, encoding: .utf8) else {
+                    queue.sync {
+                        fetchedTexts.append("Error: Could not decode page.")
                     }
                     return
                 }
 
                 let extractedText = self.extractTextFromHTML(htmlString)
-                NSLog("🔵 MI-SPEAKS-SHARE: ✅ Extracted \(extractedText.count) chars from HTML")
+                logger.info("Extracted \(extractedText.count) chars from HTML")
                 queue.sync {
                     fetchedTexts.append(extractedText)
                 }
@@ -347,7 +315,6 @@ class ShareViewController: UIViewController {
             let nsString = result as NSString
             let matches = regex.matches(in: result, options: [], range: NSRange(location: 0, length: nsString.length))
 
-            // Process matches in reverse to avoid index issues
             for match in matches.reversed() {
                 if let numberRange = Range(match.range(at: 1), in: result),
                    let number = Int(result[numberRange]),
@@ -365,7 +332,6 @@ class ShareViewController: UIViewController {
             let nsString = result as NSString
             let matches = regex.matches(in: result, options: [], range: NSRange(location: 0, length: nsString.length))
 
-            // Process matches in reverse to avoid index issues
             for match in matches.reversed() {
                 if let hexRange = Range(match.range(at: 1), in: result),
                    let number = Int(result[hexRange], radix: 16),
@@ -384,19 +350,17 @@ class ShareViewController: UIViewController {
         var text = html
 
         // Extract title from <title> tag BEFORE decoding entities
-        // This prevents entity characters from interfering with tag removal
         var title = ""
         if let titleRange = text.range(of: "<title[^>]*>([\\s\\S]*?)</title>", options: .regularExpression) {
             let titleTag = String(text[titleRange])
             var titleText = titleTag.replacingOccurrences(of: "<title[^>]*>", with: "", options: .regularExpression)
                 .replacingOccurrences(of: "</title>", with: "", options: .regularExpression)
-            // Decode entities in title after tag removal
             titleText = decodeNumericHTMLEntities(titleText)
             titleText = decodeNamedHTMLEntities(titleText)
             title = titleText.trimmingCharacters(in: .whitespacesAndNewlines)
         }
 
-        // Try to find main content area (article, main, or highest content density)
+        // Try to find main content area
         let contentPatterns = [
             "<article[^>]*>([\\s\\S]*?)</article>",
             "<main[^>]*>([\\s\\S]*?)</main>",
@@ -407,7 +371,6 @@ class ShareViewController: UIViewController {
         for pattern in contentPatterns {
             if let range = text.range(of: pattern, options: .regularExpression) {
                 mainContent = String(text[range])
-                NSLog("🔵 MI-SPEAKS-SHARE: Found main content using pattern")
                 break
             }
         }
@@ -434,22 +397,17 @@ class ShareViewController: UIViewController {
         text = text.replacingOccurrences(of: "</div>", with: "\n", options: .regularExpression)
         text = text.replacingOccurrences(of: "</blockquote>", with: "\n\n", options: .regularExpression)
 
-        // Remove all remaining HTML tags - using a more robust pattern that handles attributes with special characters
-        // First pass: remove tags with quoted attributes (handles class="..." or class='...')
-        text = text.replacingOccurrences(of: "<[^>]*?(?:\"[^\"]*\"|'[^']*')*[^>]*?>", with: "", options: .regularExpression)
-        // Second pass: remove any remaining simple tags
+        // Remove all remaining HTML tags
         text = text.replacingOccurrences(of: "<[^>]+>", with: "", options: .regularExpression)
 
-        // Decode entities one more time to catch any that were in attributes or generated during processing
+        // Decode entities
         text = decodeNumericHTMLEntities(text)
         text = decodeNamedHTMLEntities(text)
 
-        // Remove CSS class fragments that leaked through (Tailwind, data attributes, etc.)
-        // Remove patterns like [data-slot=icon], [&>...], and CSS utility class fragments
+        // Remove CSS class fragments that leaked through
         text = text.replacingOccurrences(of: "\\[data-[^\\]]+\\][^\\s]*", with: "", options: .regularExpression)
         text = text.replacingOccurrences(of: "\\[&>[^\\]]+\\][^\\s]*", with: "", options: .regularExpression)
         text = text.replacingOccurrences(of: "\\[[^\\]]*slot[^\\]]*\\][^\\s]*", with: "", options: .regularExpression)
-        // Remove standalone CSS class patterns like :-mx-0.5, :my-0.5, :size-5, :text-[...]
         text = text.replacingOccurrences(of: ":-[a-z0-9\\-]+", with: "", options: .regularExpression)
         text = text.replacingOccurrences(of: ":[a-z]+\\-\\[[^\\]]+\\]", with: "", options: .regularExpression)
 
@@ -469,7 +427,6 @@ class ShareViewController: UIViewController {
     func decodeNamedHTMLEntities(_ text: String) -> String {
         var result = text
 
-        // Expanded list of named HTML entities
         let entities: [(String, String)] = [
             ("&nbsp;", " "), ("&amp;", "&"), ("&lt;", "<"), ("&gt;", ">"),
             ("&quot;", "\""), ("&apos;", "'"),
@@ -500,7 +457,6 @@ class ShareViewController: UIViewController {
             )
 
             self.present(alertController, animated: true) {
-                // Auto-dismiss after 1.5 seconds
                 DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
                     alertController.dismiss(animated: true) {
                         self.completeRequest()
@@ -526,7 +482,6 @@ class ShareViewController: UIViewController {
     }
 
     func completeRequest() {
-        NSLog("🔵 MI-SPEAKS-SHARE: 🏁 Completing request")
         extensionContext?.completeRequest(returningItems: [], completionHandler: nil)
     }
 }

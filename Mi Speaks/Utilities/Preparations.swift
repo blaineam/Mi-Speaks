@@ -15,37 +15,53 @@ internal class Preparations: NSObject {
     override init() {
         super.init();
     }
-    
+
     internal func pdf(file: URL) -> String {
-        if file.startAccessingSecurityScopedResource(), let pdf = PDFDocument(url: file) {
-            let pageCount = pdf.pageCount
-            let documentContent = NSMutableAttributedString()
-            for i in 0 ..< pageCount {
-                guard let page = pdf.page(at: i) else { continue }
-                guard let pageContent = page.attributedString else { continue }
-                documentContent.append(pageContent)
+        let didAccess = file.startAccessingSecurityScopedResource()
+        defer {
+            if didAccess {
+                file.stopAccessingSecurityScopedResource()
             }
-            file.stopAccessingSecurityScopedResource()
-            return documentContent.string
         }
-        file.stopAccessingSecurityScopedResource()
-        return ""
+
+        guard didAccess, let pdf = PDFDocument(url: file) else {
+            return ""
+        }
+
+        let pageCount = pdf.pageCount
+        let documentContent = NSMutableAttributedString()
+        for i in 0 ..< pageCount {
+            guard let page = pdf.page(at: i) else { continue }
+            guard let pageContent = page.attributedString else { continue }
+            documentContent.append(pageContent)
+        }
+        return documentContent.string
     }
-    
+
     internal func batch(_ batch: [URL], completion: @escaping (_ text: String) -> ()) {
         Task {
             var speech = ""
             for url in batch {
+                // Only allow file:// URLs — reject http/https/ftp/custom schemes to prevent SSRF
+                guard url.isFileURL else {
+                    Swift.print("Rejected non-file URL: \(url.scheme ?? "unknown")")
+                    continue
+                }
+
                 if url.pathExtension.lowercased() == "pdf" {
                     speech += pdf(file: url)
                     continue
                 }
                 await withCheckedContinuation { continuation in
-                    Swift.print("url: \(url.absoluteString)")
-                    guard url.startAccessingSecurityScopedResource() else {
+                    let didAccess = url.startAccessingSecurityScopedResource()
+                    guard didAccess else {
                         Swift.print("prohibited url")
                         continuation.resume()
                         return
+                    }
+                    // Use defer to guarantee resource is released on all code paths
+                    defer {
+                        url.stopAccessingSecurityScopedResource()
                     }
                     guard let data = try? Data(contentsOf: url) else {
                         Swift.print("no data")
@@ -53,7 +69,6 @@ internal class Preparations: NSObject {
                         return
                     }
                     if let uiImage = UIImage(data: data), let cgimage = uiImage.cgImage {
-                        Swift.print("Image Found")
                         image(cgimage) { text in
                             speech += text
                             continuation.resume()
@@ -66,7 +81,7 @@ internal class Preparations: NSObject {
             completion(speech)
         }
     }
-    
+
     internal func image(_ image:CGImage, completion: @escaping (_ text: String) -> ()) {
         DispatchQueue.global(qos: .userInitiated).async {
             let handler = VNImageRequestHandler(cgImage: image, options: [:])

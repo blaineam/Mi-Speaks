@@ -363,6 +363,11 @@ struct ContentView: View {
             .font(.title)
         }
         .onAppear {
+            // Verify entitlements against StoreKit on launch
+            Task {
+                await entitlementManager.verifyEntitlements()
+            }
+
             // Fetch voices only on appear, not continuously
             spek.fetchPersonalVoices()
 
@@ -384,6 +389,12 @@ struct ContentView: View {
         }
         .onChange(of: scenePhase) { _, newPhase in
             if newPhase == .active {
+                // Re-verify entitlements against StoreKit on every activation
+                // to prevent tampering with the cached UserDefaults boolean
+                Task {
+                    await entitlementManager.verifyEntitlements()
+                }
+
                 let queuedSpeeches = spek.processSpeechQueue()
                 if !queuedSpeeches.isEmpty {
                     if entitlementManager.hasPremium {

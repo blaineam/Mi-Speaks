@@ -15,10 +15,10 @@ class ADadta {
     private var Destination: URL
     init(destination: URL) {
         Destination = destination
-        
+
         // Ensure destination directory exists
         try? FileManager.default.createDirectory(at: destination, withIntermediateDirectories: true)
-        
+
         // Migrate from old local Documents directory
         let legacySpeechDirectory = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
         let legacySpeeches = try? FileManager.default.contentsOfDirectory(atPath: legacySpeechDirectory.path())
@@ -28,7 +28,7 @@ class ADadta {
                 Swift.print("Restoring from local: \(legacySpeech)")
             }
         }
-        
+
         // Migrate from old iCloud Documents folder to new Mi Speaks Documents folder
         if let oldICloudDocuments = FileManager.default.url(forUbiquityContainerIdentifier: nil)?.appending(path: "Documents") {
             let oldSpeeches = try? FileManager.default.contentsOfDirectory(atPath: oldICloudDocuments.path())
@@ -44,13 +44,32 @@ class ADadta {
             }
         }
     }
-    
+
+    /// Sanitize a storage key to prevent path traversal attacks.
+    /// Only allows alphanumeric characters, hyphens, and underscores.
+    private func sanitizedKey(_ key: String) -> String? {
+        let sanitized = key.replacingOccurrences(of: "[^a-zA-Z0-9_\\-]", with: "", options: .regularExpression)
+        guard !sanitized.isEmpty else { return nil }
+        return sanitized
+    }
+
+    private func fileURL(forKey key: String) -> URL? {
+        guard let safe = sanitizedKey(key) else { return nil }
+        return Destination.appendingPathComponent(safe + ".plist")
+    }
+
     func getAll() -> [String: [Any]?]?  {
         do {
             let items = try FileManager.default.contentsOfDirectory(at: self.Destination, includingPropertiesForKeys: nil)
             var output: [String: [Any]?] = [:]
             for item in items {
-                output[item.lastPathComponent] = NSArray(contentsOf: item) as? [Any]
+                guard item.pathExtension == "plist" else { continue }
+                if let data = try? Data(contentsOf: item),
+                   let plist = try? PropertyListSerialization.propertyList(from: data, options: [], format: nil) as? [Any] {
+                    output[item.lastPathComponent] = plist
+                } else {
+                    output[item.lastPathComponent] = nil
+                }
             }
             return output
         } catch {
@@ -62,19 +81,19 @@ class ADadta {
     func store(_ array: [Any], forKey: String) {
         storeValue(forKey, array)
     }
-    
+
     func store(_ bool: Bool, forKey: String) {
         storeValue(forKey, [bool])
     }
-    
+
     func store(_ string: String, forKey: String) {
         storeValue(forKey, [string])
     }
-    
+
     func store(_ double: Double, forKey: String) {
         storeValue(forKey, [double])
     }
-    
+
     func store(_ int: Int, forKey: String) {
         storeValue(forKey, [int])
     }
@@ -85,28 +104,28 @@ class ADadta {
         }
         return value
     }
-    
+
     func bool(_ key: String) -> Bool? {
         guard let value = getValue(key) else {
             return nil
         }
         return value.first as? Bool
     }
-    
+
     func string(_ key: String) -> String? {
         guard let value = getValue(key) else {
             return nil
         }
         return value.first as? String
     }
-    
+
     func double(_ key: String) -> Double? {
         guard let value = getValue(key) else {
             return nil
         }
         return value.first as? Double
     }
-    
+
     func int(_ key: String) -> Int? {
         guard let value = getValue(key) else {
             return nil
@@ -115,17 +134,26 @@ class ADadta {
     }
 
     func remove(_ key: String) {
-        try? FileManager.default.removeItem(at: Destination.appendingPathComponent(key + ".plist"))
+        guard let url = fileURL(forKey: key) else { return }
+        try? FileManager.default.removeItem(at: url)
     }
-    
+
     private func storeValue(_ key: String, _ value: [Any]) {
-        (value as NSArray).write(to: Destination.appendingPathComponent(key + ".plist"), atomically: true)
+        guard let url = fileURL(forKey: key) else { return }
+        if let data = try? PropertyListSerialization.data(fromPropertyList: value, format: .binary, options: 0) {
+            try? data.write(to: url, options: .atomic)
+        }
     }
-    
+
     private func getValue(_ key: String) -> [Any]? {
-        guard FileManager.default.fileExists(atPath: Destination.appendingPathComponent(key + ".plist").path) else {
+        guard let url = fileURL(forKey: key),
+              FileManager.default.fileExists(atPath: url.path) else {
             return nil
         }
-        return (NSArray(contentsOf: Destination.appendingPathComponent(key + ".plist")) as? [Any] ?? nil)
+        guard let data = try? Data(contentsOf: url),
+              let plist = try? PropertyListSerialization.propertyList(from: data, options: [], format: nil) as? [Any] else {
+            return nil
+        }
+        return plist
     }
 }

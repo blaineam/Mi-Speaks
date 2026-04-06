@@ -32,15 +32,15 @@ struct Speech: Codable, Identifiable {
 }
 
 class SpeechesManager: ObservableObject {
-    var speeches: [Speech] = (NSUbiquitousKeyValueStore.default.array(forKey: "Mi-Speaks-Speeches") ?? []) as! [Speech]
+    // Safe initialization — no force-cast of iCloud data
+    var speeches: [Speech] = []
 
     @Published var selectedSpeach: Int? = nil
+    /// Guards accessed only on main queue
     private var isRestoring = false
     private var hasRestored = false
 
     init() {
-
-            self.restore()
         NSUbiquitousKeyValueStore.default.synchronize()
         UserDefaults.standard.synchronize()
         if let data = NSUbiquitousKeyValueStore.default.data(forKey: "Mi-Speaks-Speeches") {
@@ -63,17 +63,18 @@ class SpeechesManager: ObservableObject {
             self.speeches = []
         }
 
+        self.restore()
+
         NotificationCenter.default.addObserver(self, selector: #selector(notificationFromCloud(notification:)), name: NSUbiquitousKeyValueStore.didChangeExternallyNotification, object: nil)
     }
 
     func restore() {
-        // Prevent concurrent restore operations
+        // All guard checks on main queue to prevent TOCTOU races
         guard !isRestoring else {
             Swift.print("Restore already in progress, skipping")
             return
         }
 
-        // Only restore once
         guard !hasRestored else {
             Swift.print("Restore already completed, skipping")
             return
@@ -81,9 +82,13 @@ class SpeechesManager: ObservableObject {
 
         isRestoring = true
 
+        // Capture the current known IDs on main queue before going to background
+        let knownIDs = Set(self.speeches.map { $0.id })
+
         Task.detached {
+            var newSpeeches: [(UUID, Int)] = []
+
             ADadta.shared.getAll()?.forEach({ (key: String, value: [Any]?) in
-                // Only process files that are speech files
                 guard key.hasPrefix("Mi-Speaks-Speech-") && key.hasSuffix(".plist") else {
                     return
                 }
@@ -101,33 +106,41 @@ class SpeechesManager: ObservableObject {
                     return
                 }
 
-                if self.speeches.contains(where: { $0.id == uuid }) {
+                if knownIDs.contains(uuid) {
                     return
                 }
 
-                DispatchQueue.main.async {
-                    // Double-check after async dispatch to prevent race conditions
-                    guard !self.speeches.contains(where: { $0.id == uuid }) else {
-                        return
-                    }
-
-                    let speech = Speech(
-                        id: uuid,
-                        length: (string.first as? String)?.count ?? 0
-                    )
-                    self.speeches.append(speech)
-                    self.sync()
-                }
+                let length = (string.first as? String)?.count ?? 0
+                newSpeeches.append((uuid, length))
             })
 
-            // Mark restore as complete
-            DispatchQueue.main.async {
-                self.isRestoring = false
-                self.hasRestored = true
+            // Dispatch all mutations to main queue in a single batch
+            if !newSpeeches.isEmpty {
+                DispatchQueue.main.async {
+                    var didAdd = false
+                    for (uuid, length) in newSpeeches {
+                        guard !self.speeches.contains(where: { $0.id == uuid }) else {
+                            continue
+                        }
+                        let speech = Speech(id: uuid, length: length)
+                        self.speeches.append(speech)
+                        didAdd = true
+                    }
+                    if didAdd {
+                        self.sync()
+                    }
+                    self.isRestoring = false
+                    self.hasRestored = true
+                }
+            } else {
+                DispatchQueue.main.async {
+                    self.isRestoring = false
+                    self.hasRestored = true
+                }
             }
         }
     }
-    
+
     @objc internal func notificationFromCloud(notification: NSNotification) {
         if let data = NSUbiquitousKeyValueStore.default.data(forKey: "Mi-Speaks-Speeches") {
             do {
@@ -138,9 +151,9 @@ class SpeechesManager: ObservableObject {
         }
         self.objectWillChange.send()
     }
-    
+
     func sync() {
-        
+
         DispatchQueue.main.async {
             if let data = try? PropertyListEncoder().encode(self.speeches) {
                 NSUbiquitousKeyValueStore.default.set(data, forKey: "Mi-Speaks-Speeches")
@@ -150,7 +163,7 @@ class SpeechesManager: ObservableObject {
             NSUbiquitousKeyValueStore.default.synchronize()
         }
     }
-    
+
     func add(speech: String) -> Speech {
         let newSpeech = Speech(length: speech.count)
         ADadta.shared.store(speech, forKey: "Mi-Speaks-Speech-" + newSpeech.id.uuidString)
@@ -158,13 +171,13 @@ class SpeechesManager: ObservableObject {
         self.sync()
         return newSpeech
     }
-    
+
     func remove(at: Int) {
         ADadta.shared.remove("Mi-Speaks-Speech-" + self.speeches[at].id.uuidString)
         self.speeches.remove(at: at)
         self.sync()
     }
-    
+
     func remove(id: UUID) {
         ADadta.shared.remove("Mi-Speaks-Speech-" + id.uuidString)
         self.speeches.removeAll { speech in
@@ -172,18 +185,18 @@ class SpeechesManager: ObservableObject {
         }
         self.sync()
     }
-    
+
     func update(at: Int, speech: String) {
         ADadta.shared.store(speech, forKey: "Mi-Speaks-Speech-" + self.speeches[at].id.uuidString)
         self.speeches[at].length = speech.count
         self.sync()
     }
-    
+
     func update(at: Int, playbackPosition: Int) {
         self.speeches[at].playbackPosition = playbackPosition
         self.sync()
     }
-    
+
     func update(id: UUID, speech: String) {
         if let index = self.find(id: id) {
             self.update(at: index, speech: speech)
@@ -192,24 +205,24 @@ class SpeechesManager: ObservableObject {
         }
         self.sync()
     }
-    
+
     func update(id: UUID, playbackPosition: Int) {
         if let index = self.find(id: id) {
             self.update(at: index, playbackPosition: playbackPosition)
         }
         self.sync()
     }
-    
+
     func get(at: Int) -> Speech {
         return self.speeches[at]
     }
-    
+
     func find(id: UUID) -> Int? {
         return self.speeches.firstIndex { storedSpeech in
             return storedSpeech.id == id
         }
     }
-    
+
     func getSpeech(id: UUID) -> Speech? {
         return self.speeches.first { storedSpeech in
             return storedSpeech.id == id
