@@ -709,9 +709,12 @@ internal class SpeakEasy: NSObject, ObservableObject {
                         
                         while remainingFrames > 0 {
                             let framesToRead = min(bufferSize, remainingFrames)
-                            let buffer = AVAudioPCMBuffer(pcmFormat: processingFormat, frameCapacity: framesToRead)!
+                            guard let buffer = AVAudioPCMBuffer(pcmFormat: processingFormat, frameCapacity: framesToRead) else {
+                                Swift.print("Failed to allocate audio buffer for chunk \(index)")
+                                break
+                            }
                             buffer.frameLength = framesToRead
-                            
+
                             try inputFile.read(into: buffer)
                             try outputFile.write(from: buffer)
                             
@@ -985,7 +988,7 @@ extension String {
             
             if chunkEnd < self.endIndex {
                 let maxSearchBack = min(100, self.distance(from: currentStart, to: chunkEnd))
-                var searchIndex = self.index(chunkEnd, offsetBy: -maxSearchBack)
+                var searchIndex = self.index(chunkEnd, offsetBy: -maxSearchBack, limitedBy: currentStart) ?? currentStart
                 var lastGoodBreak = chunkEnd
                 
                 while searchIndex < chunkEnd {

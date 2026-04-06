@@ -88,9 +88,9 @@ class PurchaseManager: NSObject, ObservableObject {
     }
 
     private func observeTransactionUpdates() -> Task<Void, Never> {
-        Task(priority: .background) { [unowned self] in
+        Task(priority: .background) { [weak self] in
             for await _ in Transaction.updates {
-                await self.updatePurchasedProducts()
+                await self?.updatePurchasedProducts()
             }
         }
     }
