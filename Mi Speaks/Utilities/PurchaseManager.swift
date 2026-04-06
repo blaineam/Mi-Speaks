@@ -52,10 +52,10 @@ class PurchaseManager: NSObject, ObservableObject {
             // Successful purchase
             await transaction.finish()
             await self.updatePurchasedProducts()
-        case .success(.unverified(_, _)):
-            // Successful purchase but transaction/receipt can't be verified
-            // Could be a jailbroken phone
-            break
+        case .success(.unverified(_, let verificationError)):
+            // Transaction could not be verified — log for diagnostics but do not grant entitlement
+            Swift.print("Unverified transaction: \(verificationError.localizedDescription)")
+            await self.updatePurchasedProducts()
         case .pending:
             // Transaction waiting on SCA (Strong Customer Authentication) or
             // approval from Ask to Buy
@@ -69,26 +69,27 @@ class PurchaseManager: NSObject, ObservableObject {
     }
 
     func updatePurchasedProducts() async {
+        // Clear the set first so expired subscriptions that no longer appear
+        // in currentEntitlements are properly removed.
+        var activeProductIDs = Set<String>()
+
         for await result in Transaction.currentEntitlements {
             guard case .verified(let transaction) = result else {
                 continue
             }
 
             if transaction.revocationDate == nil {
-                self.purchasedProductIDs.insert(transaction.productID)
-            } else {
-                self.purchasedProductIDs.remove(transaction.productID)
+                activeProductIDs.insert(transaction.productID)
             }
         }
 
+        self.purchasedProductIDs = activeProductIDs
         self.entitlementManager.hasPremium = !self.purchasedProductIDs.isEmpty
     }
 
     private func observeTransactionUpdates() -> Task<Void, Never> {
         Task(priority: .background) { [unowned self] in
             for await _ in Transaction.updates {
-                // Using verificationResult directly would be better
-                // but this way works for this tutorial
                 await self.updatePurchasedProducts()
             }
         }

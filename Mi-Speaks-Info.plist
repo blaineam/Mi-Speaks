@@ -7,7 +7,7 @@
 		<key>iCloud.Mi-Speaks</key>
 		<dict>
 			<key>NSUbiquitousContainerIsDocumentScopePublic</key>
-			<true/>
+			<false/>
 			<key>NSUbiquitousContainerName</key>
 			<string>Mi Speaks</string>
 			<key>NSUbiquitousContainerSupportedFolderLevels</key>

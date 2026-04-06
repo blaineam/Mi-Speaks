@@ -130,6 +130,9 @@ internal class SpeakEasy: NSObject, ObservableObject {
         // Don't fetch voices on init - let the view trigger it on appear
     }
     
+    /// Maximum characters accepted from the share extension per speech item.
+    private static let maxQueueItemLength = 500_000
+
     func processSpeechQueue() -> [String] {
         guard let defaults = UserDefaults(suiteName: "group.com.blaineam.Mi-Speaks") else {
             Swift.print("No Defaults found")
@@ -144,13 +147,22 @@ internal class SpeakEasy: NSObject, ObservableObject {
             defaults.removeObject(forKey: "Mi-Speaks-Speech-Queue")
             defaults.synchronize()
 
-            return queue
+            // Enforce size limit on each item to prevent memory exhaustion
+            return queue.map { item in
+                if item.count > Self.maxQueueItemLength {
+                    return String(item.prefix(Self.maxQueueItemLength))
+                }
+                return item
+            }
         }
 
         // Fallback to old single-item method for backwards compatibility
         if let newSpeech: String = defaults.string(forKey: "Mi-Speaks-New-Speech") {
             defaults.removeObject(forKey: "Mi-Speaks-New-Speech")
             defaults.synchronize()
+            if newSpeech.count > Self.maxQueueItemLength {
+                return [String(newSpeech.prefix(Self.maxQueueItemLength))]
+            }
             return [newSpeech]
         }
 
@@ -206,11 +218,13 @@ internal class SpeakEasy: NSObject, ObservableObject {
         if !usableVoices.isEmpty {
             return usableVoices.first(where: { voice in voice.name == name })
                 ?? usableVoices.first
-                ?? defaultVoice!
+                ?? defaultVoice
+                ?? AVSpeechSynthesisVoice(language: "en-US")!
         }
 
         // If voices haven't loaded yet, return cached default voice (created once in init)
-        return defaultVoice!
+        return defaultVoice
+            ?? AVSpeechSynthesisVoice(language: "en-US")!
     }
     
     internal func setup() {
@@ -427,7 +441,8 @@ internal class SpeakEasy: NSObject, ObservableObject {
             
             synthesizer.write(utterance) {(buffer: AVAudioBuffer) in
                 guard let pcmBuffer = buffer as? AVAudioPCMBuffer else {
-                    fatalError("unknown buffer type: \(buffer)")
+                    Swift.print("Unexpected buffer type during export, skipping: \(type(of: buffer))")
+                    return
                 }
                 // Only process buffers with actual audio data to prevent warnings
                 if pcmBuffer.frameLength > 0 && pcmBuffer.frameCapacity > 0 {
