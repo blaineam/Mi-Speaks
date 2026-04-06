@@ -18,16 +18,17 @@ class EntitlementManager: ObservableObject {
     /// Call this at app launch and before gating premium features to ensure
     /// the cached hasPremium bool hasn't been tampered with.
     func verifyEntitlements() async {
-        var foundActiveEntitlement = false
+        var foundActive = false
         for await result in Transaction.currentEntitlements {
             if case .verified(let transaction) = result,
                transaction.revocationDate == nil {
-                foundActiveEntitlement = true
+                foundActive = true
                 break
             }
         }
+        let isActive = foundActive
         await MainActor.run {
-            self.hasPremium = foundActiveEntitlement
+            self.hasPremium = isActive
         }
     }
 }
