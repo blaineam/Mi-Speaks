@@ -119,6 +119,12 @@ internal class SpeakEasy: NSObject, ObservableObject {
         super.init()
         // No longer using window size for continuous text
         self.speech = ADadta.shared.string("Mi-Speaks-Speech") ?? ""
+        // App Store screenshot automation (gated; never set in normal builds):
+        // load fictional sample copy so the editor is populated, never the user's
+        // own saved text.
+        if ProcessInfo.processInfo.arguments.contains("-MiSpeaksScreenshotMode") {
+            self.speech = "Mi Speaks turns any text into natural, lifelike speech. Paste an article, a book chapter, or your own notes — choose a voice you love, press play, and listen hands-free on the go. Adjust the speed and pitch to taste, then export to an audio file and take your words anywhere."
+        }
         _ = processSpeechQueue()
         self.setup()
         self.synthesizer.delegate = self
