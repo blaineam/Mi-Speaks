@@ -85,8 +85,11 @@ internal class Preparations: NSObject {
     internal func image(_ image:CGImage, completion: @escaping (_ text: String) -> ()) {
         DispatchQueue.global(qos: .userInitiated).async {
             let handler = VNImageRequestHandler(cgImage: image, options: [:])
-            try? handler.perform([VNRecognizeTextRequest { request, error in
+            let request = VNRecognizeTextRequest { request, error in
                 guard let observations = request.results as? [VNRecognizedTextObservation] else {
+                    // Always complete, even with no recognized text, so
+                    // callers awaiting a continuation never hang.
+                    completion("")
                     return
                 }
 
@@ -99,7 +102,13 @@ internal class Preparations: NSObject {
                     result += " " + bestCandidate.string
                 }
                 completion(result)
-            }])
+            }
+            do {
+                try handler.perform([request])
+            } catch {
+                Swift.print("OCR failed: \(error)")
+                completion("")
+            }
         }
     }
 }

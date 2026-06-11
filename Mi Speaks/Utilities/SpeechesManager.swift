@@ -7,31 +7,11 @@
 
 import SwiftUI
 
-struct Speech: Codable, Identifiable {
-    var id = UUID()
-    var length: Int = 0
-    var playbackPosition: Int = 0
-    var playbackPercentage: Int {
-        guard length > 0 else {
-            return 0
-        }
-        return Int(
-            (
-                Double(
-                    self.playbackPosition
-                )
-                /
-                Double(
-                    length
-                )
-            )
-            *
-            100
-        )
-    }
-}
-
 class SpeechesManager: ObservableObject {
+    /// Shared instance so App Intents and Spotlight indexing operate on the
+    /// same in-memory list that the UI observes.
+    static let shared = SpeechesManager()
+
     // Safe initialization — no force-cast of iCloud data
     var speeches: [Speech] = []
 
@@ -63,9 +43,29 @@ class SpeechesManager: ObservableObject {
             self.speeches = []
         }
 
+        self.applySyncedProgress()
         self.restore()
 
         NotificationCenter.default.addObserver(self, selector: #selector(notificationFromCloud(notification:)), name: NSUbiquitousKeyValueStore.didChangeExternallyNotification, object: nil)
+
+        // Heal the Spotlight index on launch so existing libraries are searchable.
+        let speeches = self.speeches
+        DispatchQueue.global(qos: .utility).async {
+            SpeechIndexer.shared.reindexAll(speeches: speeches) { id in
+                ADadta.shared.string("Mi-Speaks-Speech-" + id.uuidString)
+            }
+        }
+    }
+
+    /// Overlay newer cross-device progress (phone/watch LWW store) onto the
+    /// decoded speech list.
+    private func applySyncedProgress() {
+        for index in speeches.indices {
+            if let synced = ProgressSyncStore.shared.progress(for: speeches[index].id),
+               synced.position != speeches[index].playbackPosition {
+                speeches[index].playbackPosition = synced.position
+            }
+        }
     }
 
     func restore() {
@@ -149,6 +149,8 @@ class SpeechesManager: ObservableObject {
                 Swift.print(error)
             }
         }
+        ProgressSyncStore.shared.mergeExternalChanges()
+        self.applySyncedProgress()
         self.objectWillChange.send()
     }
 
@@ -169,13 +171,19 @@ class SpeechesManager: ObservableObject {
         ADadta.shared.store(speech, forKey: "Mi-Speaks-Speech-" + newSpeech.id.uuidString)
         self.speeches.append(newSpeech)
         self.sync()
+        SpeechIndexer.shared.indexSpeech(id: newSpeech.id, text: speech)
+        SpeechCloudStore.shared.upsert(id: newSpeech.id, text: speech)
         return newSpeech
     }
 
     func remove(at: Int) {
-        ADadta.shared.remove("Mi-Speaks-Speech-" + self.speeches[at].id.uuidString)
+        let id = self.speeches[at].id
+        ADadta.shared.remove("Mi-Speaks-Speech-" + id.uuidString)
         self.speeches.remove(at: at)
         self.sync()
+        SpeechIndexer.shared.removeSpeech(id: id)
+        SpeechCloudStore.shared.delete(id: id)
+        ProgressSyncStore.shared.remove(id: id)
     }
 
     func remove(id: UUID) {
@@ -184,16 +192,23 @@ class SpeechesManager: ObservableObject {
             return speech.id == id
         }
         self.sync()
+        SpeechIndexer.shared.removeSpeech(id: id)
+        SpeechCloudStore.shared.delete(id: id)
+        ProgressSyncStore.shared.remove(id: id)
     }
 
     func update(at: Int, speech: String) {
-        ADadta.shared.store(speech, forKey: "Mi-Speaks-Speech-" + self.speeches[at].id.uuidString)
+        let id = self.speeches[at].id
+        ADadta.shared.store(speech, forKey: "Mi-Speaks-Speech-" + id.uuidString)
         self.speeches[at].length = speech.count
         self.sync()
+        SpeechIndexer.shared.indexSpeech(id: id, text: speech)
+        SpeechCloudStore.shared.upsert(id: id, text: speech)
     }
 
     func update(at: Int, playbackPosition: Int) {
         self.speeches[at].playbackPosition = playbackPosition
+        ProgressSyncStore.shared.record(id: self.speeches[at].id, position: playbackPosition)
         self.sync()
     }
 

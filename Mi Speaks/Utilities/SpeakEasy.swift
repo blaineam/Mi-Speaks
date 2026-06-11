@@ -27,6 +27,15 @@ struct SentenceSegment: Identifiable, Equatable {
 }
 
 internal class SpeakEasy: NSObject, ObservableObject {
+    /// Shared engine so App Intents (Play/Pause/SetVoice/SetSpeed) drive the
+    /// same synthesizer instance the UI observes.
+    static let shared = SpeakEasy()
+
+    /// UserDefaults key for the selected voice name (readable by intents).
+    static let selectedVoiceDefaultsKey = "MiSpeaks.SelectedVoice"
+    /// UserDefaults key for the persisted playback speed.
+    static let playbackSpeedDefaultsKey = "MiSpeaks.PlaybackSpeed"
+
     internal var errorDescription: String? = nil
     @Published var speech: String = ""
     @Published var speechId: UUID = UUID()
@@ -81,7 +90,11 @@ internal class SpeakEasy: NSObject, ObservableObject {
     @Published var attributedSpeech: AttributedString?
 
     @Published var turbo = false
-    @Published var playbackSpeed: Float = 1.0
+    @Published var playbackSpeed: Float = 1.0 {
+        didSet {
+            UserDefaults.standard.set(playbackSpeed, forKey: Self.playbackSpeedDefaultsKey)
+        }
+    }
 
     private var lastUsedVoice: String?;
 
@@ -133,7 +146,31 @@ internal class SpeakEasy: NSObject, ObservableObject {
         let preferredLanguage = UserDefaults.standard.stringArray(forKey: "AppleLanguages")?.first ?? "en-US"
         self.defaultVoice = AVSpeechSynthesisVoice(language: preferredLanguage)
 
+        // Restore persisted playback speed (kept in sync by the SetSpeed intent)
+        let savedSpeed = UserDefaults.standard.float(forKey: Self.playbackSpeedDefaultsKey)
+        if savedSpeed > 0 {
+            self.playbackSpeed = savedSpeed
+        }
+
         // Don't fetch voices on init - let the view trigger it on appear
+    }
+
+    /// Load a saved speech into the engine, ready to play (used by deep
+    /// links, Spotlight activation, and App Intents).
+    @discardableResult
+    func load(speechID: UUID, manager: SpeechesManager = .shared) -> Bool {
+        guard let meta = manager.getSpeech(id: speechID),
+              let text = ADadta.shared.string("Mi-Speaks-Speech-" + speechID.uuidString) else {
+            return false
+        }
+        if isSpeaking || isPaused {
+            stop()
+        }
+        self.speech = text
+        self.speechId = speechID
+        self.playbackPosition = meta.playbackPosition
+        self.setup()
+        return true
     }
     
     /// Maximum characters accepted from the share extension per speech item.
@@ -254,45 +291,11 @@ internal class SpeakEasy: NSObject, ObservableObject {
     }
     
     private func parseSentences() {
-        allSentences.removeAll()
-        sentenceRanges.removeAll()
-        
-        let text = speech as NSString
-        
-        // Sentence splitting pattern - only split on actual sentence endings
-        // Matches: periods, exclamation marks, or question marks followed by space or end of string
-        // Does NOT split on: apostrophes ('), quotes (" '), hyphens (-), or any other punctuation
-        let sentencePattern = #"[.!?]+(?:\s+|$)"#
-        let regex = try! NSRegularExpression(pattern: sentencePattern)
-        let matches = regex.matches(in: speech, range: NSRange(location: 0, length: speech.count))
-        
-        var lastEnd = 0
-        for match in matches {
-            let sentenceEnd = match.range.location + match.range.length
-            if sentenceEnd > lastEnd {
-                let sentenceRange = NSRange(location: lastEnd, length: sentenceEnd - lastEnd)
-                let sentence = text.substring(with: sentenceRange).trimmingCharacters(in: .whitespacesAndNewlines)
-                
-                if !sentence.isEmpty {
-                    // Only filter out very short fragments, but keep most content
-                    if sentence.count > 1 || sentence.trimmingCharacters(in: .whitespacesAndNewlines).count > 0 {
-                        allSentences.append(sentence)
-                        sentenceRanges.append(sentenceRange)
-                    }
-                }
-            }
-            lastEnd = sentenceEnd
-        }
-        
-        // Add remaining text if any
-        if lastEnd < speech.count {
-            let finalRange = NSRange(location: lastEnd, length: speech.count - lastEnd)
-            let finalText = text.substring(with: finalRange).trimmingCharacters(in: .whitespacesAndNewlines)
-            if !finalText.isEmpty {
-                allSentences.append(finalText)
-                sentenceRanges.append(finalRange)
-            }
-        }
+        // Shared parser keeps sentence indices identical across the reader,
+        // the ExportSpeechSection intent, and the watch player.
+        let parsed = SentenceParser.parse(speech)
+        allSentences = parsed.map { $0.text }
+        sentenceRanges = parsed.map { $0.range }
     }
     
     func updateVisibleSentences() {

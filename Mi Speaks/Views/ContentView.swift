@@ -21,7 +21,9 @@ struct ContentView: View {
     @EnvironmentObject
     private var speechesManager: SpeechesManager
     
-    @StateObject var spek: SpeakEasy = SpeakEasy()
+    @StateObject var spek: SpeakEasy = SpeakEasy.shared
+
+    @ObservedObject private var router = AppRouter.shared
 
     @FocusState private var focused: Bool
     var prep: Preparations = Preparations()
@@ -40,7 +42,7 @@ struct ContentView: View {
     @State private var uiTextView: UITextView?
     @State private var cachedVoiceNames: [String] = []
     @State private var showVoicePicker = false
-    @SceneStorage("ContentView.selectedVoice") private var selectedVoiceName: String = ""
+    @AppStorage(SpeakEasy.selectedVoiceDefaultsKey) private var selectedVoiceName: String = ""
     @SceneStorage("ContentView.playbackPosition") private var savedPlaybackPosition: Int = 0
     @SceneStorage("ContentView.currentSpeechId") private var savedSpeechId: String = ""
     
@@ -574,6 +576,22 @@ struct ContentView: View {
 
             // Don't rebuild while actively editing to prevent interruptions
             // Changes will be synced when switching modes or playing
+        }
+        .onReceive(router.$pendingSpeechID) { pendingID in
+            guard let pendingID else { return }
+            let autoplay = router.pendingAutoplay
+            router.clearPending()
+            // Deep link / Spotlight: load the speech ready to play
+            if spek.load(speechID: pendingID) {
+                speechesManager.selectedSpeach = speechesManager.find(id: pendingID)
+                savedSpeechId = pendingID.uuidString
+                cursorPosition = spek.playbackPosition
+                editText = false
+                speechSelected = false
+                if autoplay {
+                    spek.speak(selectedVoiceName)
+                }
+            }
         }
         .onReceive(spek.$playbackPosition
             .debounce(for: .milliseconds(500), scheduler: RunLoop.main)
