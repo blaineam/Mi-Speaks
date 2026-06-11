@@ -84,8 +84,12 @@ final class WatchSpeechStore: ObservableObject {
             }
         }
         let updated = list
-        DispatchQueue.main.async {
+        if Thread.isMainThread {
             self.speeches = updated
+        } else {
+            DispatchQueue.main.async {
+                self.speeches = updated
+            }
         }
     }
 
