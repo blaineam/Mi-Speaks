@@ -1,1 +1,59 @@
 # Mi-Speaks
+
+Text-to-speech reader for iPhone, iPad, and Apple Watch. Paste text, import a
+PDF, or snap a photo of a page (Vision OCR) — Mi Speaks reads it aloud with
+any installed system voice, highlights the words as it speaks, and syncs your
+library and reading position across devices via iCloud.
+
+## Features
+
+- Natural on-device speech (AVSpeechSynthesizer), including Personal Voice
+- Sentence-focused reader with live word highlighting
+- Import from text, PDF (PDFKit), images (Vision OCR), and the share sheet
+- Saved speeches library with cross-device iCloud sync (Premium)
+- Playback speeds 0.5×–2× + Turbo (Premium)
+- Export speeches to audio files, fully offline (Premium)
+- Spotlight search of speech content with jump-back-in deep links
+- Shortcuts/Siri App Intents: import, play/pause/resume, set voice/speed,
+  render text or sentence ranges to audio files, get/set settings
+- Resume Reading widget (home screen + lock screen) with Smart Stack relevance
+- Apple Watch app: standalone read-only player with on-watch synthesis,
+  background audio, live word highlighting, and two-way progress sync
+
+## Architecture
+
+| Piece | Role |
+| --- | --- |
+| `SpeakEasy` | iOS playback engine (sentence-chained synthesis, highlights, export) |
+| `SpeechesManager` | Saved speeches metadata (iCloud KVS) + text bodies (iCloud Drive plists via `ADadta`) |
+| `SpeechIndexer` | Core Spotlight indexing with `shouldIndex` privacy gate |
+| `SentenceParser` | Single source of truth for sentence splitting (reader, intents, watch) |
+| `TTSRenderer` | Mockable offline TTS→audio-file rendering used by intents |
+| `ProgressSyncStore` | Cross-device progress (LWW over iCloud KVS) |
+| `SpeechCloudStore` | CloudKit private-DB mirror of speech text for the watch |
+| `Mi Speaks Widgets` | Resume Reading widget extension |
+| `Mi Speaks Watch` | watchOS app (list + player + reader animation) |
+| `Mi Speaks Share` | Share extension (text/HTML → speech queue) |
+
+## Targets
+
+- **Mi Speaks** — iOS/iPadOS app (iOS 26+)
+- **Mi Speaks Share** — share extension
+- **Mi Speaks Widgets** — WidgetKit extension
+- **Mi Speaks Watch** — watchOS 26 app (embedded, runs independently)
+- **Mi SpeaksTests / Mi SpeaksUITests** — unit and UI tests
+
+## Building
+
+Open `Mi Speaks.xcodeproj` with Xcode 26+. Unit tests:
+
+```sh
+xcodebuild test -project "Mi Speaks.xcodeproj" -scheme "Mi Speaks" \
+  -destination "platform=iOS Simulator,name=iPhone 17" \
+  -only-testing "Mi SpeaksTests" -parallel-testing-enabled NO
+```
+
+Tests are hermetic: speech synthesis, Spotlight, iCloud KVS, and CloudKit are
+mocked or disabled under XCTest.
+
+See [CHANGELOG.md](CHANGELOG.md) for release notes.
