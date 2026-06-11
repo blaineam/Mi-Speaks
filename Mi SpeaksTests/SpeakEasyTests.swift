@@ -5,6 +5,7 @@
 //  Created by Claude Code on 12/29/24.
 //
 
+import AVFoundation
 import XCTest
 @testable import Mi_Speaks
 
@@ -336,6 +337,110 @@ final class SpeakEasyTests: XCTestCase {
         speakEasy.clearHighlight()
 
         XCTAssertNotNil(speakEasy.attributedSpeech)
+    }
+}
+
+// MARK: - Export Container Tests
+
+/// The export pipeline writes PCM chunk files (CAF) and merges them into the
+/// user-facing file. A `.m4a` destination must come out as real AAC/MPEG-4,
+/// not PCM in a CAF container with a misleading extension. These tests build
+/// PCM buffers directly — no speech is synthesized.
+final class ExportContainerTests: XCTestCase {
+
+    private var tempDir: URL!
+
+    override func setUpWithError() throws {
+        tempDir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("ExportContainerTests_\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: tempDir, withIntermediateDirectories: true)
+    }
+
+    override func tearDownWithError() throws {
+        try? FileManager.default.removeItem(at: tempDir)
+        tempDir = nil
+    }
+
+    /// PCM Float32 mono format matching what the synthesizer's buffers use.
+    private func pcmFormat() -> AVAudioFormat {
+        AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: 22_050, channels: 1, interleaved: false)!
+    }
+
+    /// Write a CAF chunk of `frames` frames of a quiet sine wave, mirroring
+    /// the chunk files the chunked export produces.
+    private func makeChunkFile(named name: String, frames: AVAudioFrameCount) throws -> URL {
+        let format = pcmFormat()
+        let url = tempDir.appendingPathComponent(name)
+        let file = try AVAudioFile(
+            forWriting: url,
+            settings: format.settings,
+            commonFormat: .pcmFormatFloat32,
+            interleaved: false
+        )
+        let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: frames)!
+        buffer.frameLength = frames
+        if let samples = buffer.floatChannelData?[0] {
+            for i in 0..<Int(frames) {
+                samples[i] = 0.1 * sinf(Float(i) * 2 * .pi * 440 / 22_050)
+            }
+        }
+        try file.write(from: buffer)
+        return url
+    }
+
+    func testExportSettingsForM4AUseAAC() {
+        let settings = SpeakEasy.exportSettings(
+            for: tempDir.appendingPathComponent("out.m4a"),
+            processingFormat: pcmFormat()
+        )
+
+        XCTAssertEqual(settings[AVFormatIDKey] as? UInt32, kAudioFormatMPEG4AAC)
+        XCTAssertEqual(settings[AVSampleRateKey] as? Double, 22_050)
+        XCTAssertEqual(settings[AVNumberOfChannelsKey] as? UInt32, 1)
+    }
+
+    func testExportSettingsForCAFKeepPCM() {
+        let format = pcmFormat()
+        let settings = SpeakEasy.exportSettings(
+            for: tempDir.appendingPathComponent("out.caf"),
+            processingFormat: format
+        )
+
+        XCTAssertEqual(settings[AVFormatIDKey] as? UInt32, kAudioFormatLinearPCM)
+    }
+
+    func testMergeToM4AProducesAACInMPEG4Container() throws {
+        let chunks = [
+            try makeChunkFile(named: "chunk_0.caf", frames: 4_096),
+            try makeChunkFile(named: "chunk_1.caf", frames: 4_096),
+        ]
+        let outputURL = tempDir.appendingPathComponent("merged.m4a")
+
+        SpeakEasy().mergeAudioFilesSync(chunks, outputURL: outputURL)
+
+        // The container must really be MPEG-4: an 'ftyp' box at offset 4.
+        let data = try Data(contentsOf: outputURL)
+        XCTAssertGreaterThan(data.count, 8)
+        XCTAssertEqual(String(data: data[4..<8], encoding: .ascii), "ftyp")
+
+        // And the audio inside must be AAC with content from both chunks.
+        let merged = try AVAudioFile(forReading: outputURL)
+        XCTAssertEqual(merged.fileFormat.streamDescription.pointee.mFormatID, kAudioFormatMPEG4AAC)
+        XCTAssertGreaterThan(merged.length, 0)
+    }
+
+    func testMergeToCAFKeepsPCM() throws {
+        let chunks = [try makeChunkFile(named: "chunk_0.caf", frames: 4_096)]
+        let outputURL = tempDir.appendingPathComponent("merged.caf")
+
+        SpeakEasy().mergeAudioFilesSync(chunks, outputURL: outputURL)
+
+        let data = try Data(contentsOf: outputURL)
+        XCTAssertEqual(String(data: data.prefix(4), encoding: .ascii), "caff")
+
+        let merged = try AVAudioFile(forReading: outputURL)
+        XCTAssertEqual(merged.fileFormat.streamDescription.pointee.mFormatID, kAudioFormatLinearPCM)
+        XCTAssertEqual(merged.length, 4_096)
     }
 }
 

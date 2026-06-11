@@ -41,6 +41,12 @@ All notable changes to Mi Speaks are documented here.
   the export intents, and the watch player.
 
 ### Fixed
+- Audio export now produces a real AAC/MPEG-4 file matching its `.m4a`
+  extension (it previously wrote raw PCM in a CAF container under a `.m4a`
+  name, which some players refused) — and it's much smaller. All exports now
+  go through the chunked pipeline, so short texts also wait for synthesis to
+  finish before the share sheet appears and show the export progress UI.
+  (The *Render Text to Audio* intent still intentionally outputs CAF.)
 - Image-to-text import could hang when OCR found no text.
 
 ## 1.4.4

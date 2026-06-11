@@ -425,60 +425,13 @@ internal class SpeakEasy: NSObject, ObservableObject {
     }
     
     internal func share(_ voice: String, fileURL: URL) {
-        if self.speech.count > 32_767 {
-            // Use chunked export for large documents
-            shareChunked(voice, fileURL: fileURL)
-            return
-        }
-        
-        do {
-            if #available(iOS 17.0, *), (voiceByName(name: voice).voiceTraits.contains(.isPersonalVoice) ) {
-                throw "Apple prohibts the use of your Personal Voice in this way."
-            }
-            
-            self.setup()
-            let utterance = AVSpeechUtterance(string: speech)
-            utterance.voice = voiceByName(name: voice)
-            
-            if turbo {
-                utterance.rate = min(AVSpeechUtteranceMaximumSpeechRate, AVSpeechUtteranceDefaultSpeechRate * turboConstant)
-            } else if playbackSpeed != 1.0 {
-                utterance.rate = min(AVSpeechUtteranceMaximumSpeechRate, AVSpeechUtteranceDefaultSpeechRate * playbackSpeed)
-            }
-            try? FileManager.default.removeItem(at: fileURL)
-            var output: AVAudioFile?
-            
-            synthesizer.write(utterance) {(buffer: AVAudioBuffer) in
-                guard let pcmBuffer = buffer as? AVAudioPCMBuffer else {
-                    Swift.print("Unexpected buffer type during export, skipping: \(type(of: buffer))")
-                    return
-                }
-                // Only process buffers with actual audio data to prevent warnings
-                if pcmBuffer.frameLength > 0 && pcmBuffer.frameCapacity > 0 {
-                    do{
-                        if output == nil {
-                            output = try AVAudioFile(
-                                forWriting: fileURL,
-                                settings: pcmBuffer.format.settings,
-                                commonFormat: .pcmFormatFloat32,
-                                interleaved: false
-                            )
-                        }
-                        try output?.write(from: pcmBuffer)
-                    }catch {
-                        self.errorDescription = error.localizedDescription
-                        self.isShowingSpeakingErrorAlert.toggle()
-                    }
-                }
-            }
-            if !self.isShowingSpeakingErrorAlert {
-                let activityVC = UIActivityViewController(activityItems: [fileURL], applicationActivities: nil)
-                UIApplication.shared.keyWindow?.rootViewController?.present(activityVC, animated: true, completion: nil)
-            }
-        } catch let error {
-            self.errorDescription = error.localizedDescription
-            isShowingSpeakingErrorAlert.toggle()
-        }
+        // All exports go through the chunked path: it waits for synthesis to
+        // finish before sharing, shows the progress UI, and the final merge
+        // encodes into the container implied by fileURL's extension (.m4a →
+        // AAC). The old single-utterance path presented the share sheet
+        // before synthesis completed and wrote CAF data into a .m4a name.
+        self.setup()
+        shareChunked(voice, fileURL: fileURL)
     }
     
     private func shareChunked(_ voice: String, fileURL: URL) {
@@ -679,23 +632,39 @@ internal class SpeakEasy: NSObject, ObservableObject {
         Swift.print("User requested export cancellation")
     }
     
-    private func mergeAudioFilesSync(_ inputFiles: [URL], outputURL: URL) {
+    /// Output settings for the merged export file. A `.m4a` destination gets
+    /// AAC so the container matches the extension; anything else keeps the
+    /// chunks' PCM format (CAF).
+    internal static func exportSettings(for outputURL: URL, processingFormat: AVAudioFormat) -> [String: Any] {
+        guard outputURL.pathExtension.lowercased() == "m4a" else {
+            return processingFormat.settings
+        }
+        return [
+            AVFormatIDKey: kAudioFormatMPEG4AAC,
+            AVSampleRateKey: processingFormat.sampleRate,
+            AVNumberOfChannelsKey: processingFormat.channelCount,
+            AVEncoderAudioQualityKey: AVAudioQuality.high.rawValue,
+        ]
+    }
+
+    internal func mergeAudioFilesSync(_ inputFiles: [URL], outputURL: URL) {
         do {
             try? FileManager.default.removeItem(at: outputURL)
-            
+
             guard !inputFiles.isEmpty else {
                 Swift.print("No input files to merge")
                 return
             }
-            
+
             // Get format from first file
             let firstFile = try AVAudioFile(forReading: inputFiles[0])
             let processingFormat = firstFile.processingFormat
-            
-            // Create output file with same format as input
+
+            // Create output file; AVAudioFile picks the container from the
+            // extension and converts the PCM buffers on write.
             let outputFile = try AVAudioFile(
                 forWriting: outputURL,
-                settings: processingFormat.settings,
+                settings: Self.exportSettings(for: outputURL, processingFormat: processingFormat),
                 commonFormat: processingFormat.commonFormat,
                 interleaved: processingFormat.isInterleaved
             )
