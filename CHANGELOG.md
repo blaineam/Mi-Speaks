@@ -5,6 +5,10 @@ All notable changes to Mi Speaks are documented here.
 ## Unreleased
 
 ### Internal
+- **Integer build numbers**: `CURRENT_PROJECT_VERSION` migrated from dotted
+  `1.0.24` to integer `25` across all targets/configs (app, Share, Widgets,
+  Watch, tests). First segment 25 > 1, so the new build sorts above every
+  prior dotted build on the App Store Connect train.
 - **Coverage ratchet**: `scripts/coverage-check.sh` runs the hermetic unit
   suite with code coverage and fails below `MIN_COVERAGE` (50% of app-logic
   lines — view bodies, share-extension UI, and generated code are explicitly
