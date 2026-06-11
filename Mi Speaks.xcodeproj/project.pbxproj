@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		080E1E9310BD7C731F59A455 /* SpeechCloudStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC87F3ABB42864B22FE850B4 /* SpeechCloudStore.swift */; };
 		0D2F44D32A6624FB006A5C05 /* EntitlementManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0D2F44D22A6624FB006A5C05 /* EntitlementManager.swift */; };
 		0D2F44D52A662553006A5C05 /* PurchaseManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0D2F44D42A662553006A5C05 /* PurchaseManager.swift */; };
 		0D2F44D72A662DB6006A5C05 /* Mi Speaks.storekit in Resources */ = {isa = PBXBuildFile; fileRef = 0D2F44D62A662DB6006A5C05 /* Mi Speaks.storekit */; };
@@ -29,9 +30,20 @@
 		0DC7D7C32A6355A50065EE97 /* Preview Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 0DC7D7C22A6355A50065EE97 /* Preview Assets.xcassets */; };
 		0DFC24412A6641D8001AECB8 /* HelpView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0DFC24402A6641D8001AECB8 /* HelpView.swift */; };
 		0E9C02986019436358E16FBF /* SpeechModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC09F0F6E18EBE95DF8AA38F /* SpeechModel.swift */; };
+		1A4C7C09B8E523FFA511C919 /* SentenceParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = EFE95A26ACB08FB6DC39743A /* SentenceParser.swift */; };
+		1F6DFB199947FE5628EF3564 /* Mi Speaks Watch.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = FC93B1E06904086C416EE81C /* Mi Speaks Watch.app */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		1F7DD9A4E3BAC29F4977775F /* WatchSpeechStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D18F0295A5A92DF2AC77482 /* WatchSpeechStore.swift */; };
+		268E144A58E8009D2243C728 /* LastReadStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = E9A55C03E51F41894A79BB9B /* LastReadStore.swift */; };
+		3BB22B9C7BC0A71C9374A332 /* WatchPlayerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A4DC3A2B3930BBC89DDA313 /* WatchPlayerView.swift */; };
+		40AF949680C791B1553437D4 /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = A2130EF8E9B394ABAAE14F50 /* Foundation.framework */; };
 		545E958247394839839C8CC4 /* MiSpeaksShortcuts.swift in Sources */ = {isa = PBXBuildFile; fileRef = 508D70FAE5B06EBDB885EA5D /* MiSpeaksShortcuts.swift */; };
 		5E11A7D8104E453A8A5AFFB9 /* AppStoreRatingManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = A4C9E5392960438A945C17DF /* AppStoreRatingManager.swift */; };
+		5F4A52239970C81557F9AE30 /* WidgetBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3009DFBB70253D4F3E6CC982 /* WidgetBridge.swift */; };
+		717D6ABD332271522D791E88 /* LastReadStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = E9A55C03E51F41894A79BB9B /* LastReadStore.swift */; };
+		72374885BB0F6131D071BBFB /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 1FBB3F79D8C59F2213C4DCB9 /* Foundation.framework */; };
 		7CCFCD1C7C95EC3ADAC76DA5 /* ImportContentIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = E2DC2B6D652420DFE6420587 /* ImportContentIntent.swift */; };
+		848BE84EB8AA75779EE46E73 /* SpeechModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC09F0F6E18EBE95DF8AA38F /* SpeechModel.swift */; };
+		8C8ACEEF40CA1A15E0B9BEAD /* WidgetBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3009DFBB70253D4F3E6CC982 /* WidgetBridge.swift */; };
 		A9389A8ECDE06CA37B727920 /* ProgressSyncStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 67BD030A19E86B88CD6492AD /* ProgressSyncStore.swift */; };
 		AABBCC001122334400556677 /* SpeakEasyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AABBCC111122334400556677 /* SpeakEasyTests.swift */; };
 		AABBCC021122334400556677 /* SpeechesManagerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AABBCC121122334400556677 /* SpeechesManagerTests.swift */; };
@@ -47,14 +59,24 @@
 		AFD2C2EEB1FD78CC671BE764 /* SpeechEntity.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1D4DD6507BC7B34971B98974 /* SpeechEntity.swift */; };
 		B131FE67F301710FFF065919 /* SpeechCloudStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC87F3ABB42864B22FE850B4 /* SpeechCloudStore.swift */; };
 		B1C744383A070A1AA1D28444 /* TTSRenderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2261326978C23B3AF88E1816 /* TTSRenderer.swift */; };
+		B37E2F2576920BC2AA102F2D /* AppRouter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10DD7EDA0025D32B18D7A5F8 /* AppRouter.swift */; };
+		B4072774ADCD6F52BBFA177D /* WatchPlayerModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 39DDB020CBC488381DE5006F /* WatchPlayerModel.swift */; };
 		BBE829CDB4A9CC17A56AF573 /* SentenceParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = EFE95A26ACB08FB6DC39743A /* SentenceParser.swift */; };
 		BC40D3332A7426E000418728 /* SpeechesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC40D3322A7426E000418728 /* SpeechesView.swift */; };
 		BC40D3352A7427AB00418728 /* SpeechesManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC40D3342A7427AB00418728 /* SpeechesManager.swift */; };
 		BC40D3372A74297500418728 /* Array+Ext.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC40D3362A74297500418728 /* Array+Ext.swift */; };
+		C04000C4BD9379F3B60423AE /* WatchPlayerModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 39DDB020CBC488381DE5006F /* WatchPlayerModel.swift */; };
+		C424DF3D211A24FCAF85F4A8 /* MiSpeaksWatchApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5E6C607F9AD1808D7210050 /* MiSpeaksWatchApp.swift */; };
+		C4DEDE06264DC8103EE78C2A /* WatchSpeechListView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7BFFFDC71736C3BA3DD02D7 /* WatchSpeechListView.swift */; };
+		C517752C125DEA8595A21F21 /* MiSpeaksWidgets.swift in Sources */ = {isa = PBXBuildFile; fileRef = E738E9D3BA981B142BCC4CCB /* MiSpeaksWidgets.swift */; };
 		C72604DCE6E3D3D3ECE7776D /* RenderIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2D6C1BE291BDD7ADFF2842A /* RenderIntents.swift */; };
 		C8BAFE34D223AC9474CBE943 /* PlaybackIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7BF933E4A637AA6D42542BA7 /* PlaybackIntents.swift */; };
+		D1BB62CB76370EDBFF766742 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 7F4B2B84BCD9AA830EE652DD /* Assets.xcassets */; };
+		D214279F087D757FF786123D /* Mi Speaks Widgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 72D46386AAEDC063B8776196 /* Mi Speaks Widgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		D280377A79CA53BEA0091524 /* SettingsIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 57D5D66FA71B833976E6A371 /* SettingsIntents.swift */; };
 		DD7EB1EBCEF24195ACFE57BF /* VoiceEntity.swift in Sources */ = {isa = PBXBuildFile; fileRef = D3FDDE082F2963FDB1103B4E /* VoiceEntity.swift */; };
+		E109EC79538D4D6885335C4A /* ProgressSyncStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 67BD030A19E86B88CD6492AD /* ProgressSyncStore.swift */; };
+		F2B4A479116ECB638EBC996F /* WatchSpeechStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D18F0295A5A92DF2AC77482 /* WatchSpeechStore.swift */; };
 		F978A25C41A5316EE5C0EEB9 /* AppRouter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10DD7EDA0025D32B18D7A5F8 /* AppRouter.swift */; };
 /* End PBXBuildFile section */
 
@@ -65,6 +87,13 @@
 			proxyType = 1;
 			remoteGlobalIDString = 0D80B1EA2A6590FD00224DB8;
 			remoteInfo = "Mi Speaks Share";
+		};
+		154C385FB610214CB4B249D9 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 0DC7D7B02A6355A20065EE97 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = E29CD0A9CE6410FD8C03CA6B;
+			remoteInfo = "Mi Speaks Watch";
 		};
 		AABBCC201122334400556677 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
@@ -80,9 +109,27 @@
 			remoteGlobalIDString = 0DC7D7B72A6355A20065EE97;
 			remoteInfo = "Mi Speaks";
 		};
+		F940AE4FFC280BDE2E5165B5 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 0DC7D7B02A6355A20065EE97 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = BA34270C4C48A2E502384B45;
+			remoteInfo = "Mi Speaks Widgets";
+		};
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXCopyFilesBuildPhase section */
+		0A49710AB6DC717A29534CF1 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				D214279F087D757FF786123D /* Mi Speaks Widgets.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		0D80B1F62A6590FD00224DB8 /* Embed Foundation Extensions */ = {
 			isa = PBXCopyFilesBuildPhase;
 			buildActionMask = 12;
@@ -92,6 +139,17 @@
 				0D80B1F52A6590FD00224DB8 /* Mi Speaks Share.appex in Embed Foundation Extensions */,
 			);
 			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		42D3426060225D789A98C5AA /* Embed Watch Content */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "$(CONTENTS_FOLDER_PATH)/Watch";
+			dstSubfolderSpec = 16;
+			files = (
+				1F6DFB199947FE5628EF3564 /* Mi Speaks Watch.app in Embed Watch Content */,
+			);
+			name = "Embed Watch Content";
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXCopyFilesBuildPhase section */
@@ -123,13 +181,25 @@
 		0DFC24402A6641D8001AECB8 /* HelpView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HelpView.swift; sourceTree = "<group>"; };
 		10DD7EDA0025D32B18D7A5F8 /* AppRouter.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AppRouter.swift; sourceTree = "<group>"; };
 		1D4DD6507BC7B34971B98974 /* SpeechEntity.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SpeechEntity.swift; sourceTree = "<group>"; };
+		1FBB3F79D8C59F2213C4DCB9 /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = Platforms/WatchOS.platform/Developer/SDKs/WatchOS11.0.sdk/System/Library/Frameworks/Foundation.framework; sourceTree = DEVELOPER_DIR; };
 		2261326978C23B3AF88E1816 /* TTSRenderer.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TTSRenderer.swift; sourceTree = "<group>"; };
+		3009DFBB70253D4F3E6CC982 /* WidgetBridge.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WidgetBridge.swift; sourceTree = "<group>"; };
+		39DDB020CBC488381DE5006F /* WatchPlayerModel.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WatchPlayerModel.swift; sourceTree = "<group>"; };
 		46E330D534BD4C495ECA75C2 /* SpeechIndexer.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SpeechIndexer.swift; sourceTree = "<group>"; };
+		4D18F0295A5A92DF2AC77482 /* WatchSpeechStore.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WatchSpeechStore.swift; sourceTree = "<group>"; };
 		508D70FAE5B06EBDB885EA5D /* MiSpeaksShortcuts.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MiSpeaksShortcuts.swift; sourceTree = "<group>"; };
 		57D5D66FA71B833976E6A371 /* SettingsIntents.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SettingsIntents.swift; sourceTree = "<group>"; };
+		62016D294878577F39C266AD /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		67BD030A19E86B88CD6492AD /* ProgressSyncStore.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ProgressSyncStore.swift; sourceTree = "<group>"; };
+		6E404DB53A41371BB01024D6 /* Mi Speaks Widgets.entitlements */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.entitlements; path = "Mi Speaks Widgets.entitlements"; sourceTree = "<group>"; };
+		72D46386AAEDC063B8776196 /* Mi Speaks Widgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = "Mi Speaks Widgets.appex"; sourceTree = BUILT_PRODUCTS_DIR; };
+		7A4DC3A2B3930BBC89DDA313 /* WatchPlayerView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WatchPlayerView.swift; sourceTree = "<group>"; };
 		7BF933E4A637AA6D42542BA7 /* PlaybackIntents.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PlaybackIntents.swift; sourceTree = "<group>"; };
+		7F4B2B84BCD9AA830EE652DD /* Assets.xcassets */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		9A3948F1C404AEFA3BA2C439 /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		A2130EF8E9B394ABAAE14F50 /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS18.0.sdk/System/Library/Frameworks/Foundation.framework; sourceTree = DEVELOPER_DIR; };
 		A4C9E5392960438A945C17DF /* AppStoreRatingManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppStoreRatingManager.swift; sourceTree = "<group>"; };
+		A626265870517A573A6BC266 /* Mi Speaks Watch.entitlements */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.entitlements; path = "Mi Speaks Watch.entitlements"; sourceTree = "<group>"; };
 		AABBCC101122334400556677 /* Mi SpeaksTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = "Mi SpeaksTests.xctest"; sourceTree = BUILT_PRODUCTS_DIR; };
 		AABBCC101122334400556688 /* Mi SpeaksUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = "Mi SpeaksUITests.xctest"; sourceTree = BUILT_PRODUCTS_DIR; };
 		AABBCC111122334400556677 /* SpeakEasyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpeakEasyTests.swift; sourceTree = "<group>"; };
@@ -143,6 +213,7 @@
 		AABBCC191122334400556688 /* MiSpeaksUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MiSpeaksUITests.swift; sourceTree = "<group>"; };
 		AABBCC1A1122334400556688 /* MiSpeaksUITestsLaunchTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MiSpeaksUITestsLaunchTests.swift; sourceTree = "<group>"; };
 		B2D6C1BE291BDD7ADFF2842A /* RenderIntents.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = RenderIntents.swift; sourceTree = "<group>"; };
+		B7BFFFDC71736C3BA3DD02D7 /* WatchSpeechListView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WatchSpeechListView.swift; sourceTree = "<group>"; };
 		BC40D3322A7426E000418728 /* SpeechesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpeechesView.swift; sourceTree = "<group>"; };
 		BC40D3342A7427AB00418728 /* SpeechesManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpeechesManager.swift; sourceTree = "<group>"; };
 		BC40D3362A74297500418728 /* Array+Ext.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Array+Ext.swift"; sourceTree = "<group>"; };
@@ -150,7 +221,11 @@
 		CC87F3ABB42864B22FE850B4 /* SpeechCloudStore.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SpeechCloudStore.swift; sourceTree = "<group>"; };
 		D3FDDE082F2963FDB1103B4E /* VoiceEntity.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = VoiceEntity.swift; sourceTree = "<group>"; };
 		E2DC2B6D652420DFE6420587 /* ImportContentIntent.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ImportContentIntent.swift; sourceTree = "<group>"; };
+		E5E6C607F9AD1808D7210050 /* MiSpeaksWatchApp.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MiSpeaksWatchApp.swift; sourceTree = "<group>"; };
+		E738E9D3BA981B142BCC4CCB /* MiSpeaksWidgets.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MiSpeaksWidgets.swift; sourceTree = "<group>"; };
+		E9A55C03E51F41894A79BB9B /* LastReadStore.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LastReadStore.swift; sourceTree = "<group>"; };
 		EFE95A26ACB08FB6DC39743A /* SentenceParser.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SentenceParser.swift; sourceTree = "<group>"; };
+		FC93B1E06904086C416EE81C /* Mi Speaks Watch.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "Mi Speaks Watch.app"; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -168,6 +243,14 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		1AA4DAF5E343420D2EB21144 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				40AF949680C791B1553437D4 /* Foundation.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		AABBCC301122334400556677 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
@@ -182,9 +265,25 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		D521D1FA71BBDEECFC71D664 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				72374885BB0F6131D071BBFB /* Foundation.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
+		0CEC10DFD33B199694D3726F /* iOS */ = {
+			isa = PBXGroup;
+			children = (
+				A2130EF8E9B394ABAAE14F50 /* Foundation.framework */,
+			);
+			name = iOS;
+			sourceTree = "<group>";
+		};
 		0D2F44D82A662E64006A5C05 /* Assets */ = {
 			isa = PBXGroup;
 			children = (
@@ -252,6 +351,8 @@
 				10DD7EDA0025D32B18D7A5F8 /* AppRouter.swift */,
 				EFE95A26ACB08FB6DC39743A /* SentenceParser.swift */,
 				2261326978C23B3AF88E1816 /* TTSRenderer.swift */,
+				3009DFBB70253D4F3E6CC982 /* WidgetBridge.swift */,
+				E9A55C03E51F41894A79BB9B /* LastReadStore.swift */,
 			);
 			path = Utilities;
 			sourceTree = "<group>";
@@ -265,6 +366,9 @@
 				AABBCC401122334400556677 /* Mi SpeaksTests */,
 				AABBCC401122334400556688 /* Mi SpeaksUITests */,
 				0DC7D7B92A6355A20065EE97 /* Products */,
+				A0D678C681DFEFFD11772D06 /* Frameworks */,
+				19A02B572B622883D92DFC83 /* Mi Speaks Widgets */,
+				380EEBF51A6684899FB85EF3 /* Mi Speaks Watch */,
 			);
 			sourceTree = "<group>";
 		};
@@ -275,6 +379,8 @@
 				0D80B1EB2A6590FD00224DB8 /* Mi Speaks Share.appex */,
 				AABBCC101122334400556677 /* Mi SpeaksTests.xctest */,
 				AABBCC101122334400556688 /* Mi SpeaksUITests.xctest */,
+				72D46386AAEDC063B8776196 /* Mi Speaks Widgets.appex */,
+				FC93B1E06904086C416EE81C /* Mi Speaks Watch.app */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -303,6 +409,33 @@
 			path = "Preview Content";
 			sourceTree = "<group>";
 		};
+		19A02B572B622883D92DFC83 /* Mi Speaks Widgets */ = {
+			isa = PBXGroup;
+			children = (
+				E738E9D3BA981B142BCC4CCB /* MiSpeaksWidgets.swift */,
+				62016D294878577F39C266AD /* Info.plist */,
+				6E404DB53A41371BB01024D6 /* Mi Speaks Widgets.entitlements */,
+			);
+			name = "Mi Speaks Widgets";
+			path = "Mi Speaks Widgets";
+			sourceTree = "<group>";
+		};
+		380EEBF51A6684899FB85EF3 /* Mi Speaks Watch */ = {
+			isa = PBXGroup;
+			children = (
+				E5E6C607F9AD1808D7210050 /* MiSpeaksWatchApp.swift */,
+				B7BFFFDC71736C3BA3DD02D7 /* WatchSpeechListView.swift */,
+				7A4DC3A2B3930BBC89DDA313 /* WatchPlayerView.swift */,
+				39DDB020CBC488381DE5006F /* WatchPlayerModel.swift */,
+				4D18F0295A5A92DF2AC77482 /* WatchSpeechStore.swift */,
+				9A3948F1C404AEFA3BA2C439 /* Info.plist */,
+				A626265870517A573A6BC266 /* Mi Speaks Watch.entitlements */,
+				7F4B2B84BCD9AA830EE652DD /* Assets.xcassets */,
+			);
+			name = "Mi Speaks Watch";
+			path = "Mi Speaks Watch";
+			sourceTree = "<group>";
+		};
 		683458ED7EA327C8BC4E4B12 /* AppIntents */ = {
 			isa = PBXGroup;
 			children = (
@@ -316,6 +449,23 @@
 			);
 			name = AppIntents;
 			path = AppIntents;
+			sourceTree = "<group>";
+		};
+		A0D678C681DFEFFD11772D06 /* Frameworks */ = {
+			isa = PBXGroup;
+			children = (
+				0CEC10DFD33B199694D3726F /* iOS */,
+				A2BC5599D4253AEF7205F7C2 /* watchOS */,
+			);
+			name = Frameworks;
+			sourceTree = "<group>";
+		};
+		A2BC5599D4253AEF7205F7C2 /* watchOS */ = {
+			isa = PBXGroup;
+			children = (
+				1FBB3F79D8C59F2213C4DCB9 /* Foundation.framework */,
+			);
+			name = watchOS;
 			sourceTree = "<group>";
 		};
 		AABBCC401122334400556677 /* Mi SpeaksTests */ = {
@@ -370,11 +520,15 @@
 				0DC7D7B52A6355A20065EE97 /* Frameworks */,
 				0DC7D7B62A6355A20065EE97 /* Resources */,
 				0D80B1F62A6590FD00224DB8 /* Embed Foundation Extensions */,
+				0A49710AB6DC717A29534CF1 /* Embed Foundation Extensions */,
+				42D3426060225D789A98C5AA /* Embed Watch Content */,
 			);
 			buildRules = (
 			);
 			dependencies = (
 				0D80B1F42A6590FD00224DB8 /* PBXTargetDependency */,
+				BBA2D599D958CE02C2C19D8A /* PBXTargetDependency */,
+				44E534A56E7A40ABB7C661F6 /* PBXTargetDependency */,
 			);
 			name = "Mi Speaks";
 			productName = "Mi Speaks";
@@ -416,6 +570,40 @@
 			productName = "Mi SpeaksUITests";
 			productReference = AABBCC101122334400556688 /* Mi SpeaksUITests.xctest */;
 			productType = "com.apple.product-type.bundle.ui-testing";
+		};
+		BA34270C4C48A2E502384B45 /* Mi Speaks Widgets */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 99947D64FA0F5B06B496148E /* Build configuration list for PBXNativeTarget "Mi Speaks Widgets" */;
+			buildPhases = (
+				B16836CE917F339798252717 /* Sources */,
+				1AA4DAF5E343420D2EB21144 /* Frameworks */,
+				33FAE258794810535BCBC5B2 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = "Mi Speaks Widgets";
+			productName = "Mi Speaks Widgets";
+			productReference = 72D46386AAEDC063B8776196 /* Mi Speaks Widgets.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+		E29CD0A9CE6410FD8C03CA6B /* Mi Speaks Watch */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = FA030B03100BF1E5B743DD45 /* Build configuration list for PBXNativeTarget "Mi Speaks Watch" */;
+			buildPhases = (
+				147E04E4294D1CC7794F7083 /* Sources */,
+				D521D1FA71BBDEECFC71D664 /* Frameworks */,
+				0E3EAA19BD5BEEAEF6D4F950 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = "Mi Speaks Watch";
+			productName = "Mi Speaks Watch";
+			productReference = FC93B1E06904086C416EE81C /* Mi Speaks Watch.app */;
+			productType = "com.apple.product-type.application";
 		};
 /* End PBXNativeTarget section */
 
@@ -460,6 +648,8 @@
 				0D80B1EA2A6590FD00224DB8 /* Mi Speaks Share */,
 				AABBCC501122334400556677 /* Mi SpeaksTests */,
 				AABBCC501122334400556688 /* Mi SpeaksUITests */,
+				BA34270C4C48A2E502384B45 /* Mi Speaks Widgets */,
+				E29CD0A9CE6410FD8C03CA6B /* Mi Speaks Watch */,
 			);
 		};
 /* End PBXProject section */
@@ -484,6 +674,21 @@
 				0DC5CD602E790CB100CBEE89 /* MiSpeaks.icon in Resources */,
 				0D4F51422BB5196F00E4B84B /* PrivacyInfo.xcprivacy in Resources */,
 				0DC7D7C02A6355A50065EE97 /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		0E3EAA19BD5BEEAEF6D4F950 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				D1BB62CB76370EDBFF766742 /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		33FAE258794810535BCBC5B2 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -545,6 +750,26 @@
 				C72604DCE6E3D3D3ECE7776D /* RenderIntents.swift in Sources */,
 				D280377A79CA53BEA0091524 /* SettingsIntents.swift in Sources */,
 				545E958247394839839C8CC4 /* MiSpeaksShortcuts.swift in Sources */,
+				5F4A52239970C81557F9AE30 /* WidgetBridge.swift in Sources */,
+				717D6ABD332271522D791E88 /* LastReadStore.swift in Sources */,
+				B4072774ADCD6F52BBFA177D /* WatchPlayerModel.swift in Sources */,
+				1F7DD9A4E3BAC29F4977775F /* WatchSpeechStore.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		147E04E4294D1CC7794F7083 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				C424DF3D211A24FCAF85F4A8 /* MiSpeaksWatchApp.swift in Sources */,
+				C4DEDE06264DC8103EE78C2A /* WatchSpeechListView.swift in Sources */,
+				3BB22B9C7BC0A71C9374A332 /* WatchPlayerView.swift in Sources */,
+				C04000C4BD9379F3B60423AE /* WatchPlayerModel.swift in Sources */,
+				F2B4A479116ECB638EBC996F /* WatchSpeechStore.swift in Sources */,
+				848BE84EB8AA75779EE46E73 /* SpeechModel.swift in Sources */,
+				E109EC79538D4D6885335C4A /* ProgressSyncStore.swift in Sources */,
+				080E1E9310BD7C731F59A455 /* SpeechCloudStore.swift in Sources */,
+				1A4C7C09B8E523FFA511C919 /* SentenceParser.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -572,6 +797,17 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		B16836CE917F339798252717 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				C517752C125DEA8595A21F21 /* MiSpeaksWidgets.swift in Sources */,
+				8C8ACEEF40CA1A15E0B9BEAD /* WidgetBridge.swift in Sources */,
+				268E144A58E8009D2243C728 /* LastReadStore.swift in Sources */,
+				B37E2F2576920BC2AA102F2D /* AppRouter.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -579,6 +815,12 @@
 			isa = PBXTargetDependency;
 			target = 0D80B1EA2A6590FD00224DB8 /* Mi Speaks Share */;
 			targetProxy = 0D80B1F32A6590FD00224DB8 /* PBXContainerItemProxy */;
+		};
+		44E534A56E7A40ABB7C661F6 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			name = "Mi Speaks Watch";
+			target = E29CD0A9CE6410FD8C03CA6B /* Mi Speaks Watch */;
+			targetProxy = 154C385FB610214CB4B249D9 /* PBXContainerItemProxy */;
 		};
 		AABBCC531122334400556677 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
@@ -589,6 +831,12 @@
 			isa = PBXTargetDependency;
 			target = 0DC7D7B72A6355A20065EE97 /* Mi Speaks */;
 			targetProxy = AABBCC211122334400556688 /* PBXContainerItemProxy */;
+		};
+		BBA2D599D958CE02C2C19D8A /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			name = "Mi Speaks Widgets";
+			target = BA34270C4C48A2E502384B45 /* Mi Speaks Widgets */;
+			targetProxy = F940AE4FFC280BDE2E5165B5 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -604,6 +852,37 @@
 /* End PBXVariantGroup section */
 
 /* Begin XCBuildConfiguration section */
+		04A040DA40D5304B53DA92F1 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = "Mi Speaks Watch/Mi Speaks Watch.entitlements";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1.0.23;
+				DEVELOPMENT_TEAM = 8ZVSPZYSVF;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "Mi Speaks Watch/Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = "Mi Speaks";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.4.4;
+				PRODUCT_BUNDLE_IDENTIFIER = "com.blaineam.Mi-Speaks.watchkitapp";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 4;
+				VALIDATE_PRODUCT = YES;
+				WATCHOS_DEPLOYMENT_TARGET = 26.0;
+			};
+			name = Release;
+		};
 		0D80B1F72A6590FD00224DB8 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -867,6 +1146,67 @@
 			};
 			name = Release;
 		};
+		6713739137A0C19C4334CAB4 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = "";
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_ENTITLEMENTS = "Mi Speaks Widgets/Mi Speaks Widgets.entitlements";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1.0.23;
+				DEVELOPMENT_TEAM = 8ZVSPZYSVF;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "Mi Speaks Widgets/Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = "Mi Speaks Widgets";
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.4.4;
+				PRODUCT_BUNDLE_IDENTIFIER = "com.blaineam.Mi-Speaks.Widgets";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		8B6EB63F90FEBEDC43723ED4 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = "Mi Speaks Watch/Mi Speaks Watch.entitlements";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1.0.23;
+				DEVELOPMENT_TEAM = 8ZVSPZYSVF;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "Mi Speaks Watch/Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = "Mi Speaks";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.4.4;
+				PRODUCT_BUNDLE_IDENTIFIER = "com.blaineam.Mi-Speaks.watchkitapp";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 4;
+				WATCHOS_DEPLOYMENT_TARGET = 26.0;
+			};
+			name = Debug;
+		};
 		AABBCC701122334400556677 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -949,6 +1289,38 @@
 			};
 			name = Release;
 		};
+		C0CD1C7E2ED95A8848D98DBE /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = "";
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_ENTITLEMENTS = "Mi Speaks Widgets/Mi Speaks Widgets.entitlements";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1.0.23;
+				DEVELOPMENT_TEAM = 8ZVSPZYSVF;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "Mi Speaks Widgets/Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = "Mi Speaks Widgets";
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.4.4;
+				PRODUCT_BUNDLE_IDENTIFIER = "com.blaineam.Mi-Speaks.Widgets";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -979,6 +1351,15 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
+		99947D64FA0F5B06B496148E /* Build configuration list for PBXNativeTarget "Mi Speaks Widgets" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				C0CD1C7E2ED95A8848D98DBE /* Release */,
+				6713739137A0C19C4334CAB4 /* Debug */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
 		AABBCC601122334400556677 /* Build configuration list for PBXNativeTarget "Mi SpeaksTests" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
@@ -993,6 +1374,15 @@
 			buildConfigurations = (
 				AABBCC701122334400556688 /* Debug */,
 				AABBCC711122334400556688 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		FA030B03100BF1E5B743DD45 /* Build configuration list for PBXNativeTarget "Mi Speaks Watch" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				04A040DA40D5304B53DA92F1 /* Release */,
+				8B6EB63F90FEBEDC43723ED4 /* Debug */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

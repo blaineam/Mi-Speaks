@@ -601,6 +601,14 @@ struct ContentView: View {
                 speechesManager.update(id: spek.speechId, playbackPosition: newPosition)
                 // Save current speech ID for restoration
                 savedSpeechId = spek.speechId.uuidString
+                // Feed the Resume Reading widget + Smart Stack relevance
+                if speechesManager.getSpeech(id: spek.speechId) != nil {
+                    WidgetBridge.updateLastRead(
+                        speechID: spek.speechId,
+                        title: SpeechIndexer.title(for: spek.speech),
+                        progressPercentage: spek.calcPlaybackPercentage()
+                    )
+                }
             }
             // Always save position for persistence
             savedPlaybackPosition = newPosition
