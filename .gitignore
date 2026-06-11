@@ -1,0 +1,11 @@
+# Xcode
+build/
+DerivedData/
+xcuserdata/
+*.xcuserstate
+.DS_Store
+
+# Screenshot pipeline (raw captures + framed renders are regenerated)
+screenshots/
+.build-ios-shots/
+.build-watch-shots/

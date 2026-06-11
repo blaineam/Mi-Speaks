@@ -77,6 +77,23 @@ final class WatchPlayerModel: NSObject, ObservableObject {
         self.currentWordRange = nil
     }
 
+    /// Deterministic mid-read state for App Store screenshots (see
+    /// `WatchScreenshotMode`): renders as if `word` in sentence
+    /// `sentenceIndex` were being spoken right now — without making a sound.
+    /// No utterance is queued, so transport stays inert.
+    func primeForScreenshot(sentenceIndex: Int, highlighting word: String) {
+        guard sentences.indices.contains(sentenceIndex) else { return }
+        currentSentenceIndex = sentenceIndex
+        let sentence = sentences[sentenceIndex].text as NSString
+        let found = sentence.range(of: word)
+        let range = found.location != NSNotFound
+            ? found
+            : NSRange(location: 0, length: min(8, sentence.length))
+        currentWordRange = range
+        playbackPosition = sentences[sentenceIndex].range.location + range.location
+        isSpeaking = true
+    }
+
     // MARK: - Transport
 
     func play() {

@@ -12,9 +12,14 @@ import SwiftUI
 struct MiSpeaksWatchApp: App {
     @StateObject private var store = WatchSpeechStore()
 
+    /// App Store screenshot scene "player" deep-links straight onto the demo
+    /// speech's player (`WatchScreenshotMode`); empty in normal runs.
+    @State private var path: [UUID] =
+        WatchScreenshotMode.scene == "player" ? [WatchScreenshotMode.playerSpeechID] : []
+
     var body: some Scene {
         WindowGroup {
-            NavigationStack {
+            NavigationStack(path: $path) {
                 WatchSpeechListView()
             }
             .environmentObject(store)

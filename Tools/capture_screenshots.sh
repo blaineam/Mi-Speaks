@@ -1,24 +1,54 @@
 #!/usr/bin/env bash
-# Mi Speaks App Store screenshots (iPhone + iPad).
+# Mi Speaks App Store screenshots (iPhone + iPad + Apple Watch).
 # Screenshot mode (SpeakEasy.init, gated by -MiSpeaksScreenshotMode) loads
 # fictional sample copy into the editor instead of the user's saved text.
 # Frame with docs/appstore-screenshots/MiSpeaks-{iphone,ipad}.monkr (Monkr CLI).
+#
+# Watch: the watch app's gated scenes (-MiSpeaksScreenshotScene player|list,
+# see WatchScreenshotMode in WatchSpeechStore.swift) render a fictional demo
+# library — player mid-read with the live word highlight, then the speech
+# list. Captured on an Apple Watch Series 11 46mm simulator (native 416x496 —
+# exactly the ASC APP_WATCH_SERIES_10 size) into screenshots/watch-46mm/, the
+# rawKey the shared update-screenshots.sh pipeline frames with
+# docs/appstore-screenshots/MiSpeaks-watch.monkr (.local-screenshots.conf).
+#
+# Usage: ./Tools/capture_screenshots.sh [all|iphone|ipad|watch]
 set -uo pipefail
 cd "$(dirname "$0")/.."
 BUNDLE=com.blaineam.Mi-Speaks
+WATCH_BUNDLE=com.blaineam.Mi-Speaks.watchkitapp
 IPHONE="${IPHONE_SIM:-iPhone 17 Pro Max}"
 IPAD="${IPAD_SIM:-iPad Pro 13-inch (M5)}"
+WATCH="${WATCH_SIM:-Apple Watch Series 11 (46mm)}"
 DD=.build-ios-shots
+WATCH_DD=.build-watch-shots
 PROJ=$(find . -name "*.xcodeproj" -maxdepth 3 | head -1)
+ONLY="${1:-all}"
 
-echo "• Building…"
-xcodebuild -project "$PROJ" -scheme "Mi Speaks" -destination "generic/platform=iOS Simulator" \
-  -configuration Debug -derivedDataPath "$DD" -allowProvisioningUpdates CODE_SIGNING_ALLOWED=NO build >/dev/null
-APP="$DD/Build/Products/Debug-iphonesimulator/Mi Speaks.app"
+# ── Audio: simulators play app audio out loud (this app literally talks).
+#    Mute the Mac for the capture windows only (builds stay unmuted) and
+#    restore the exact previous mute state afterwards — including on abnormal
+#    exit (trap).
+SAVED_MUTED=""
+MUTE_STARTED_AT=0
+mute_on() {
+  [ -n "$SAVED_MUTED" ] && return 0
+  SAVED_MUTED="$(osascript -e 'output muted of (get volume settings)')"
+  osascript -e 'set volume output muted true'
+  MUTE_STARTED_AT=$(date +%s)
+}
+mute_off() {
+  [ -z "$SAVED_MUTED" ] && return 0
+  osascript -e "set volume output muted $SAVED_MUTED" || true
+  echo "  (muted window: $(( $(date +%s) - MUTE_STARTED_AT ))s)"
+  SAVED_MUTED=""
+}
+trap mute_off EXIT
 
 cap() { # <sim> <subdir>
   local udid; udid=$(xcrun simctl list devices available | grep -F "$1 (" | head -1 | grep -oE '[0-9A-F-]{36}')
   [ -z "$udid" ] && { echo "  ✗ no sim: $1"; return; }
+  mute_on
   xcrun simctl boot "$udid" 2>/dev/null; xcrun simctl bootstatus "$udid" -b >/dev/null 2>&1
   xcrun simctl status_bar "$udid" override --time "9:41" --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3 2>/dev/null
   xcrun simctl install "$udid" "$APP"
@@ -27,7 +57,52 @@ cap() { # <sim> <subdir>
   xcrun simctl launch "$udid" "$BUNDLE" -MiSpeaksScreenshotMode 1 >/dev/null 2>&1
   sleep 6
   xcrun simctl io "$udid" screenshot "docs/appstore-screenshots/$2/raw/01-editor.png" 2>/dev/null && echo "  ✓ $2 01-editor"
+  xcrun simctl terminate "$udid" "$BUNDLE" 2>/dev/null
+  mute_off
 }
-cap "$IPHONE" iphone
-cap "$IPAD" ipad
-echo "• Frame: monkr render docs/appstore-screenshots/MiSpeaks-{iphone,ipad}.monkr --screenshots <raw/*> --out <dir> --save"
+
+cap_watch() {
+  local udid; udid=$(xcrun simctl list devices available | grep -F "$WATCH (" | head -1 | grep -oE '[0-9A-F-]{36}')
+  [ -z "$udid" ] && { echo "  ✗ no sim: $WATCH"; return; }
+  echo "• Building watch app…"
+  xcodebuild -project "$PROJ" -scheme "Mi Speaks Watch" \
+    -destination "platform=watchOS Simulator,id=$udid" -configuration Debug \
+    -derivedDataPath "$WATCH_DD" CODE_SIGNING_ALLOWED=NO build >/dev/null
+  local app
+  app=$(find "$WATCH_DD/Build/Products/Debug-watchsimulator" -maxdepth 1 -name "*.app" | head -1)
+  [ -z "$app" ] && { echo "  ✗ no watch .app built"; return; }
+  mute_on
+  xcrun simctl boot "$udid" 2>/dev/null; xcrun simctl bootstatus "$udid" -b >/dev/null 2>&1
+  xcrun simctl terminate "$udid" "$WATCH_BUNDLE" 2>/dev/null
+  xcrun simctl uninstall "$udid" "$WATCH_BUNDLE" 2>/dev/null
+  xcrun simctl install "$udid" "$app"
+  mkdir -p "screenshots/watch-46mm"
+  # Warm-up: first post-install launch can lose the launch-arg routing race.
+  xcrun simctl launch "$udid" "$WATCH_BUNDLE" >/dev/null 2>&1
+  sleep 3
+  local scene file
+  for entry in "player|01-player.png" "list|02-list.png"; do
+    scene="${entry%%|*}"; file="${entry#*|}"
+    xcrun simctl terminate "$udid" "$WATCH_BUNDLE" 2>/dev/null
+    xcrun simctl launch "$udid" "$WATCH_BUNDLE" -MiSpeaksScreenshotScene "$scene" >/dev/null 2>&1
+    sleep 4
+    xcrun simctl io "$udid" screenshot "screenshots/watch-46mm/$file" 2>/dev/null && echo "  ✓ watch-46mm/$file"
+  done
+  xcrun simctl terminate "$udid" "$WATCH_BUNDLE" 2>/dev/null
+  mute_off
+}
+
+if [ "$ONLY" = "all" ] || [ "$ONLY" = "iphone" ] || [ "$ONLY" = "ipad" ]; then
+  echo "• Building…"
+  xcodebuild -project "$PROJ" -scheme "Mi Speaks" -destination "generic/platform=iOS Simulator" \
+    -configuration Debug -derivedDataPath "$DD" -allowProvisioningUpdates CODE_SIGNING_ALLOWED=NO build >/dev/null
+  APP="$DD/Build/Products/Debug-iphonesimulator/Mi Speaks.app"
+  { [ "$ONLY" = "all" ] || [ "$ONLY" = "iphone" ]; } && cap "$IPHONE" iphone
+  { [ "$ONLY" = "all" ] || [ "$ONLY" = "ipad" ]; } && cap "$IPAD" ipad
+fi
+
+if [ "$ONLY" = "all" ] || [ "$ONLY" = "watch" ]; then
+  cap_watch
+fi
+
+echo "• Frame: ../_shared/update-screenshots.sh --skip-capture --no-upload (uses .local-screenshots.conf)"

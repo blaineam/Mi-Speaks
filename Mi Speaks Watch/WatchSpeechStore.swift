@@ -16,6 +16,50 @@
 import Combine
 import Foundation
 
+/// Gated App Store screenshot flow for the watch app, mirroring the phone's
+/// `-MiSpeaksScreenshotMode` (SpeakEasy.init): launching with
+///   -MiSpeaksScreenshotScene <list|player>
+/// loads fictional demo speeches instead of the user's synced library. The
+/// demo text is written straight into the local text cache, so no iCloud KVS
+/// payload, CloudKit fetch, or progress sync is involved — and `refresh()`
+/// is pinned so external KVS changes can't replace the demo list mid-capture.
+enum WatchScreenshotMode {
+    static var isActive: Bool { scene != nil }
+
+    /// The requested scene ("list" / "player"), if any.
+    static var scene: String? {
+        let args = ProcessInfo.processInfo.arguments
+        guard let flag = args.firstIndex(of: "-MiSpeaksScreenshotScene"),
+              args.indices.contains(flag + 1) else { return nil }
+        return args[flag + 1]
+    }
+
+    /// The speech the "player" scene opens mid-read.
+    static let playerSpeechID = UUID(uuidString: "AAAAAAAA-0000-0000-0000-000000000001")!
+
+    /// Fictional demo library: (id, text, fraction already read). The first
+    /// line doubles as the derived title, so keep it short.
+    static let demoSpeeches: [(id: UUID, text: String, progress: Double)] = [
+        (playerSpeechID,
+         "Listen Anywhere.\n"
+         + "Mi Speaks reads anything aloud, right from your wrist. "
+         + "Choose a voice you love and watch the words light up as lifelike speech follows along. "
+         + "Long reads sync from your iPhone, and your place is saved across every device. "
+         + "Press play on a walk, on the commute, or while dinner simmers.",
+         0.10),
+        (UUID(uuidString: "AAAAAAAA-0000-0000-0000-000000000002")!,
+         "The Art of Slow Mornings.\n"
+         + "There is a quiet kind of magic in the hour before the day begins. "
+         + "A kettle hums, light moves across the table, and nothing needs you yet.",
+         0.62),
+        (UUID(uuidString: "AAAAAAAA-0000-0000-0000-000000000003")!,
+         "Field Notes from the Trail.\n"
+         + "The ridge opened up just past the third switchback, and the whole valley appeared at once. "
+         + "We stopped counting miles and started counting hawks.",
+         0.07)
+    ]
+}
+
 final class WatchSpeechStore: ObservableObject {
 
     @Published private(set) var speeches: [Speech] = []
@@ -59,7 +103,11 @@ final class WatchSpeechStore: ObservableObject {
             }
         }
 
-        refresh()
+        if WatchScreenshotMode.isActive {
+            seedScreenshotDemo()
+        } else {
+            refresh()
+        }
     }
 
     deinit {
@@ -72,6 +120,7 @@ final class WatchSpeechStore: ObservableObject {
 
     /// Decode the speech list from KVS and overlay the freshest progress.
     func refresh() {
+        guard !WatchScreenshotMode.isActive else { return }   // demo list is pinned
         kvs.synchronize()
         var list: [Speech] = []
         if let data = kvs.data(forKey: Self.speechesKVSKey) {
@@ -91,6 +140,23 @@ final class WatchSpeechStore: ObservableObject {
                 self.speeches = updated
             }
         }
+    }
+
+    /// Build the fictional demo library for App Store screenshots: titles in
+    /// memory, text bodies in the local cache (so the player's normal
+    /// cached-text path serves them with no CloudKit/KVS traffic).
+    private func seedScreenshotDemo() {
+        var list: [Speech] = []
+        for demo in WatchScreenshotMode.demoSpeeches {
+            try? demo.text.write(to: cacheURL(for: demo.id), atomically: true, encoding: .utf8)
+            titles[demo.id.uuidString] = Self.deriveTitle(from: demo.text)
+            var speech = Speech()
+            speech.id = demo.id
+            speech.length = demo.text.count
+            speech.playbackPosition = Int(Double(demo.text.count) * demo.progress)
+            list.append(speech)
+        }
+        speeches = list
     }
 
     /// Record progress made on the watch (LWW; phone picks it up via KVS).

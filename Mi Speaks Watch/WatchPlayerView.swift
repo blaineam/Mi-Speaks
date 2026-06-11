@@ -150,5 +150,13 @@ struct WatchPlayerView: View {
             store.recordProgress(id: id, position: position)
         }
         loadState = .ready
+        // App Store screenshot: stage the reader animation mid-word, silently.
+        // Primed a beat after .ready so the ScrollView exists and its
+        // onChange(currentSentenceIndex) auto-scroll centers the sentence.
+        if WatchScreenshotMode.scene == "player" {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.7) {
+                player.primeForScreenshot(sentenceIndex: 2, highlighting: "lifelike")
+            }
+        }
     }
 }

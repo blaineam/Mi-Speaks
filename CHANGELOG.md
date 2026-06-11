@@ -2,6 +2,22 @@
 
 All notable changes to Mi Speaks are documented here.
 
+## Unreleased
+
+### Added
+- **Watch App Store screenshots**: the watch app gained a gated screenshot
+  flow (`-MiSpeaksScreenshotScene player|list`, mirroring the phone's
+  `-MiSpeaksScreenshotMode`) that loads a fictional demo library straight into
+  the local text cache — no iCloud KVS, CloudKit, or progress-sync traffic,
+  and the user's synced speeches are never shown. The player scene stages the
+  reader animation mid-word (silently, via
+  `WatchPlayerModel.primeForScreenshot`). `Tools/capture_screenshots.sh` gained
+  a `watch` leg (Apple Watch Series 11 46mm simulator, native 416x496 — the
+  ASC `APP_WATCH_SERIES_10` size, into `screenshots/watch-46mm/`), a device
+  filter argument, and Mac-mute around capture windows only;
+  `docs/appstore-screenshots/MiSpeaks-watch.monkr` (rose-gold Series 11 frame
+  on the Coral Voice gradient) frames the set via the shared Monkr pipeline.
+
 ## 1.5.0 — 2026-06-11
 
 ### Added
