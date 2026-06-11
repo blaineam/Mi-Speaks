@@ -4,6 +4,16 @@ All notable changes to Mi Speaks are documented here.
 
 ## Unreleased
 
+### Internal
+- **Coverage ratchet**: `scripts/coverage-check.sh` runs the hermetic unit
+  suite with code coverage and fails below `MIN_COVERAGE` (50% of app-logic
+  lines — view bodies, share-extension UI, and generated code are explicitly
+  excluded; see the script header). Wired into the local archive pipeline via
+  `PREBUILD_CMD` in `.local-ci.conf`. Raise the ratchet as coverage grows;
+  never lower it.
+- **LastReadStore tests**: 5 hermetic round-trip/corruption tests for the
+  app↔widget last-read bridge (was 0% covered).
+
 ### Added
 - **Watch App Store screenshots**: the watch app gained a gated screenshot
   flow (`-MiSpeaksScreenshotScene player|list`, mirroring the phone's
