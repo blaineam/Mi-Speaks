@@ -7,6 +7,7 @@
 //
 
 import AVFoundation
+import MediaPlayer
 import XCTest
 @testable import Mi_Speaks
 
@@ -53,6 +54,10 @@ final class MockSpeakingSynthesizer: SpeakingSynthesizer {
 
     func simulateFinish() {
         delegate?.speechSynthesizer?(dummy, didFinish: spokenUtterances.last!)
+    }
+
+    func simulateCancel() {
+        delegate?.speechSynthesizer?(dummy, didCancel: spokenUtterances.last!)
     }
 }
 
@@ -211,5 +216,222 @@ final class WatchPlayerModelTests: XCTestCase {
         mock.simulateWord(at: NSRange(location: 0, length: 6))
         player.pause()
         XCTAssertEqual(reports.last?.1, player.playbackPosition)
+    }
+
+    // MARK: - Scrub model (crown detents + skip buttons)
+
+    func testScrubMovesToSentenceStartWhenIdle() {
+        player.load(speechID: UUID(), text: text, position: 0)
+        player.scrub(to: 2)
+        XCTAssertEqual(player.currentSentenceIndex, 2)
+        XCTAssertEqual(player.playbackPosition, SentenceParser.parse(text)[2].range.location)
+        XCTAssertFalse(player.isSpeaking)
+        player.commitScrub()
+        XCTAssertTrue(mock.spokenUtterances.isEmpty, "idle scrubs must not start speech")
+    }
+
+    func testScrubClampsToBounds() {
+        player.load(speechID: UUID(), text: text, position: 0)
+        player.scrub(to: 99)
+        XCTAssertEqual(player.currentSentenceIndex, 2)
+        player.scrub(to: -5)
+        XCTAssertEqual(player.currentSentenceIndex, 0)
+    }
+
+    func testScrubWhilePlayingStopsAndCommitResumesAtNewSentence() {
+        player.load(speechID: UUID(), text: text, position: 0)
+        player.play()
+        mock.simulateStart()
+
+        player.scrub(to: 2)
+        XCTAssertEqual(mock.stopCount, 1)
+        XCTAssertTrue(player.isSpeaking, "transport state survives the scrub interruption")
+        mock.simulateCancel() // synthesizer acknowledges the stop
+        XCTAssertTrue(player.isSpeaking, "didCancel during a scrub must not flip to stopped")
+
+        player.commitScrub()
+        XCTAssertEqual(mock.spokenUtterances.count, 2)
+        XCTAssertEqual(mock.spokenUtterances[1].speechString, "Third ends it.")
+    }
+
+    func testContinuousScrubStopsSynthesizerOnce() {
+        player.load(speechID: UUID(), text: text, position: 0)
+        player.play()
+        mock.simulateStart()
+
+        player.scrub(to: 1)
+        player.scrub(to: 2)
+        player.scrub(to: 0)
+        XCTAssertEqual(mock.stopCount, 1, "one interruption per scrub gesture, not per detent")
+
+        player.commitScrub()
+        XCTAssertEqual(mock.spokenUtterances.last?.speechString, "First sentence here.")
+    }
+
+    func testScrubWhilePausedSettlesIdleAtNewPosition() {
+        player.load(speechID: UUID(), text: text, position: 0)
+        player.play()
+        mock.simulateStart()
+        player.pause()
+
+        player.scrub(to: 1)
+        XCTAssertEqual(mock.stopCount, 1, "the paused utterance is discarded")
+        XCTAssertFalse(player.isPaused)
+        XCTAssertFalse(player.isSpeaking)
+
+        player.commitScrub()
+        XCTAssertEqual(mock.spokenUtterances.count, 1, "paused scrubs settle idle; play restarts")
+
+        player.play()
+        XCTAssertEqual(mock.spokenUtterances.last?.speechString, "Second one follows!")
+    }
+
+    func testSkipForwardAndBackwardWhilePlaying() {
+        player.load(speechID: UUID(), text: text, position: 0)
+        player.play()
+        mock.simulateStart()
+
+        player.skipForward()
+        XCTAssertEqual(player.currentSentenceIndex, 1)
+        XCTAssertEqual(mock.spokenUtterances.last?.speechString, "Second one follows!")
+
+        player.skipBackward()
+        XCTAssertEqual(player.currentSentenceIndex, 0)
+        XCTAssertEqual(mock.spokenUtterances.last?.speechString, "First sentence here.")
+    }
+
+    func testSkipBackwardClampsAtStartWhileIdle() {
+        player.load(speechID: UUID(), text: text, position: 0)
+        player.skipBackward()
+        XCTAssertEqual(player.currentSentenceIndex, 0)
+        XCTAssertTrue(mock.spokenUtterances.isEmpty)
+    }
+
+    // MARK: - Silent-play guard rails
+
+    func testPlayWithoutContentSetsErrorInsteadOfSilence() {
+        player.play()
+        XCTAssertNotNil(player.playbackError)
+        XCTAssertTrue(mock.spokenUtterances.isEmpty)
+        XCTAssertFalse(player.isSpeaking)
+    }
+
+    func testLoadClearsPlaybackError() {
+        player.play()
+        XCTAssertNotNil(player.playbackError)
+        player.load(speechID: UUID(), text: text, position: 0)
+        XCTAssertNil(player.playbackError)
+    }
+
+    // MARK: - Voice + speed preferences
+
+    func testPlaybackSpeedMultiplierAppliesToUtterance() {
+        player.playbackSpeedMultiplier = 2.0
+        player.load(speechID: UUID(), text: text, position: 0)
+        player.play()
+        let expected = min(AVSpeechUtteranceMaximumSpeechRate, AVSpeechUtteranceDefaultSpeechRate * 2.0)
+        XCTAssertEqual(mock.spokenUtterances[0].rate, expected, accuracy: 0.001)
+    }
+
+    func testDefaultSpeedLeavesDefaultRate() {
+        player.load(speechID: UUID(), text: text, position: 0)
+        player.play()
+        XCTAssertEqual(mock.spokenUtterances[0].rate, AVSpeechUtteranceDefaultSpeechRate, accuracy: 0.001)
+    }
+
+    func testUnknownVoiceIdentifierFallsBackToDefaultVoice() {
+        player.preferredVoiceIdentifier = "com.example.not-a-voice"
+        player.preferredVoiceName = "Definitely Not Installed"
+        player.load(speechID: UUID(), text: text, position: 0)
+        player.play()
+        XCTAssertEqual(mock.spokenUtterances.count, 1, "unknown voice prefs must not block playback")
+    }
+
+    // MARK: - Now Playing publishing (Smart Stack truthfulness)
+
+    func testNowPlayingReflectsPlayPauseStopTransitions() {
+        let sink = MockNowPlayingSink()
+        player.nowPlaying = sink
+        player.nowPlayingTitle = "Test Speech"
+        player.load(speechID: UUID(), text: text, position: 0)
+
+        player.play()
+        mock.simulateStart()
+        XCTAssertEqual(sink.updates.last?.isPlaying, true)
+        XCTAssertEqual(sink.updates.last?.title, "Test Speech")
+
+        player.pause()
+        XCTAssertEqual(sink.updates.last?.isPlaying, false)
+
+        player.resume()
+        XCTAssertEqual(sink.updates.last?.isPlaying, true)
+
+        player.stop()
+        XCTAssertEqual(sink.clearCount, 1, "stop must clear the Now Playing tile")
+    }
+
+    func testNowPlayingFinishedSpeechReportsPausedAtFullProgress() {
+        let sink = MockNowPlayingSink()
+        player.nowPlaying = sink
+        player.load(speechID: UUID(), text: text, position: 0)
+        player.play()
+        for _ in 0..<3 {
+            mock.simulateStart()
+            mock.simulateFinish()
+        }
+        XCTAssertEqual(sink.updates.last?.isPlaying, false)
+        XCTAssertEqual(sink.updates.last?.position, text.count)
+    }
+}
+
+// MARK: - Now Playing mapping (pure)
+
+final class MockNowPlayingSink: NowPlayingUpdating {
+    struct Update {
+        let title: String
+        let isPlaying: Bool
+        let position: Int
+        let length: Int
+    }
+
+    var updates: [Update] = []
+    var clearCount = 0
+
+    func update(title: String, isPlaying: Bool, position: Int, length: Int) {
+        updates.append(Update(title: title, isPlaying: isPlaying, position: position, length: length))
+    }
+
+    func clear() {
+        clearCount += 1
+    }
+}
+
+final class NowPlayingMappingTests: XCTestCase {
+
+    func testPlayingMapsRateOne() {
+        let info = NowPlayingMapping.info(title: "A", isPlaying: true, position: 0, length: 100)
+        XCTAssertEqual(info[MPNowPlayingInfoPropertyPlaybackRate] as? Double, 1.0)
+    }
+
+    func testPausedMapsRateZero() {
+        let info = NowPlayingMapping.info(title: "A", isPlaying: false, position: 50, length: 100)
+        XCTAssertEqual(info[MPNowPlayingInfoPropertyPlaybackRate] as? Double, 0.0)
+    }
+
+    func testTitleAndMediaTypeMapped() {
+        let info = NowPlayingMapping.info(title: "My Speech", isPlaying: true, position: 0, length: 10)
+        XCTAssertEqual(info[MPMediaItemPropertyTitle] as? String, "My Speech")
+        XCTAssertEqual(info[MPNowPlayingInfoPropertyMediaType] as? UInt, MPNowPlayingInfoMediaType.audio.rawValue)
+    }
+
+    func testProgressFractionClampedAndOmittedForEmptyText() {
+        let half = NowPlayingMapping.info(title: "A", isPlaying: true, position: 50, length: 100)
+        XCTAssertEqual(half[MPNowPlayingInfoPropertyPlaybackProgress] as? Float, 0.5)
+
+        let over = NowPlayingMapping.info(title: "A", isPlaying: true, position: 200, length: 100)
+        XCTAssertEqual(over[MPNowPlayingInfoPropertyPlaybackProgress] as? Float, 1.0)
+
+        let empty = NowPlayingMapping.info(title: "A", isPlaying: true, position: 0, length: 0)
+        XCTAssertNil(empty[MPNowPlayingInfoPropertyPlaybackProgress])
     }
 }

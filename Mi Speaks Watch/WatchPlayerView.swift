@@ -2,11 +2,15 @@
 //  WatchPlayerView.swift
 //  Mi Speaks Watch
 //
-//  Reader animation: the current sentence is shown prominently with the
-//  word being spoken highlighted live (willSpeakRangeOfSpeechString);
-//  neighboring sentences are dimmed for context.
+//  Reader animation: the current sentence fills the screen with the word
+//  being spoken highlighted live (willSpeakRangeOfSpeechString); neighboring
+//  sentences are dimmed for context and auto-scroll keeps the current one
+//  centered. The digital crown scrubs through sentences with haptic detents;
+//  skip back/forward and play/pause live in the bottom toolbar, and a
+//  settings sheet picks the voice and playback speed.
 //
 
+import AVFoundation
 import SwiftUI
 
 struct WatchPlayerView: View {
@@ -16,6 +20,12 @@ struct WatchPlayerView: View {
     let speechID: UUID
 
     @State private var loadState: LoadState = .loading
+    @State private var crownIndex: Double = 0
+    @State private var isShowingSettings = false
+    @State private var scrubCommit: DispatchWorkItem?
+
+    @AppStorage("MiSpeaks.Watch.VoiceIdentifier") private var voiceIdentifier: String = ""
+    @AppStorage("MiSpeaks.Watch.PlaybackSpeed") private var playbackSpeed: Double = 1.0
 
     enum LoadState: Equatable {
         case loading
@@ -49,42 +59,81 @@ struct WatchPlayerView: View {
         .task {
             await loadText()
         }
+        .onChange(of: voiceIdentifier) { _, newValue in
+            player.preferredVoiceIdentifier = newValue.isEmpty ? nil : newValue
+        }
+        .onChange(of: playbackSpeed) { _, newValue in
+            player.playbackSpeedMultiplier = Float(newValue)
+        }
         .onDisappear {
+            scrubCommit?.cancel()
             if player.isSpeaking || player.isPaused {
                 player.stop()
             }
         }
     }
 
+    // MARK: - Reader
+
     private var playerBody: some View {
-        VStack(spacing: 6) {
-            ScrollViewReader { proxy in
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 8) {
-                        ForEach(visibleIndices, id: \.self) { index in
-                            sentenceView(at: index)
-                                .id(index)
-                        }
+        ScrollViewReader { proxy in
+            ScrollView {
+                VStack(alignment: .leading, spacing: 10) {
+                    if let error = player.playbackError {
+                        Label(error, systemImage: "speaker.slash")
+                            .font(.caption2)
+                            .foregroundStyle(.red)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    ForEach(visibleIndices, id: \.self) { index in
+                        sentenceView(at: index)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .id(index)
                     }
                 }
-                .onChange(of: player.currentSentenceIndex) { _, newIndex in
-                    withAnimation(.easeInOut(duration: 0.3)) {
-                        proxy.scrollTo(newIndex, anchor: .center)
-                    }
+                .padding(.horizontal, 4)
+                .padding(.bottom, 32) // keep the last line clear of the bottom bar
+            }
+            .onChange(of: player.currentSentenceIndex) { _, newIndex in
+                crownIndex = Double(newIndex)
+                withAnimation(.easeInOut(duration: 0.3)) {
+                    proxy.scrollTo(newIndex, anchor: .center)
                 }
             }
-
-            Gauge(value: Double(player.progressPercentage), in: 0...100) {
-                EmptyView()
+        }
+        .focusable()
+        .digitalCrownRotation(
+            $crownIndex,
+            from: 0,
+            through: Double(max(player.sentences.count - 1, 0)),
+            by: 1,
+            sensitivity: .medium,
+            isContinuous: false,
+            isHapticFeedbackEnabled: true
+        )
+        .onChange(of: crownIndex) { _, newValue in
+            let target = Int(newValue.rounded())
+            guard target != player.currentSentenceIndex else { return }
+            player.scrub(to: target)
+            scheduleScrubCommit()
+        }
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button {
+                    isShowingSettings = true
+                } label: {
+                    Image(systemName: "slider.horizontal.3")
+                }
+                .accessibilityLabel("Playback settings")
             }
-            .gaugeStyle(.accessoryLinearCapacity)
-            .tint(.accentColor)
+            ToolbarItemGroup(placement: .bottomBar) {
+                Button {
+                    player.skipBackward()
+                } label: {
+                    Image(systemName: "backward.fill")
+                }
+                .accessibilityLabel("Previous sentence")
 
-            HStack {
-                Text("\(player.progressPercentage)%")
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
-                Spacer()
                 Button {
                     if player.isSpeaking {
                         player.pause()
@@ -97,8 +146,32 @@ struct WatchPlayerView: View {
                 }
                 .buttonStyle(.borderedProminent)
                 .clipShape(Circle())
+                .accessibilityLabel(player.isSpeaking ? "Pause" : "Play")
+
+                Button {
+                    player.skipForward()
+                } label: {
+                    Image(systemName: "forward.fill")
+                }
+                .accessibilityLabel("Next sentence")
             }
         }
+        .sheet(isPresented: $isShowingSettings) {
+            WatchPlaybackSettingsView(
+                voiceIdentifier: $voiceIdentifier,
+                playbackSpeed: $playbackSpeed,
+                progressPercentage: player.progressPercentage
+            )
+        }
+    }
+
+    /// Debounce speech restart so crown detents don't re-speak every click;
+    /// playback resumes at the landing sentence once the crown settles.
+    private func scheduleScrubCommit() {
+        scrubCommit?.cancel()
+        let work = DispatchWorkItem { player.commitScrub() }
+        scrubCommit = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.6, execute: work)
     }
 
     /// Current sentence ± a small context window.
@@ -118,11 +191,15 @@ struct WatchPlayerView: View {
         if isCurrent, let wordRange = player.currentWordRange {
             Text(highlighted(sentence.text, wordRange: wordRange))
                 .font(.body)
-        } else {
+        } else if isCurrent {
             Text(sentence.text)
                 .font(.body)
-                .foregroundStyle(isCurrent ? .primary : .secondary)
-                .opacity(isCurrent ? 1.0 : 0.5)
+                .foregroundStyle(.primary)
+        } else {
+            Text(sentence.text)
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+                .opacity(0.6)
         }
     }
 
@@ -149,6 +226,10 @@ struct WatchPlayerView: View {
         player.onProgress = { id, position in
             store.recordProgress(id: id, position: position)
         }
+        player.nowPlayingTitle = store.title(for: speechID)
+        player.preferredVoiceIdentifier = voiceIdentifier.isEmpty ? nil : voiceIdentifier
+        player.playbackSpeedMultiplier = Float(playbackSpeed)
+        crownIndex = Double(player.currentSentenceIndex)
         loadState = .ready
         // App Store screenshot: stage the reader animation mid-word, silently.
         // Primed a beat after .ready so the ScrollView exists and its
@@ -156,6 +237,58 @@ struct WatchPlayerView: View {
         if WatchScreenshotMode.scene == "player" {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.7) {
                 player.primeForScreenshot(sentenceIndex: 2, highlighting: "lifelike")
+            }
+        }
+    }
+}
+
+// MARK: - Voice + speed settings
+
+struct WatchPlaybackSettingsView: View {
+    @Binding var voiceIdentifier: String
+    @Binding var playbackSpeed: Double
+    let progressPercentage: Int
+
+    @Environment(\.dismiss) private var dismiss
+
+    private static let speedOptions: [Double] = [0.5, 0.75, 1.0, 1.25, 1.5, 1.75, 2.0]
+
+    /// Installed voices for the user's language first, then the rest.
+    private var voices: [AVSpeechSynthesisVoice] {
+        let language = AVSpeechSynthesisVoice.currentLanguageCode()
+        let prefix = String(language.prefix(2))
+        return AVSpeechSynthesisVoice.speechVoices().sorted {
+            let lhsLocal = $0.language.hasPrefix(prefix)
+            let rhsLocal = $1.language.hasPrefix(prefix)
+            if lhsLocal != rhsLocal { return lhsLocal }
+            return $0.name < $1.name
+        }
+    }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    Picker("Voice", selection: $voiceIdentifier) {
+                        Text("Default").tag("")
+                        ForEach(voices, id: \.identifier) { voice in
+                            Text(voice.name).tag(voice.identifier)
+                        }
+                    }
+                    Picker("Speed", selection: $playbackSpeed) {
+                        ForEach(Self.speedOptions, id: \.self) { speed in
+                            Text(speed == 1.0 ? "1×" : String(format: "%g×", speed)).tag(speed)
+                        }
+                    }
+                } footer: {
+                    Text("\(progressPercentage)% read. Changes apply from the next sentence.")
+                }
+            }
+            .navigationTitle("Playback")
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Done") { dismiss() }
+                }
             }
         }
     }
