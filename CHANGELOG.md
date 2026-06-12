@@ -4,7 +4,38 @@ All notable changes to Mi Speaks are documented here.
 
 ## Unreleased
 
+### Fixed (build 26)
+- **Watch standalone library**: the iPhone now bulk-mirrors EVERY speech body
+  into the watch's CloudKit mirror on launch and on library change — a
+  one-shot whole-library migration plus incremental hash-diffed top-ups,
+  batched (20 records/op) with per-record success tracking so offline
+  failures retry on the next pass. Previously a body only mirrored when that
+  speech was saved on the phone, so the watch couldn't cold-load older
+  speeches without opening them on iPhone first.
+- **Watch silent play**: the player only speaks AFTER the asynchronous
+  watchOS audio-session activation completes (`.playback`/`.spokenAudio`,
+  `usesApplicationAudioSession`), instead of racing it — fixing no-sound
+  playback through the watch speaker when no Bluetooth route was connected.
+  Activation failures and missing content now surface as a visible error
+  state instead of silence.
+- **Watch Smart Stack truthfulness**: playback publishes title, playing vs.
+  paused rate, and progress to `MPNowPlayingInfoCenter` and answers remote
+  commands (play/pause/toggle + next/previous sentence), so the system Now
+  Playing tile reflects the real state.
+
+### Changed (build 26)
+- **Watch player redesign**: full-screen reader (current sentence prominent,
+  neighbors dimmed, auto-scroll keeps it centered), digital-crown scrubbing
+  through sentences with haptic detents (debounced resume at the landing
+  sentence), skip back/forward sentence buttons and a centered bottom-bar
+  transport, plus a playback-settings sheet for voice and speed (0.5×–2×,
+  watch-local, applied from the next sentence).
+
 ### Internal
+- **36 new hermetic unit tests** (307 total): cloud-mirror upsert planning
+  (hash diffing, one-shot migration, batching), the scrub model (crown
+  detents, skip, paused/idle edge cases), silent-play guard rails,
+  voice/speed utterance mapping, and Now Playing state mapping.
 - **Integer build numbers**: `CURRENT_PROJECT_VERSION` migrated from dotted
   `1.0.24` to integer `25` across all targets/configs (app, Share, Widgets,
   Watch, tests). First segment 25 > 1, so the new build sorts above every
