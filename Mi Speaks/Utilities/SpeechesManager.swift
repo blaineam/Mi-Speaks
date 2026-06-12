@@ -131,13 +131,33 @@ class SpeechesManager: ObservableObject {
                     }
                     self.isRestoring = false
                     self.hasRestored = true
+                    self.mirrorLibraryToCloud()
                 }
             } else {
                 DispatchQueue.main.async {
                     self.isRestoring = false
                     self.hasRestored = true
+                    self.mirrorLibraryToCloud()
                 }
             }
+        }
+    }
+
+    /// Bulk-upsert every speech body into the CloudKit watch mirror that
+    /// isn't already mirrored at its current content (hash-diffed and batched
+    /// inside SpeechCloudStore). Runs after launch restore and on external
+    /// library change, so the watch can cold-load any speech — including ones
+    /// saved before the mirror existed — without opening them on iPhone first.
+    func mirrorLibraryToCloud() {
+        guard SpeechCloudStore.shared.isEnabled else { return }
+        let speeches = self.speeches
+        DispatchQueue.global(qos: .utility).async {
+            let texts: [(id: UUID, text: String)] = speeches.compactMap { speech in
+                guard let text = ADadta.shared.string("Mi-Speaks-Speech-" + speech.id.uuidString),
+                      !text.isEmpty else { return nil }
+                return (speech.id, text)
+            }
+            SpeechCloudStore.shared.mirrorAll(texts: texts)
         }
     }
 
@@ -152,6 +172,9 @@ class SpeechesManager: ObservableObject {
         ProgressSyncStore.shared.mergeExternalChanges()
         self.applySyncedProgress()
         self.objectWillChange.send()
+        // Library changed externally — top up the watch's CloudKit mirror
+        // (no-op when every body is already mirrored at its current hash).
+        self.mirrorLibraryToCloud()
     }
 
     func sync() {

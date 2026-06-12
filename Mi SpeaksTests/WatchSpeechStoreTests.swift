@@ -149,3 +149,87 @@ final class WatchSpeechStoreTests: XCTestCase {
         XCTAssertEqual(store.title(for: id), "Speech")
     }
 }
+
+// MARK: - CloudKit mirror upsert planning (pure, hermetic)
+
+/// The phone-side bulk mirror that lets the watch cold-load any speech:
+/// hash diffing (one-shot migration + incremental no-op) and batching.
+final class SpeechCloudMirrorTests: XCTestCase {
+
+    private func makeTexts(_ count: Int) -> [(id: UUID, text: String)] {
+        return (0..<count).map { (UUID(), "Speech body number \($0).") }
+    }
+
+    // MARK: contentHash
+
+    func testContentHashIsStableAndDistinct() {
+        XCTAssertEqual(
+            SpeechCloudStore.contentHash("Hello"),
+            SpeechCloudStore.contentHash("Hello"),
+            "hash must be stable across calls (and launches — no seeded hashValue)"
+        )
+        XCTAssertNotEqual(SpeechCloudStore.contentHash("Hello"), SpeechCloudStore.contentHash("Hello!"))
+        XCTAssertEqual(SpeechCloudStore.contentHash("Hello").count, 64, "SHA-256 hex")
+    }
+
+    // MARK: pendingUpserts
+
+    func testEmptyMirrorStatePerformsOneShotMigration() {
+        let texts = makeTexts(5)
+        let pending = SpeechCloudStore.pendingUpserts(texts: texts, mirrored: [:])
+        XCTAssertEqual(pending.map { $0.id }, texts.map { $0.id }, "no mirror state → every body uploads")
+    }
+
+    func testAlreadyMirroredBodiesAreSkipped() {
+        let texts = makeTexts(3)
+        let mirrored = [texts[1].id.uuidString: SpeechCloudStore.contentHash(texts[1].text)]
+        let pending = SpeechCloudStore.pendingUpserts(texts: texts, mirrored: mirrored)
+        XCTAssertEqual(pending.map { $0.id }, [texts[0].id, texts[2].id])
+    }
+
+    func testEditedBodyBecomesPendingAgain() {
+        let id = UUID()
+        let mirrored = [id.uuidString: SpeechCloudStore.contentHash("old body")]
+        let pending = SpeechCloudStore.pendingUpserts(texts: [(id, "new body")], mirrored: mirrored)
+        XCTAssertEqual(pending.count, 1)
+    }
+
+    func testFullyMirroredLibraryIsIncrementalNoOp() {
+        let texts = makeTexts(4)
+        let mirrored = Dictionary(uniqueKeysWithValues: texts.map {
+            ($0.id.uuidString, SpeechCloudStore.contentHash($0.text))
+        })
+        XCTAssertTrue(SpeechCloudStore.pendingUpserts(texts: texts, mirrored: mirrored).isEmpty)
+    }
+
+    // MARK: batches
+
+    func testBatchesChunkAtBatchSizePreservingOrder() {
+        let texts = makeTexts(45)
+        let batches = SpeechCloudStore.batches(texts, size: 20)
+        XCTAssertEqual(batches.map { $0.count }, [20, 20, 5])
+        XCTAssertEqual(batches.flatMap { $0.map { $0.id } }, texts.map { $0.id })
+    }
+
+    func testBatchesExactMultipleAndEmpty() {
+        XCTAssertEqual(SpeechCloudStore.batches(makeTexts(40), size: 20).map { $0.count }, [20, 20])
+        XCTAssertTrue(SpeechCloudStore.batches([], size: 20).isEmpty)
+        XCTAssertTrue(SpeechCloudStore.batches(makeTexts(3), size: 0).isEmpty, "degenerate size must not crash")
+    }
+
+    func testDefaultBatchSizeStaysWellUnderCloudKitLimit() {
+        XCTAssertLessThanOrEqual(SpeechCloudStore.mirrorBatchSize, 400)
+        XCTAssertGreaterThan(SpeechCloudStore.mirrorBatchSize, 0)
+    }
+
+    // MARK: disabled store stays inert
+
+    func testMirrorAllOnDisabledStoreIsInert() {
+        // No injected database + disabled → must return before ever touching
+        // the lazy CKDatabase (which would spin up CloudKit in tests).
+        let store = SpeechCloudStore(isEnabled: false)
+        store.mirrorAll(texts: makeTexts(3))
+        store.upsert(id: UUID(), text: "body")
+        store.delete(id: UUID())
+    }
+}
