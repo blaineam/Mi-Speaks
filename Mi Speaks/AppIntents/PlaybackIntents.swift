@@ -137,6 +137,9 @@ struct SetVoiceIntent: AppIntent {
             throw MiSpeaksIntentError.voiceNotInstalled
         }
         UserDefaults.standard.set(voice.name, forKey: SpeakEasy.selectedVoiceDefaultsKey)
+        // Take effect immediately: a running read restarts the current
+        // sentence in the new voice instead of waiting for stop + replay.
+        SpeakEasy.shared.applyVoiceChange(named: voice.name)
         return .result(dialog: "Voice set to \(voice.name).")
     }
 }

@@ -347,6 +347,137 @@ final class WatchPlayerModelTests: XCTestCase {
         XCTAssertEqual(mock.spokenUtterances.count, 1, "unknown voice prefs must not block playback")
     }
 
+    // MARK: - Audio session policy (watch speaker)
+
+    func testAudioSessionSpecRoutesToSpeakerWithoutBluetooth() {
+        let spec = WatchPlayerModel.audioSessionSpec
+        XCTAssertEqual(spec.category, .playback)
+        XCTAssertEqual(spec.policy, .default,
+                       "longFormAudio is Bluetooth-only on watchOS; the DEFAULT policy is what allows the built-in speaker")
+        XCTAssertNotEqual(spec.policy, .longFormAudio)
+        XCTAssertEqual(spec.mode, .default, "Apple's documented watch-speaker configuration uses the default mode")
+    }
+
+    func testActivationWatchdogSpeaksWhenActivationNeverCompletes() {
+        player.activationTimeout = 0.05
+        player.sessionActivator = { _ in /* completion never called (observed on-device wedge) */ }
+        player.load(speechID: UUID(), text: text, position: 0)
+
+        player.play()
+        XCTAssertTrue(mock.spokenUtterances.isEmpty, "must wait for activation (silent-play fix)")
+
+        let exp = expectation(description: "watchdog fires")
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { exp.fulfill() }
+        wait(for: [exp], timeout: 2.0)
+
+        XCTAssertEqual(mock.spokenUtterances.count, 1, "timeout must fall through to speaking, never a dead play button")
+        XCTAssertNil(player.playbackError)
+    }
+
+    func testActivationFailureStillAttemptsSpeechWithVisibleError() {
+        player.sessionActivator = { completion in completion(false, "boom") }
+        player.load(speechID: UUID(), text: text, position: 0)
+
+        player.play()
+
+        XCTAssertEqual(mock.spokenUtterances.count, 1, "failure falls back to best-effort speech")
+        XCTAssertEqual(player.playbackError, "boom")
+
+        mock.simulateStart()
+        XCTAssertNil(player.playbackError, "error clears once audio actually starts")
+    }
+
+    func testActivationCompletionAfterWatchdogDoesNotDoubleSpeak() {
+        player.activationTimeout = 0.05
+        var lateCompletion: ((Bool, String?) -> Void)?
+        player.sessionActivator = { lateCompletion = $0 }
+        player.load(speechID: UUID(), text: text, position: 0)
+        player.play()
+
+        let exp = expectation(description: "watchdog fires")
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { exp.fulfill() }
+        wait(for: [exp], timeout: 2.0)
+        XCTAssertEqual(mock.spokenUtterances.count, 1)
+
+        lateCompletion?(true, nil) // the real activation finally lands
+        XCTAssertEqual(mock.spokenUtterances.count, 1, "once-only completion")
+    }
+
+    // MARK: - Instant voice / speed application
+
+    func testApplyVoiceWhileSpeakingRestartsCurrentSentenceImmediately() {
+        player.load(speechID: UUID(), text: text, position: 0)
+        player.play()
+        mock.simulateStart()
+        mock.simulateFinish() // now reading sentence 2
+
+        player.applyVoice(identifier: "com.example.new-voice")
+
+        XCTAssertEqual(mock.stopCount, 1, "the in-flight utterance stops")
+        XCTAssertEqual(mock.spokenUtterances.count, 3, "the current sentence restarts right away")
+        XCTAssertEqual(mock.spokenUtterances.last?.speechString, "Second one follows!",
+                       "restart stays on the SAME sentence")
+        XCTAssertEqual(player.preferredVoiceIdentifier, "com.example.new-voice")
+    }
+
+    func testApplyVoiceWhileIdleJustStoresPreference() {
+        player.load(speechID: UUID(), text: text, position: 0)
+        player.applyVoice(identifier: "com.example.new-voice")
+        XCTAssertTrue(mock.spokenUtterances.isEmpty)
+        XCTAssertEqual(player.preferredVoiceIdentifier, "com.example.new-voice")
+    }
+
+    func testApplySameVoiceIsANoOp() {
+        player.load(speechID: UUID(), text: text, position: 0)
+        player.applyVoice(identifier: "com.example.voice")
+        player.play()
+        mock.simulateStart()
+        player.applyVoice(identifier: "com.example.voice")
+        XCTAssertEqual(mock.stopCount, 0, "re-selecting the active voice must not restart speech")
+        XCTAssertEqual(mock.spokenUtterances.count, 1)
+    }
+
+    func testApplySpeedWhileSpeakingRestartsWithNewRate() {
+        player.load(speechID: UUID(), text: text, position: 0)
+        player.play()
+        mock.simulateStart()
+
+        player.applySpeed(multiplier: 2.0)
+
+        XCTAssertEqual(mock.spokenUtterances.count, 2)
+        let expected = min(AVSpeechUtteranceMaximumSpeechRate, AVSpeechUtteranceDefaultSpeechRate * 2.0)
+        XCTAssertEqual(mock.spokenUtterances.last?.rate ?? 0, expected, accuracy: 0.001)
+    }
+
+    // MARK: - Personal Voice gating (never speak with a voice that can't)
+
+    func testUnusableVoiceFallsBackToDefaultWithVisibleNotice() throws {
+        let installed = try XCTUnwrap(AVSpeechSynthesisVoice.speechVoices().first,
+                                      "test host has no synthesis voices")
+        player.voiceUsable = { _ in false } // e.g. Personal Voice, unauthorized on this device
+        player.preferredVoiceIdentifier = installed.identifier
+        player.load(speechID: UUID(), text: text, position: 0)
+
+        player.play()
+
+        XCTAssertEqual(mock.spokenUtterances.count, 1, "playback continues on the default voice")
+        XCTAssertNil(mock.spokenUtterances[0].voice, "the unusable voice must NOT be used")
+        XCTAssertNotNil(player.voiceNotice, "the fallback is visible, not silent")
+        XCTAssertTrue(player.voiceNotice?.contains(installed.name) ?? false)
+    }
+
+    func testUsableVoiceIsApplied() throws {
+        let installed = try XCTUnwrap(AVSpeechSynthesisVoice.speechVoices().first,
+                                      "test host has no synthesis voices")
+        player.preferredVoiceIdentifier = installed.identifier
+        player.load(speechID: UUID(), text: text, position: 0)
+
+        player.play()
+
+        XCTAssertEqual(mock.spokenUtterances[0].voice?.identifier, installed.identifier)
+        XCTAssertNil(player.voiceNotice)
+    }
+
     // MARK: - Now Playing publishing (Smart Stack truthfulness)
 
     func testNowPlayingReflectsPlayPauseStopTransitions() {

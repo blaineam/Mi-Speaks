@@ -66,6 +66,12 @@
 		B131FE67F301710FFF065919 /* SpeechCloudStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC87F3ABB42864B22FE850B4 /* SpeechCloudStore.swift */; };
 		B1C744383A070A1AA1D28444 /* TTSRenderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2261326978C23B3AF88E1816 /* TTSRenderer.swift */; };
 		B37E2F2576920BC2AA102F2D /* AppRouter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10DD7EDA0025D32B18D7A5F8 /* AppRouter.swift */; };
+		B11D0001AB10C0DE0001AB10 /* VoiceCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0DE0001AB10C0DE0001AB10 /* VoiceCatalog.swift */; };
+		B11D0002AB10C0DE0002AB10 /* VoiceCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0DE0001AB10C0DE0001AB10 /* VoiceCatalog.swift */; };
+		B11D0003AB10C0DE0003AB10 /* VoicePreviewer.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0DE0002AB10C0DE0002AB10 /* VoicePreviewer.swift */; };
+		B11D0004AB10C0DE0004AB10 /* VoicePreviewer.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0DE0002AB10C0DE0002AB10 /* VoicePreviewer.swift */; };
+		B11D0005AB10C0DE0005AB10 /* VoiceCatalogTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0DE0003AB10C0DE0003AB10 /* VoiceCatalogTests.swift */; };
+		B11D0006AB10C0DE0006AB10 /* VoicePreviewerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0DE0004AB10C0DE0004AB10 /* VoicePreviewerTests.swift */; };
 		B4072774ADCD6F52BBFA177D /* WatchPlayerModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 39DDB020CBC488381DE5006F /* WatchPlayerModel.swift */; };
 		B825B4B2EB290E068D648F32 /* IntentEntitiesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 09629773FE892C3681EABE38 /* IntentEntitiesTests.swift */; };
 		BBE829CDB4A9CC17A56AF573 /* SentenceParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = EFE95A26ACB08FB6DC39743A /* SentenceParser.swift */; };
@@ -191,6 +197,10 @@
 		1D4DD6507BC7B34971B98974 /* SpeechEntity.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SpeechEntity.swift; sourceTree = "<group>"; };
 		1FBB3F79D8C59F2213C4DCB9 /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = Platforms/WatchOS.platform/Developer/SDKs/WatchOS11.0.sdk/System/Library/Frameworks/Foundation.framework; sourceTree = DEVELOPER_DIR; };
 		2261326978C23B3AF88E1816 /* TTSRenderer.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TTSRenderer.swift; sourceTree = "<group>"; };
+		C0DE0001AB10C0DE0001AB10 /* VoiceCatalog.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = VoiceCatalog.swift; sourceTree = "<group>"; };
+		C0DE0002AB10C0DE0002AB10 /* VoicePreviewer.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = VoicePreviewer.swift; sourceTree = "<group>"; };
+		C0DE0003AB10C0DE0003AB10 /* VoiceCatalogTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = VoiceCatalogTests.swift; sourceTree = "<group>"; };
+		C0DE0004AB10C0DE0004AB10 /* VoicePreviewerTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = VoicePreviewerTests.swift; sourceTree = "<group>"; };
 		2421E6AC42706D3EBAFDB8CA /* WatchSpeechStoreTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WatchSpeechStoreTests.swift; sourceTree = "<group>"; };
 		3009DFBB70253D4F3E6CC982 /* WidgetBridge.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WidgetBridge.swift; sourceTree = "<group>"; };
 		33B5ED3D841C5D9EAB9EB2D2 /* ProgressSyncStoreTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ProgressSyncStoreTests.swift; sourceTree = "<group>"; };
@@ -365,6 +375,8 @@
 				10DD7EDA0025D32B18D7A5F8 /* AppRouter.swift */,
 				EFE95A26ACB08FB6DC39743A /* SentenceParser.swift */,
 				2261326978C23B3AF88E1816 /* TTSRenderer.swift */,
+				C0DE0001AB10C0DE0001AB10 /* VoiceCatalog.swift */,
+				C0DE0002AB10C0DE0002AB10 /* VoicePreviewer.swift */,
 				3009DFBB70253D4F3E6CC982 /* WidgetBridge.swift */,
 				E9A55C03E51F41894A79BB9B /* LastReadStore.swift */,
 			);
@@ -498,6 +510,8 @@
 				33B5ED3D841C5D9EAB9EB2D2 /* ProgressSyncStoreTests.swift */,
 				FF55B88F76177C5F07B8639B /* TTSRendererTests.swift */,
 				09629773FE892C3681EABE38 /* IntentEntitiesTests.swift */,
+				C0DE0003AB10C0DE0003AB10 /* VoiceCatalogTests.swift */,
+				C0DE0004AB10C0DE0004AB10 /* VoicePreviewerTests.swift */,
 				D283C7A1C6E9D4BE95A10509 /* WatchPlayerModelTests.swift */,
 				2421E6AC42706D3EBAFDB8CA /* WatchSpeechStoreTests.swift */,
 			);
@@ -774,6 +788,8 @@
 				5F4A52239970C81557F9AE30 /* WidgetBridge.swift in Sources */,
 				717D6ABD332271522D791E88 /* LastReadStore.swift in Sources */,
 				B4072774ADCD6F52BBFA177D /* WatchPlayerModel.swift in Sources */,
+				B11D0001AB10C0DE0001AB10 /* VoiceCatalog.swift in Sources */,
+				B11D0003AB10C0DE0003AB10 /* VoicePreviewer.swift in Sources */,
 				1F7DD9A4E3BAC29F4977775F /* WatchSpeechStore.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -786,6 +802,8 @@
 				C4DEDE06264DC8103EE78C2A /* WatchSpeechListView.swift in Sources */,
 				3BB22B9C7BC0A71C9374A332 /* WatchPlayerView.swift in Sources */,
 				C04000C4BD9379F3B60423AE /* WatchPlayerModel.swift in Sources */,
+				B11D0002AB10C0DE0002AB10 /* VoiceCatalog.swift in Sources */,
+				B11D0004AB10C0DE0004AB10 /* VoicePreviewer.swift in Sources */,
 				F2B4A479116ECB638EBC996F /* WatchSpeechStore.swift in Sources */,
 				848BE84EB8AA75779EE46E73 /* SpeechModel.swift in Sources */,
 				E109EC79538D4D6885335C4A /* ProgressSyncStore.swift in Sources */,
@@ -811,6 +829,8 @@
 				6DD635F2C8536BE05586210D /* ProgressSyncStoreTests.swift in Sources */,
 				26836083B33259CDD17E6930 /* TTSRendererTests.swift in Sources */,
 				B825B4B2EB290E068D648F32 /* IntentEntitiesTests.swift in Sources */,
+				B11D0005AB10C0DE0005AB10 /* VoiceCatalogTests.swift in Sources */,
+				B11D0006AB10C0DE0006AB10 /* VoicePreviewerTests.swift in Sources */,
 				45A86C076175674E6277F216 /* WatchPlayerModelTests.swift in Sources */,
 				03BCF23C049D9A242A00BB1C /* WatchSpeechStoreTests.swift in Sources */,
 			);

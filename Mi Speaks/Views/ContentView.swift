@@ -389,6 +389,11 @@ struct ContentView: View {
                 cachedVoiceNames = newVoices
             }
         }
+        .onChange(of: selectedVoiceName) { _, newName in
+            // Instant: mid-speech, the current sentence restarts in the new
+            // voice (also fires when the Set Voice intent writes defaults).
+            spek.applyVoiceChange(named: newName)
+        }
         .onChange(of: scenePhase) { _, newPhase in
             if newPhase == .active {
                 // Re-verify entitlements against StoreKit on every activation
@@ -473,7 +478,7 @@ struct ContentView: View {
             HelpView()
         })
         .sheet(isPresented: $showVoicePicker) {
-            VoicePickerView(voices: cachedVoiceNames, selectedVoice: $selectedVoiceName)
+            VoicePickerView(spek: spek, selectedVoice: $selectedVoiceName)
         }
         .alert(isPresented: $spek.isShowingSpeakingErrorAlert) {
             Alert(title: Text(spek.errorDescription ?? "An unknown error occurred, try again later. If the issue persists email support@millers.cloud"))
@@ -1003,30 +1008,59 @@ struct SentenceView: View {
 }
 
 struct VoicePickerView: View {
-    let voices: [String]
+    @ObservedObject var spek: SpeakEasy
     @Binding var selectedVoice: String
     @Environment(\.dismiss) private var dismiss
+    @StateObject private var previewer = VoicePreviewer()
+    @AppStorage(SpeakEasy.showAllLanguagesDefaultsKey) private var showAllLanguages = false
 
     var body: some View {
         NavigationView {
             List {
-                if voices.isEmpty {
-                    Text("Loading voices...")
-                        .foregroundColor(.secondary)
-                } else {
-                    ForEach(voices, id: \.self) { voiceName in
-                        Button(action: {
-                            selectedVoice = voiceName
-                            dismiss()
-                        }) {
+                Section {
+                    Toggle("Show All Languages", isOn: $showAllLanguages)
+                } footer: {
+                    if !showAllLanguages {
+                        Text("Showing voices for your language. Personal voices appear once authorized on this device.")
+                    }
+                }
+                Section {
+                    if spek.pickerVoices.isEmpty {
+                        Text("Loading voices...")
+                            .foregroundColor(.secondary)
+                    } else {
+                        ForEach(spek.pickerVoices, id: \.identifier) { voice in
                             HStack {
-                                Text(voiceName)
-                                    .foregroundColor(.primary)
-                                Spacer()
-                                if selectedVoice == voiceName {
-                                    Image(systemName: "checkmark")
+                                Button(action: {
+                                    selectedVoice = voice.name
+                                    dismiss()
+                                }) {
+                                    HStack {
+                                        VStack(alignment: .leading, spacing: 2) {
+                                            Text(voice.name)
+                                                .foregroundColor(.primary)
+                                            if showAllLanguages {
+                                                Text(voice.language)
+                                                    .font(.caption)
+                                                    .foregroundColor(.secondary)
+                                            }
+                                        }
+                                        Spacer()
+                                        if selectedVoice == voice.name {
+                                            Image(systemName: "checkmark")
+                                                .foregroundColor(.accentColor)
+                                        }
+                                    }
+                                }
+                                Button(action: {
+                                    previewer.preview(voice: voice)
+                                }) {
+                                    Image(systemName: "speaker.wave.2.circle.fill")
+                                        .font(.title2)
                                         .foregroundColor(.accentColor)
                                 }
+                                .buttonStyle(.borderless)
+                                .accessibilityLabel("Preview \(voice.name)")
                             }
                         }
                     }
@@ -1040,6 +1074,12 @@ struct VoicePickerView: View {
                         dismiss()
                     }
                 }
+            }
+            .onChange(of: showAllLanguages) { _, _ in
+                spek.refilterVoices()
+            }
+            .onDisappear {
+                previewer.stop()
             }
         }
     }

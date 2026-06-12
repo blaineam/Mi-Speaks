@@ -35,6 +35,8 @@ internal class SpeakEasy: NSObject, ObservableObject {
     static let selectedVoiceDefaultsKey = "MiSpeaks.SelectedVoice"
     /// UserDefaults key for the persisted playback speed.
     static let playbackSpeedDefaultsKey = "MiSpeaks.PlaybackSpeed"
+    /// UserDefaults key for the picker's "Show All Languages" toggle.
+    static let showAllLanguagesDefaultsKey = "MiSpeaks.ShowAllLanguageVoices"
 
     internal var errorDescription: String? = nil
     @Published var speech: String = ""
@@ -72,8 +74,9 @@ internal class SpeakEasy: NSObject, ObservableObject {
     private let synthesizer: AVSpeechSynthesizer = AVSpeechSynthesizer()
     // Initialize empty, will be populated asynchronously to avoid startup spam
     private var usableVoices: [AVSpeechSynthesisVoice] = []
-    // Cache voice names to avoid repeated map operations
-    private var cachedVoiceNames: [String] = []
+    // Published so pickers update the moment the async fetch (or a
+    // personal-voice authorization grant) lands — no fixed-delay caching.
+    @Published private(set) var cachedVoiceNames: [String] = []
     // Cache default voice to avoid creating new instances repeatedly
     private var defaultVoice: AVSpeechSynthesisVoice?
     @Published var isSpeaking: Bool = false
@@ -215,44 +218,48 @@ internal class SpeakEasy: NSObject, ObservableObject {
     func fetchPersonalVoices() {
         // Use background queue to avoid blocking main thread and reduce log spam
         DispatchQueue.global(qos: .background).async {
-            // Fetch all voices once to avoid repeated system calls
-            let allVoices = AVSpeechSynthesisVoice.speechVoices()
-            let preferredLanguage = UserDefaults.standard.stringArray(forKey: "AppleLanguages")?.first ?? "en"
-
-            // Filter to preferred language voices
-            let filteredVoices = allVoices.filter {
-                return $0.language.contains(preferredLanguage)
-            }.sorted(by: { a, b in
-                a.name < b.name
-            })
-
-            DispatchQueue.main.async {
-                self.usableVoices = filteredVoices
-                // Update cached voice names when voices are fetched
-                self.cachedVoiceNames = filteredVoices.map { $0.name }
-            }
+            // First pass with the CURRENT authorization status so the picker
+            // fills immediately; unauthorized personal voices are excluded
+            // (never show a voice that can't actually speak).
+            self.refreshUsableVoices(personalVoicesAllowed: VoiceCatalog.personalVoicesAuthorized)
 
             #if !targetEnvironment(macCatalyst)
-            // Personal voice is only available on iOS, not on Mac Catalyst
+            // Personal voice is only available on iOS, not on Mac Catalyst.
+            // Authorization is PER DEVICE — request it here, before listing.
             if #available(iOS 17.0, *) {
                 if !ProcessInfo.processInfo.isiOSAppOnMac {
-                    // Request authorization asynchronously, update voices if granted
                     AVSpeechSynthesizer.requestPersonalVoiceAuthorization() { status in
-                        if status == .authorized {
-                            // Re-fetch voices to include personal voices
-                            let updatedVoices = AVSpeechSynthesisVoice.speechVoices()
-                            let personalVoices = updatedVoices.filter { $0.language == preferredLanguage }
-                                .sorted(by: { a, b in a.name < b.name })
-                            DispatchQueue.main.async {
-                                self.usableVoices = personalVoices
-                                // Update cached voice names
-                                self.cachedVoiceNames = personalVoices.map { $0.name }
-                            }
-                        }
+                        // Re-list with the user's answer (grants add the
+                        // personal voices; denials keep them hidden).
+                        self.refreshUsableVoices(personalVoicesAllowed: status == .authorized)
                     }
                 }
             }
             #endif
+        }
+    }
+
+    /// Rebuild the picker list: locale-filtered (unless "Show All Languages"
+    /// is on), personal voices only when authorized, local voices first.
+    /// Callable from any queue; publishes on main.
+    private func refreshUsableVoices(personalVoicesAllowed: Bool) {
+        let filteredVoices = VoiceCatalog.displayVoices(
+            from: AVSpeechSynthesisVoice.speechVoices(),
+            localeIdentifier: VoiceCatalog.preferredLanguageIdentifier(),
+            showAllLanguages: UserDefaults.standard.bool(forKey: Self.showAllLanguagesDefaultsKey),
+            personalVoicesAllowed: personalVoicesAllowed
+        )
+        DispatchQueue.main.async {
+            self.usableVoices = filteredVoices
+            self.cachedVoiceNames = filteredVoices.map { $0.name }
+        }
+    }
+
+    /// Re-filter the already-authorized voice set (e.g. when the "Show All
+    /// Languages" toggle flips).
+    func refilterVoices() {
+        DispatchQueue.global(qos: .userInitiated).async {
+            self.refreshUsableVoices(personalVoicesAllowed: VoiceCatalog.personalVoicesAuthorized)
         }
     }
     
@@ -268,6 +275,33 @@ internal class SpeakEasy: NSObject, ObservableObject {
         // If voices haven't loaded yet, return cached default voice (created once in init)
         return defaultVoice
             ?? AVSpeechSynthesisVoice(language: "en-US")!
+    }
+
+    /// The filtered voice objects backing `voiceNames` (picker rows need
+    /// language captions and preview targets, not just names).
+    var pickerVoices: [AVSpeechSynthesisVoice] {
+        return usableVoices
+    }
+
+    /// Apply a voice selection IMMEDIATELY: mid-speech, the current sentence
+    /// restarts in the new voice (matching the watch behavior); otherwise the
+    /// next utterance simply uses it. Without this, sentence chaining kept
+    /// reading with `lastUsedVoice` until a manual stop + replay — the
+    /// "voice change doesn't take" bug.
+    func applyVoiceChange(named name: String) {
+        guard !name.isEmpty else { return }
+        let wasActivelySpeaking = isSpeaking && !isPaused
+        guard name != lastUsedVoice || !wasActivelySpeaking else { return }
+        lastUsedVoice = name
+        guard wasActivelySpeaking else { return }
+        // Restart the current sentence with the new voice. The brief hop
+        // lets the synthesizer deliver didCancel for the stopped utterance
+        // before the replacement starts (same pattern as didFinish chaining).
+        stop()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { [weak self] in
+            guard let self, !self.isSpeaking else { return }
+            self.speak(name)
+        }
     }
     
     internal func setup() {

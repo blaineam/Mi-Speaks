@@ -60,10 +60,12 @@ struct WatchPlayerView: View {
             await loadText()
         }
         .onChange(of: voiceIdentifier) { _, newValue in
-            player.preferredVoiceIdentifier = newValue.isEmpty ? nil : newValue
+            // Applies IMMEDIATELY: mid-speech the current sentence restarts
+            // in the new voice.
+            player.applyVoice(identifier: newValue)
         }
         .onChange(of: playbackSpeed) { _, newValue in
-            player.playbackSpeedMultiplier = Float(newValue)
+            player.applySpeed(multiplier: Float(newValue))
         }
         .onDisappear {
             scrubCommit?.cancel()
@@ -83,6 +85,12 @@ struct WatchPlayerView: View {
                         Label(error, systemImage: "speaker.slash")
                             .font(.caption2)
                             .foregroundStyle(.red)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    if let notice = player.voiceNotice {
+                        Label(notice, systemImage: "person.wave.2")
+                            .font(.caption2)
+                            .foregroundStyle(.yellow)
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }
                     ForEach(visibleIndices, id: \.self) { index in
@@ -250,29 +258,34 @@ struct WatchPlaybackSettingsView: View {
     let progressPercentage: Int
 
     @Environment(\.dismiss) private var dismiss
+    @AppStorage("MiSpeaks.Watch.ShowAllLanguages") private var showAllLanguages = false
 
     private static let speedOptions: [Double] = [0.5, 0.75, 1.0, 1.25, 1.5, 1.75, 2.0]
 
-    /// Installed voices for the user's language first, then the rest.
-    private var voices: [AVSpeechSynthesisVoice] {
-        let language = AVSpeechSynthesisVoice.currentLanguageCode()
-        let prefix = String(language.prefix(2))
-        return AVSpeechSynthesisVoice.speechVoices().sorted {
-            let lhsLocal = $0.language.hasPrefix(prefix)
-            let rhsLocal = $1.language.hasPrefix(prefix)
-            if lhsLocal != rhsLocal { return lhsLocal }
-            return $0.name < $1.name
+    private var selectedVoiceName: String {
+        guard !voiceIdentifier.isEmpty,
+              let voice = AVSpeechSynthesisVoice(identifier: voiceIdentifier) else {
+            return "Default"
         }
+        return voice.name
     }
 
     var body: some View {
         NavigationStack {
             Form {
                 Section {
-                    Picker("Voice", selection: $voiceIdentifier) {
-                        Text("Default").tag("")
-                        ForEach(voices, id: \.identifier) { voice in
-                            Text(voice.name).tag(voice.identifier)
+                    NavigationLink {
+                        WatchVoiceListView(
+                            voiceIdentifier: $voiceIdentifier,
+                            showAllLanguages: $showAllLanguages
+                        )
+                    } label: {
+                        HStack {
+                            Text("Voice")
+                            Spacer()
+                            Text(selectedVoiceName)
+                                .foregroundStyle(.secondary)
+                                .lineLimit(1)
                         }
                     }
                     Picker("Speed", selection: $playbackSpeed) {
@@ -281,7 +294,7 @@ struct WatchPlaybackSettingsView: View {
                         }
                     }
                 } footer: {
-                    Text("\(progressPercentage)% read. Changes apply from the next sentence.")
+                    Text("\(progressPercentage)% read. Changes apply immediately.")
                 }
             }
             .navigationTitle("Playback")
@@ -290,6 +303,103 @@ struct WatchPlaybackSettingsView: View {
                     Button("Done") { dismiss() }
                 }
             }
+        }
+    }
+}
+
+/// Voice list with per-voice preview, filtered to the user's language unless
+/// "All Languages" is on. Personal voices are listed only when this watch is
+/// actually authorized to speak with them (watchOS reports Personal Voice as
+/// unsupported, so in practice they are excluded here — never show a voice
+/// that can't speak).
+struct WatchVoiceListView: View {
+    @Binding var voiceIdentifier: String
+    @Binding var showAllLanguages: Bool
+
+    @Environment(\.dismiss) private var dismiss
+    @StateObject private var previewer = VoicePreviewer()
+    @State private var personalVoicesAllowed = VoiceCatalog.personalVoicesAuthorized
+
+    private var voices: [AVSpeechSynthesisVoice] {
+        VoiceCatalog.displayVoices(
+            from: AVSpeechSynthesisVoice.speechVoices(),
+            localeIdentifier: VoiceCatalog.preferredLanguageIdentifier(),
+            showAllLanguages: showAllLanguages,
+            personalVoicesAllowed: personalVoicesAllowed
+        )
+    }
+
+    var body: some View {
+        List {
+            Toggle("All Languages", isOn: $showAllLanguages)
+
+            voiceRow(name: "Default", language: nil, isSelected: voiceIdentifier.isEmpty) {
+                voiceIdentifier = ""
+            } preview: {
+                previewer.preview(name: "the default voice", voice: nil)
+            }
+
+            ForEach(voices, id: \.identifier) { voice in
+                voiceRow(
+                    name: voice.name,
+                    language: showAllLanguages ? voice.language : nil,
+                    isSelected: voiceIdentifier == voice.identifier
+                ) {
+                    voiceIdentifier = voice.identifier
+                } preview: {
+                    previewer.preview(voice: voice)
+                }
+            }
+        }
+        .navigationTitle("Voice")
+        .onAppear {
+            // Personal Voice authorization is per device; ask here so any
+            // device that does support it lists personal voices correctly.
+            AVSpeechSynthesizer.requestPersonalVoiceAuthorization { status in
+                DispatchQueue.main.async {
+                    personalVoicesAllowed = (status == .authorized)
+                }
+            }
+        }
+        .onDisappear {
+            previewer.stop()
+        }
+    }
+
+    @ViewBuilder
+    private func voiceRow(
+        name: String,
+        language: String?,
+        isSelected: Bool,
+        select: @escaping () -> Void,
+        preview: @escaping () -> Void
+    ) -> some View {
+        HStack(spacing: 6) {
+            Button(action: select) {
+                HStack {
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text(name).lineLimit(1)
+                        if let language {
+                            Text(language)
+                                .font(.caption2)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                    Spacer()
+                    if isSelected {
+                        Image(systemName: "checkmark")
+                            .foregroundStyle(.green)
+                    }
+                }
+            }
+            .buttonStyle(.plain)
+            Button(action: preview) {
+                Image(systemName: "speaker.wave.2.fill")
+                    .font(.caption)
+            }
+            .buttonStyle(.bordered)
+            .clipShape(Circle())
+            .accessibilityLabel("Preview \(name)")
         }
     }
 }

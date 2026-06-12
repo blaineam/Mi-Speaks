@@ -109,6 +109,25 @@ final class NowPlayingController: NowPlayingUpdating {
 
 final class WatchPlayerModel: NSObject, ObservableObject {
 
+    /// The audio-session shape playback uses, exposed for tests. The policy
+    /// MUST stay `.default`: on watchOS the `.longFormAudio` route-sharing
+    /// policy demands a Bluetooth route (route picker, no built-in speaker
+    /// on pre-11 systems), while the default policy routes to the built-in
+    /// speaker whenever no Bluetooth device is connected — which is exactly
+    /// what wrist TTS needs. Mode `.default` matches Apple's documented
+    /// watch-speaker configuration.
+    struct AudioSessionSpec: Equatable {
+        let category: AVAudioSession.Category
+        let mode: AVAudioSession.Mode
+        let policy: AVAudioSession.RouteSharingPolicy
+    }
+
+    static let audioSessionSpec = AudioSessionSpec(
+        category: .playback,
+        mode: .default,
+        policy: .default
+    )
+
     @Published private(set) var sentences: [SentenceParser.Sentence] = []
     @Published private(set) var currentSentenceIndex: Int = 0
     /// Word range within the *current sentence's* text (reader animation).
@@ -117,6 +136,9 @@ final class WatchPlayerModel: NSObject, ObservableObject {
     @Published private(set) var isPaused = false
     /// User-facing reason the last play attempt produced no audio.
     @Published private(set) var playbackError: String?
+    /// Non-fatal, user-visible note about voice resolution (e.g. a Personal
+    /// Voice that can't speak on this device falling back to the default).
+    @Published private(set) var voiceNotice: String?
 
     private(set) var speechID: UUID?
     private(set) var text: String = ""
@@ -129,6 +151,11 @@ final class WatchPlayerModel: NSObject, ObservableObject {
     /// legacy fallback. Missing/unknown values fall back to system default.
     var preferredVoiceIdentifier: String?
     var preferredVoiceName: String?
+    /// Last-line guard: a resolved voice that can't actually speak on this
+    /// device (Personal Voice without authorization) is dropped with a
+    /// visible notice instead of producing a silent fallback. Injectable
+    /// for tests.
+    var voiceUsable: (AVSpeechSynthesisVoice) -> Bool = { VoiceCatalog.isUsable($0) }
     /// Speed multiplier over the system default rate (matches the phone's
     /// SpeakEasy.playbackSpeed semantics). 1.0 = default.
     var playbackSpeedMultiplier: Float = 1.0
@@ -147,6 +174,12 @@ final class WatchPlayerModel: NSObject, ObservableObject {
     private var isActivating = false
     /// Set when audio session activation should be skipped (tests).
     private let managesAudioSession: Bool
+    /// Watchdog for the async watchOS session activation: if the completion
+    /// never lands (observed on-device as a dead play button), playback
+    /// proceeds best-effort after this many seconds instead of wedging.
+    var activationTimeout: TimeInterval = 3.0
+    /// Test seam: replaces the system session activation when set.
+    var sessionActivator: ((@escaping (Bool, String?) -> Void) -> Void)?
 
     init(synthesizer: SpeakingSynthesizer? = nil, managesAudioSession: Bool? = nil) {
         let isMocked = synthesizer != nil
@@ -181,6 +214,7 @@ final class WatchPlayerModel: NSObject, ObservableObject {
         self.currentSentenceIndex = SentenceParser.sentenceIndex(for: self.playbackPosition, in: sentences)
         self.currentWordRange = nil
         self.playbackError = nil
+        self.voiceNotice = nil
     }
 
     /// Deterministic mid-read state for App Store screenshots (see
@@ -224,11 +258,14 @@ final class WatchPlayerModel: NSObject, ObservableObject {
             guard let self else { return }
             self.onMain {
                 self.isActivating = false
-                guard success else {
-                    self.isSpeaking = false
+                if !success {
+                    // Best effort instead of a dead button: hand the audio
+                    // session back to the synthesizer (private, auto-managed,
+                    // default routing → built-in speaker when no Bluetooth)
+                    // and try to speak anyway. The error stays visible until
+                    // audio actually starts (didStart clears it).
                     self.playbackError = message ?? "Couldn't start audio. Try again."
-                    self.publishNowPlaying()
-                    return
+                    (self.synthesizer as? AVSpeechSynthesizer)?.usesApplicationAudioSession = false
                 }
                 self.speakCurrentSentence()
                 self.publishNowPlaying()
@@ -311,16 +348,39 @@ final class WatchPlayerModel: NSObject, ObservableObject {
         commitScrub()
     }
 
+    // MARK: - Live preference changes
+
+    /// Apply a new voice IMMEDIATELY: mid-speech the current sentence
+    /// restarts in the new voice (reusing the scrub machinery — stop, then
+    /// resume at the same sentence); idle/paused playback simply uses it on
+    /// the next utterance.
+    func applyVoice(identifier: String?) {
+        let normalized = (identifier?.isEmpty ?? true) ? nil : identifier
+        guard normalized != preferredVoiceIdentifier else { return }
+        preferredVoiceIdentifier = normalized
+        voiceNotice = nil
+        restartCurrentSentenceIfActive()
+    }
+
+    /// Apply a new speed immediately, with the same restart semantics.
+    func applySpeed(multiplier: Float) {
+        guard multiplier != playbackSpeedMultiplier else { return }
+        playbackSpeedMultiplier = multiplier
+        restartCurrentSentenceIfActive()
+    }
+
+    private func restartCurrentSentenceIfActive() {
+        guard isSpeaking, !isPaused, !sentences.isEmpty else { return }
+        scrub(to: currentSentenceIndex)
+        commitScrub()
+    }
+
     // MARK: - Internals
 
     private func speakCurrentSentence() {
         guard currentSentenceIndex >= 0, currentSentenceIndex < sentences.count else { return }
         let utterance = AVSpeechUtterance(string: sentences[currentSentenceIndex].text)
-        if let identifier = preferredVoiceIdentifier,
-           let voice = AVSpeechSynthesisVoice(identifier: identifier) {
-            utterance.voice = voice
-        } else if let name = preferredVoiceName,
-                  let voice = AVSpeechSynthesisVoice.speechVoices().first(where: { $0.name == name }) {
+        if let voice = resolvePreferredVoice() {
             utterance.voice = voice
         }
         if playbackSpeedMultiplier != 1.0 {
@@ -332,17 +392,50 @@ final class WatchPlayerModel: NSObject, ObservableObject {
         synthesizer.speak(utterance)
     }
 
+    /// Resolve the preferred voice, refusing voices that can't actually
+    /// speak on this device (Personal Voice without per-device
+    /// authorization — watchOS reports .unsupported). Returning nil keeps
+    /// the system default voice; the refusal is surfaced via `voiceNotice`.
+    private func resolvePreferredVoice() -> AVSpeechSynthesisVoice? {
+        var resolved: AVSpeechSynthesisVoice?
+        if let identifier = preferredVoiceIdentifier,
+           let voice = AVSpeechSynthesisVoice(identifier: identifier) {
+            resolved = voice
+        } else if let name = preferredVoiceName,
+                  let voice = AVSpeechSynthesisVoice.speechVoices().first(where: { $0.name == name }) {
+            resolved = voice
+        }
+        guard let resolved else { return nil }
+        guard voiceUsable(resolved) else {
+            onMain {
+                self.voiceNotice = "\(resolved.name) can't speak on this device — using the default voice."
+            }
+            return nil
+        }
+        return resolved
+    }
+
     /// Configure + activate the playback session, then report back. On
     /// watchOS activation is asynchronous; the completion is delivered via
-    /// the caller's `onMain` hop.
+    /// the caller's `onMain` hop. A watchdog guarantees the completion runs
+    /// at most once and never hangs the transport (timeout → best-effort
+    /// success so the play button can't go permanently dead).
     private func activateAudioSession(completion: @escaping (Bool, String?) -> Void) {
+        if let sessionActivator {
+            runWithWatchdog(sessionActivator, completion: completion)
+            return
+        }
         guard managesAudioSession else {
             completion(true, nil)
             return
         }
         let session = AVAudioSession.sharedInstance()
+        let spec = Self.audioSessionSpec
         do {
-            try session.setCategory(.playback, mode: .spokenAudio, options: [])
+            // Explicit DEFAULT route-sharing policy: the built-in speaker is
+            // only eligible under the default policy; .longFormAudio is
+            // Bluetooth-only (see audioSessionSpec doc).
+            try session.setCategory(spec.category, mode: spec.mode, policy: spec.policy, options: [])
         } catch {
             completion(false, "Audio setup failed: \(error.localizedDescription)")
             return
@@ -350,14 +443,16 @@ final class WatchPlayerModel: NSObject, ObservableObject {
         #if os(watchOS)
         // Async activation lets watchOS route to the speaker or Bluetooth and
         // keep the session alive wrist-down (with the audio background mode).
-        session.activate(options: []) { success, error in
-            if let error {
-                Swift.print("Watch audio session activation failed: \(error)")
-                completion(false, "Couldn't start audio: \(error.localizedDescription)")
-            } else {
-                completion(success, success ? nil : "Couldn't start audio. Try again.")
+        runWithWatchdog({ finish in
+            session.activate(options: []) { success, error in
+                if let error {
+                    Swift.print("Watch audio session activation failed: \(error)")
+                    finish(false, "Couldn't start audio: \(error.localizedDescription)")
+                } else {
+                    finish(success, success ? nil : "Couldn't start audio. Try again.")
+                }
             }
-        }
+        }, completion: completion)
         #else
         do {
             try session.setActive(true)
@@ -366,6 +461,29 @@ final class WatchPlayerModel: NSObject, ObservableObject {
             completion(false, "Couldn't start audio: \(error.localizedDescription)")
         }
         #endif
+    }
+
+    /// Run an async activation with a once-only completion and a timeout
+    /// fallback (timeout counts as success: speaking is the better failure
+    /// mode than a silently wedged transport).
+    private func runWithWatchdog(
+        _ activate: (@escaping (Bool, String?) -> Void) -> Void,
+        completion: @escaping (Bool, String?) -> Void
+    ) {
+        let responded = NSLock()
+        var done = false
+        let finishOnce: (Bool, String?) -> Void = { success, message in
+            responded.lock()
+            let alreadyDone = done
+            done = true
+            responded.unlock()
+            guard !alreadyDone else { return }
+            completion(success, message)
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + activationTimeout) {
+            finishOnce(true, nil)
+        }
+        activate(finishOnce)
     }
 
     private func deactivateAudioSession() {
@@ -408,6 +526,9 @@ extension WatchPlayerModel: AVSpeechSynthesizerDelegate {
         onMain {
             self.isSpeaking = true
             self.isPaused = false
+            // Audio is really flowing — clear any stale activation error
+            // from the best-effort fallback path.
+            self.playbackError = nil
             self.publishNowPlaying()
         }
     }
