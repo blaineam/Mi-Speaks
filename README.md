@@ -20,7 +20,9 @@ library and reading position across devices via iCloud.
 - Spotlight search of speech content with jump-back-in deep links
 - Shortcuts/Siri App Intents: import, play/pause/resume, set voice/speed,
   render text or sentence ranges to audio files, get/set settings
-- Resume Reading widget (home screen + lock screen) with Smart Stack relevance
+- Resume Reading widget (home screen + lock screen, small through large)
+  with Smart Stack relevance — while speech plays, the medium/large sizes
+  flip to a read-along face showing the sentence being spoken
 - Apple Watch app: standalone read-only player with on-watch synthesis,
   background audio, live word highlighting, and two-way progress sync
 
@@ -37,7 +39,8 @@ library and reading position across devices via iCloud.
 | `VoicePreviewer` | "Hi, I'm <name>." voice previews on a private audio session |
 | `ProgressSyncStore` | Cross-device progress (LWW over iCloud KVS) |
 | `SpeechCloudStore` | CloudKit private-DB mirror of speech text for the watch |
-| `Mi Speaks Widgets` | Resume Reading widget extension |
+| `Mi Speaks Widgets` | Resume Reading widget extension (resume + read-along faces) |
+| `WidgetBridge` / `LastReadStore` | App→widget feed (app-group snapshot, timeline reloads, Smart Stack relevance) |
 | `Mi Speaks Watch` | watchOS app (list + player + reader animation) |
 | `Mi Speaks Share` | Share extension (text/HTML → speech queue) |
 

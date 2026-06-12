@@ -103,6 +103,18 @@ internal class SpeakEasy: NSObject, ObservableObject {
 
     @Published var playedCount: Int = 0
     
+    /// The sentence the read head is on (feeds the widget's read-along face).
+    var currentSentenceText: String? {
+        guard allSentences.indices.contains(currentSentenceIndex) else { return nil }
+        return allSentences[currentSentenceIndex]
+    }
+
+    /// Invalidation token for the deferred sentence-chain hop in didFinish:
+    /// stop() bumps it so a stale closure scheduled before the stop can never
+    /// speak (the stop→quick-replay double-enqueue, i.e. the "repeats a
+    /// sentence" bug).
+    private var chainToken = 0
+
     func calcPlaybackPercentage() -> Int {
         guard self.speech.count > 0 else {
             return 0
@@ -298,8 +310,12 @@ internal class SpeakEasy: NSObject, ObservableObject {
         // lets the synthesizer deliver didCancel for the stopped utterance
         // before the replacement starts (same pattern as didFinish chaining).
         stop()
+        let token = chainToken
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { [weak self] in
-            guard let self, !self.isSpeaking else { return }
+            // Token + state check: if anything else stopped/started playback
+            // inside the hop, this restart is stale — speaking anyway would
+            // double-enqueue the sentence.
+            guard let self, token == self.chainToken, !self.isSpeaking else { return }
             self.speak(name)
         }
     }
@@ -795,6 +811,10 @@ internal class SpeakEasy: NSObject, ObservableObject {
         self.isPaused = false
         self.isSpeaking = false
         self.isStopping = true
+        // Kill any deferred sentence-chain hop scheduled before this stop —
+        // otherwise stop → quick play within the hop window double-enqueues
+        // the next sentence (utterance repeats).
+        self.chainToken += 1
         self.synthesizer.stopSpeaking(at: .immediate)
     }
     
@@ -878,8 +898,12 @@ extension SpeakEasy: AVSpeechSynthesizerDelegate {
 
                 // Continue with next sentence
                 currentSentenceIndex = nextIndex
+                let token = chainToken
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
-                    if !self.isStopping && self.lastUsedVoice != nil {
+                    // Token check: a stop() (and any replay it allowed) that
+                    // happened inside this 0.1s hop invalidates the chain, so
+                    // the next sentence can't get enqueued twice.
+                    if token == self.chainToken && !self.isStopping && self.lastUsedVoice != nil {
                         self.speak(self.lastUsedVoice!)
                     }
                 }

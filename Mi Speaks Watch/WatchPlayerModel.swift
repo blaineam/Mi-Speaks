@@ -7,9 +7,12 @@
 //  session (keeps reading wrist-down, routes to speaker/Bluetooth), and
 //  progress reporting into the cross-device LWW sync store.
 //
-//  Playback only starts after the audio session activation completes
-//  (watchOS activation is asynchronous) — speaking before that lands is the
-//  classic "silent play" failure when no Bluetooth route is connected.
+//  Playback only starts after the audio session activation completes —
+//  speaking before that lands is the classic "silent play" failure.
+//  Activation is SYNCHRONOUS setActive(true): on watchOS the asynchronous
+//  activate(options:completionHandler:) API is the long-form-audio dance
+//  that always routes to a Bluetooth device (route picker, never the
+//  built-in speaker) regardless of the category's route-sharing policy.
 //
 //  Also publishes truthful state to the system Now Playing center (Smart
 //  Stack tile) and answers remote commands, via NowPlayingController.
@@ -174,9 +177,9 @@ final class WatchPlayerModel: NSObject, ObservableObject {
     private var isActivating = false
     /// Set when audio session activation should be skipped (tests).
     private let managesAudioSession: Bool
-    /// Watchdog for the async watchOS session activation: if the completion
-    /// never lands (observed on-device as a dead play button), playback
-    /// proceeds best-effort after this many seconds instead of wedging.
+    /// Watchdog for injected (async) session activators: if the completion
+    /// never lands, playback proceeds best-effort after this many seconds
+    /// instead of wedging. The system path activates synchronously.
     var activationTimeout: TimeInterval = 3.0
     /// Test seam: replaces the system session activation when set.
     var sessionActivator: ((@escaping (Bool, String?) -> Void) -> Void)?
@@ -415,11 +418,13 @@ final class WatchPlayerModel: NSObject, ObservableObject {
         return resolved
     }
 
-    /// Configure + activate the playback session, then report back. On
-    /// watchOS activation is asynchronous; the completion is delivered via
-    /// the caller's `onMain` hop. A watchdog guarantees the completion runs
-    /// at most once and never hangs the transport (timeout → best-effort
-    /// success so the play button can't go permanently dead).
+    /// Configure + activate the playback session, then report back. The
+    /// system path activates SYNCHRONOUSLY via setActive(true) — see the
+    /// comment below for why watchOS must never use the asynchronous
+    /// activate(options:completionHandler:) long-form API. The injectable
+    /// `sessionActivator` (tests) still runs under a watchdog that
+    /// guarantees the completion fires at most once and never hangs the
+    /// transport (timeout → best-effort success, no dead play button).
     private func activateAudioSession(completion: @escaping (Bool, String?) -> Void) {
         if let sessionActivator {
             runWithWatchdog(sessionActivator, completion: completion)
@@ -440,27 +445,21 @@ final class WatchPlayerModel: NSObject, ObservableObject {
             completion(false, "Audio setup failed: \(error.localizedDescription)")
             return
         }
-        #if os(watchOS)
-        // Async activation lets watchOS route to the speaker or Bluetooth and
-        // keep the session alive wrist-down (with the audio background mode).
-        runWithWatchdog({ finish in
-            session.activate(options: []) { success, error in
-                if let error {
-                    Swift.print("Watch audio session activation failed: \(error)")
-                    finish(false, "Couldn't start audio: \(error.localizedDescription)")
-                } else {
-                    finish(success, success ? nil : "Couldn't start audio. Try again.")
-                }
-            }
-        }, completion: completion)
-        #else
+        // SYNCHRONOUS activation on every platform — including watchOS.
+        // activate(options:completionHandler:) is watchOS's long-form-audio
+        // activation: it demands a Bluetooth route (shows the route picker,
+        // never plays through the built-in speaker) no matter what
+        // route-sharing policy the category carries. Plain setActive(true)
+        // with the default policy routes to the built-in speaker when no
+        // Bluetooth device is connected, and to Bluetooth when one is —
+        // exactly the wrist-TTS behavior we want.
         do {
             try session.setActive(true)
             completion(true, nil)
         } catch {
+            Swift.print("Audio session activation failed: \(error)")
             completion(false, "Couldn't start audio: \(error.localizedDescription)")
         }
-        #endif
     }
 
     /// Run an async activation with a once-only completion and a timeout

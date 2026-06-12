@@ -18,6 +18,59 @@ struct ResumeReadingConfigIntent: WidgetConfigurationIntent {
     static let description = IntentDescription("Shows your most recent speech and reading progress.")
 }
 
+// MARK: - Resume Reading timeline (shared so it's unit-testable)
+
+struct ResumeReadingEntry: TimelineEntry {
+    let date: Date
+    let info: LastReadInfo?
+
+    /// Deep link straight back into playback of the last-read speech
+    /// (mispeaks://speech/<id>?play=1); nil when there is nothing to resume.
+    var deepLink: URL? {
+        guard let info else { return nil }
+        return AppRouter.deepLinkURL(for: info.speechID, autoplay: true)
+    }
+
+    static let placeholder = ResumeReadingEntry(
+        date: Date(),
+        info: LastReadInfo(
+            speechID: UUID(),
+            title: "The Adventures of Sherlock Holmes",
+            progressPercentage: 42,
+            updatedAt: Date()
+        )
+    )
+}
+
+struct ResumeReadingProvider: AppIntentTimelineProvider {
+    /// Injectable store read (tests use an isolated UserDefaults suite); the
+    /// widget reads the real app-group LastReadStore.
+    var loadInfo: () -> LastReadInfo? = { LastReadStore.load() }
+
+    /// The single entry every timeline/snapshot carries: the last-read
+    /// speech's title + progress %, with the deep link derived on the entry.
+    func currentEntry(date: Date = Date()) -> ResumeReadingEntry {
+        return ResumeReadingEntry(date: date, info: loadInfo())
+    }
+
+    func placeholder(in context: Context) -> ResumeReadingEntry {
+        return .placeholder
+    }
+
+    func snapshot(for configuration: ResumeReadingConfigIntent, in context: Context) async -> ResumeReadingEntry {
+        if context.isPreview {
+            return .placeholder
+        }
+        return currentEntry()
+    }
+
+    func timeline(for configuration: ResumeReadingConfigIntent, in context: Context) async -> Timeline<ResumeReadingEntry> {
+        // .never: the app reloads timelines explicitly whenever progress
+        // changes (WidgetBridge.updateLastRead), so no polling schedule.
+        return Timeline(entries: [currentEntry()], policy: .never)
+    }
+}
+
 enum WidgetBridge {
     static let resumeWidgetKind = "ResumeReadingWidget"
 
@@ -26,18 +79,36 @@ enum WidgetBridge {
     static let relevanceWindow: TimeInterval = 4 * 60 * 60
 
     /// Record the most recently read speech and refresh widget surfaces.
-    static func updateLastRead(speechID: UUID, title: String, progressPercentage: Int) {
+    ///
+    /// `isPlaying` + `currentSentence` feed the widget's read-along face
+    /// (medium/large families show the sentence being spoken). Reloads are
+    /// throttled by the visible-change guard below, so while speaking the
+    /// timeline refreshes on sentence boundaries / whole-percent changes —
+    /// and those reloads don't count against the WidgetKit budget while the
+    /// app is foreground or holds an active audio session (both true during
+    /// TTS playback).
+    static func updateLastRead(
+        speechID: UUID,
+        title: String,
+        progressPercentage: Int,
+        isPlaying: Bool = false,
+        currentSentence: String? = nil
+    ) {
         let info = LastReadInfo(
             speechID: speechID,
             title: title,
             progressPercentage: progressPercentage,
-            updatedAt: Date()
+            updatedAt: Date(),
+            isPlaying: isPlaying,
+            currentSentence: isPlaying ? currentSentence : nil
         )
         // Avoid churn: only push when something visible changed.
         if let existing = LastReadStore.load(),
            existing.speechID == info.speechID,
            existing.title == info.title,
-           existing.progressPercentage == info.progressPercentage {
+           existing.progressPercentage == info.progressPercentage,
+           (existing.isPlaying ?? false) == isPlaying,
+           existing.currentSentence == info.currentSentence {
             return
         }
         LastReadStore.save(info)

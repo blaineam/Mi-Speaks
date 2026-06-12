@@ -14,6 +14,35 @@ struct LastReadInfo: Codable, Equatable {
     var title: String
     var progressPercentage: Int
     var updatedAt: Date
+    /// True while the speech is actively being spoken — drives the widget's
+    /// read-along face. Optional so snapshots written by older builds (which
+    /// never encoded the key) still decode.
+    var isPlaying: Bool?
+    /// The sentence being spoken right now (read-along); nil when idle or
+    /// written by an older build.
+    var currentSentence: String?
+
+    init(
+        speechID: UUID,
+        title: String,
+        progressPercentage: Int,
+        updatedAt: Date,
+        isPlaying: Bool? = nil,
+        currentSentence: String? = nil
+    ) {
+        self.speechID = speechID
+        self.title = title
+        self.progressPercentage = progressPercentage
+        self.updatedAt = updatedAt
+        self.isPlaying = isPlaying
+        self.currentSentence = currentSentence
+    }
+
+    /// The widget's read-along face shows only while audio is really flowing
+    /// AND we know what sentence to display.
+    var isReadingAlong: Bool {
+        return (isPlaying ?? false) && !(currentSentence ?? "").isEmpty
+    }
 }
 
 enum LastReadStore {

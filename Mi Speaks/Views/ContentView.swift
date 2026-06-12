@@ -607,16 +607,18 @@ struct ContentView: View {
                 // Save current speech ID for restoration
                 savedSpeechId = spek.speechId.uuidString
                 // Feed the Resume Reading widget + Smart Stack relevance
-                if speechesManager.getSpeech(id: spek.speechId) != nil {
-                    WidgetBridge.updateLastRead(
-                        speechID: spek.speechId,
-                        title: SpeechIndexer.title(for: spek.speech),
-                        progressPercentage: spek.calcPlaybackPercentage()
-                    )
-                }
+                pushResumeWidgetSnapshot()
             }
             // Always save position for persistence
             savedPlaybackPosition = newPosition
+        }
+        .onReceive(spek.$isSpeaking.removeDuplicates()) { _ in
+            // Transport edges (play/pause/stop) must flip the widget between
+            // its read-along and resume faces immediately — position events
+            // alone would leave a stale "Now Reading" sentence after a stop.
+            if entitlementManager.hasPremium {
+                pushResumeWidgetSnapshot()
+            }
         }
         .padding()
         .tint(.accentColor)
@@ -638,6 +640,22 @@ struct ContentView: View {
         }
     }
     
+    /// Feed the Resume Reading widget: title + progress always, plus the
+    /// playback state and current sentence that drive the medium/large
+    /// families' read-along face while speech is playing. WidgetBridge
+    /// dedupes, so timeline reloads land only on sentence boundaries,
+    /// whole-percent changes, and transport edges.
+    private func pushResumeWidgetSnapshot() {
+        guard speechesManager.getSpeech(id: spek.speechId) != nil else { return }
+        WidgetBridge.updateLastRead(
+            speechID: spek.speechId,
+            title: SpeechIndexer.title(for: spek.speech),
+            progressPercentage: spek.calcPlaybackPercentage(),
+            isPlaying: spek.isSpeaking && !spek.isPaused,
+            currentSentence: spek.currentSentenceText
+        )
+    }
+
     private func restorePlaybackPosition() {
         // Restore the correct speech and playback position for premium users
         if entitlementManager.hasPremium {

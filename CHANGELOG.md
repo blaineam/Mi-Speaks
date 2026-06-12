@@ -4,6 +4,48 @@ All notable changes to Mi Speaks are documented here.
 
 ## Unreleased
 
+### Fixed (build 28)
+- **Watch speaker playback, for real this time**: build 27's policy fix was
+  not enough — the watch still refused to play through its built-in speaker
+  because the player used watchOS's *asynchronous*
+  `activate(options:completionHandler:)` session activation. That API is the
+  long-form-audio flow: it always demands a Bluetooth route (presents the
+  route picker, never the built-in speaker) regardless of the category's
+  route-sharing policy. Playback now activates with plain synchronous
+  `setActive(true)` on the `.playback` category with the DEFAULT
+  route-sharing policy, which routes to the built-in speaker when no
+  Bluetooth device is connected and to Bluetooth when one is. No code path
+  sets `.longFormAudio` or calls the async activation anymore (pinned by
+  unit tests).
+- **Sentence double-enqueue guard**: stopping playback and replaying within
+  the brief sentence-chaining hop could enqueue the next sentence twice
+  (an utterance repeated). The deferred chain hop (and the instant
+  voice-change restart) now carries an invalidation token that any stop
+  bumps, so stale closures can never speak.
+
+### Added (build 28)
+- **Read-along widget**: while a speech is playing, the medium and large
+  Resume Reading widget sizes flip to a read-along face showing the sentence
+  currently being spoken (accent highlight bar, animated waveform, progress
+  and title beneath) — like the main app's reader. Word-level highlight
+  isn't possible in a timeline widget (WidgetKit has no sub-second refresh),
+  so read-along is sentence-granular: the app reloads the widget timeline on
+  sentence boundaries and whole-percent changes (those reloads are
+  budget-exempt while the app is foreground or holds the active TTS audio
+  session), and transport changes flip the face immediately. Stopping
+  returns the widget to its resume face.
+- **Large widget + styling pass**: added the `systemLarge` family and
+  polished all faces — consistent uppercase section headers, clearer type
+  hierarchy, tinted progress gauges, `widgetAccentable` marks for
+  tinted/accented home screens, and a roomier large resume layout.
+
+### Tests (build 28)
+- New `ResumeReadingProviderTests` (7 tests): the widget timeline provider's
+  entry carries the last-read speech's title + progress % from
+  `LastReadStore` and a deep link that routes back to playback through
+  `AppRouter` (store round-trip already covered by `LastReadStoreTests`).
+  The provider's store read is injectable, so the suite is hermetic.
+
 ### Fixed (build 27)
 - **Watch speaker playback**: the playback session now pins the DEFAULT
   route-sharing policy with the `.default` mode (the configuration watchOS
