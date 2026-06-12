@@ -4,6 +4,52 @@ All notable changes to Mi Speaks are documented here.
 
 ## Unreleased
 
+### Fixed (build 27)
+- **Watch speaker playback**: the playback session now pins the DEFAULT
+  route-sharing policy with the `.default` mode (the configuration watchOS
+  documents for built-in-speaker output — `.longFormAudio` is
+  Bluetooth-only), and the asynchronous session activation gained a
+  watchdog: if activation hangs or fails, the player flips the synthesizer
+  to its private auto-managed session and speaks best-effort instead of
+  leaving a silently dead play button. Activation errors stay visible until
+  audio actually starts.
+- **Voice changes apply instantly** (iPhone + watch): picking a voice while
+  reading restarts the current sentence in the new voice immediately.
+  Previously the iPhone's sentence chaining kept reading with the old voice
+  until a manual stop + replay ("voice change doesn't take"), and the watch
+  waited for the next sentence. The Set Voice shortcut applies live too, and
+  watch speed changes now restart the sentence at the new rate as well.
+- **Personal Voice honesty**: voices that cannot actually speak on a device
+  are never listed and never silently swapped. Personal Voice authorization
+  is per device; the iPhone requests it before listing (as before) but now
+  excludes personal voices unless the answer is *authorized*. watchOS
+  reports Personal Voice as `unsupported` (the authorization API exists
+  since watchOS 10, but the platform can't synthesize personal voices), so
+  the watch picker excludes them and — if one was ever selected — playback
+  falls back to the default voice with a visible "can't speak on this
+  device" notice instead of silently substituting.
+
+### Added (build 27)
+- **Voice previews**: every voice row in the iPhone and watch pickers has a
+  speaker button that speaks "Hi, I'm <name>." in that voice; starting a new
+  preview stops the previous one. Previews use a private mixing/ducking
+  audio session so they never disturb active playback.
+- **Locale-filtered voice pickers**: both pickers list only the user's
+  language voices (all regional variants, e.g. en-US/en-GB/en-AU) by
+  default, with a persisted "Show All Languages" toggle that lists
+  everything, local voices first with language captions.
+
+### Internal (build 27)
+- **VoiceCatalog**: shared, pure voice-list policy (locale filtering,
+  Personal Voice gating, ordering) compiled into both apps and unit-tested
+  on stubs; SpeakEasy, the watch picker, and watch voice resolution all go
+  through it. The engine's voice list is now `@Published`, replacing the
+  fixed-delay voice-name caching in front of the picker.
+- **23 new hermetic unit tests** (330 total): audio-session policy spec,
+  activation watchdog (timeout, failure fallback, once-only completion),
+  instant voice/speed application, personal-voice fallback visibility,
+  locale filtering, and preview behavior.
+
 ### Fixed (build 26)
 - **Watch standalone library**: the iPhone now bulk-mirrors EVERY speech body
   into the watch's CloudKit mirror on launch and on library change — a

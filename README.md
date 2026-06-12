@@ -8,6 +8,10 @@ library and reading position across devices via iCloud.
 ## Features
 
 - Natural on-device speech (AVSpeechSynthesizer), including Personal Voice
+  on iPhone/iPad (per-device authorization; watchOS can't synthesize
+  personal voices, so the watch never lists them)
+- Voice pickers filtered to your language (with a Show All Languages
+  toggle) and per-voice spoken previews; voice changes apply mid-sentence
 - Sentence-focused reader with live word highlighting
 - Import from text, PDF (PDFKit), images (Vision OCR), and the share sheet
 - Saved speeches library with cross-device iCloud sync (Premium)
@@ -29,6 +33,8 @@ library and reading position across devices via iCloud.
 | `SpeechIndexer` | Core Spotlight indexing with `shouldIndex` privacy gate |
 | `SentenceParser` | Single source of truth for sentence splitting (reader, intents, watch) |
 | `TTSRenderer` | Mockable offline TTS→audio-file rendering used by intents |
+| `VoiceCatalog` | Shared voice-list policy (locale filter, Personal Voice gating) |
+| `VoicePreviewer` | "Hi, I'm <name>." voice previews on a private audio session |
 | `ProgressSyncStore` | Cross-device progress (LWW over iCloud KVS) |
 | `SpeechCloudStore` | CloudKit private-DB mirror of speech text for the watch |
 | `Mi Speaks Widgets` | Resume Reading widget extension |
