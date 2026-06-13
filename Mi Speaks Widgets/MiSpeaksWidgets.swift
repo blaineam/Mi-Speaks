@@ -104,13 +104,12 @@ struct ResumeReadingWidgetView: View {
         VStack(alignment: .leading, spacing: 6) {
             HStack {
                 Image(systemName: "waveform")
-                    .foregroundStyle(.tint)
+                    .foregroundStyle(appAccent)
                 Spacer()
                 Image(systemName: "play.circle.fill")
-                    .foregroundStyle(.tint)
+                    .foregroundStyle(appAccent)
             }
             .font(.title3)
-            .widgetAccentable()
             Spacer(minLength: 2)
             Text(info.title)
                 .font(.subheadline.weight(.semibold))
@@ -120,7 +119,7 @@ struct ResumeReadingWidgetView: View {
                 EmptyView()
             }
             .gaugeStyle(.accessoryLinearCapacity)
-            .tint(.accentColor)
+            .tint(appAccent)
             Text("\(info.progressPercentage)% read")
                 .font(.caption2)
                 .foregroundStyle(.secondary)
@@ -143,8 +142,7 @@ struct ResumeReadingWidgetView: View {
             Spacer(minLength: 0)
             Image(systemName: "play.circle.fill")
                 .font(.system(size: 36))
-                .foregroundStyle(.tint)
-                .widgetAccentable()
+                .foregroundStyle(appAccent)
         }
     }
 
@@ -170,8 +168,7 @@ struct ResumeReadingWidgetView: View {
                 Spacer()
                 Label("Tap to keep listening", systemImage: "play.circle.fill")
                     .font(.footnote.weight(.medium))
-                    .foregroundStyle(.tint)
-                    .widgetAccentable()
+                    .foregroundStyle(appAccent)
                 Spacer()
             }
         }
@@ -236,8 +233,12 @@ struct ResumeReadingWidgetView: View {
         var attributed = AttributedString(sentence)
         guard let wordRange,
               let range = Range(wordRange, in: attributed) else { return attributed }
-        attributed[range].backgroundColor = appAccent.opacity(0.4)
-        attributed[range].foregroundColor = .primary
+        // Filled brand-pink background behind the spoken word — same treatment
+        // as the main app's reader and the watch app (AttributedString
+        // backgroundColor renders as a tight rounded highlight in Text). Drawn
+        // strong so it reads clearly as a pink highlight at widget scale.
+        attributed[range].backgroundColor = appAccent
+        attributed[range].foregroundColor = .white
         return attributed
     }
 
@@ -246,13 +247,12 @@ struct ResumeReadingWidgetView: View {
     private func header(_ text: String) -> some View {
         HStack(spacing: 6) {
             Image(systemName: "waveform")
-                .foregroundStyle(.tint)
+                .foregroundStyle(appAccent)
             Text(text)
                 .font(.caption.weight(.semibold))
                 .textCase(.uppercase)
                 .foregroundStyle(.secondary)
         }
-        .widgetAccentable()
     }
 
     private func progressRing(_ info: LastReadInfo, size: CGFloat) -> some View {
@@ -263,9 +263,8 @@ struct ResumeReadingWidgetView: View {
                 .font(.caption2)
         }
         .gaugeStyle(.accessoryCircularCapacity)
-        .tint(.accentColor)
+        .tint(appAccent)
         .frame(width: size, height: size)
-        .widgetAccentable()
     }
 
     @ViewBuilder
@@ -276,13 +275,12 @@ struct ResumeReadingWidgetView: View {
         case .accessoryCircular:
             Image(systemName: "waveform")
                 .font(.title2)
-                .widgetAccentable()
+                .foregroundStyle(appAccent)
         default:
             VStack(spacing: 6) {
                 Image(systemName: "waveform")
                     .font(.title2)
-                    .foregroundStyle(.tint)
-                    .widgetAccentable()
+                    .foregroundStyle(appAccent)
                 Text("Nothing to resume yet")
                     .font(.caption)
                     .multilineTextAlignment(.center)

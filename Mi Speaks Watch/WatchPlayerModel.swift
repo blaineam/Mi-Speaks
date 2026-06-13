@@ -267,6 +267,11 @@ final class RenderedSpeechSynthesizer: NSObject, SpeakingSynthesizer {
     }
 
     private func ensureEngineReady(format: AVAudioFormat) -> Bool {
+        // NB: AVAudioEngine.isAutoShutdownEnabled is macOS-only — unavailable
+        // on watchOS — so the engine cannot be told not to idle-shut-down via
+        // that API. The engine is instead kept alive by never stopping it
+        // between scheduled buffers or between chained sentences (only the
+        // player node is paused/stopped), which keeps the speaker route warm.
         if connectedFormat != format {
             engine.connect(playerNode, to: engine.mainMixerNode, format: format)
             connectedFormat = format
@@ -278,6 +283,18 @@ final class RenderedSpeechSynthesizer: NSObject, SpeakingSynthesizer {
                 Swift.print("MiSpeaks audio engine start failed: \(error)")
                 return false
             }
+        }
+        // Guard against an output-format mismatch: the player node feeds the
+        // main mixer at `format`, but if the hardware output bus settled on a
+        // different sample rate the buffers play back garbled or silent. When
+        // the mixer's output format diverges from the rendered format, re-pin
+        // the player→mixer connection so the engine resamples explicitly.
+        let outputFormat = engine.mainMixerNode.outputFormat(forBus: 0)
+        if outputFormat.sampleRate > 0,
+           outputFormat.sampleRate != format.sampleRate,
+           playerNode.outputFormat(forBus: 0).sampleRate != format.sampleRate {
+            engine.connect(playerNode, to: engine.mainMixerNode, format: format)
+            connectedFormat = format
         }
         return true
     }
@@ -824,15 +841,17 @@ extension WatchPlayerModel: AVSpeechSynthesizerDelegate {
             // Audio is really flowing — clear any stale playback error.
             self.playbackError = nil
             self.publishNowPlaying()
-            #if DEBUG
-            // QA route check: playback runs on the app's shared session
-            // (RenderedSpeechSynthesizer), so this is the AUTHORITATIVE
-            // route. With no Bluetooth output in use it must report the
-            // built-in speaker.
+            // QA route check (logged in Release too, so the route is
+            // retrievable from `log show`/Console on REAL hardware — not just
+            // the simulator). Playback runs on the app's shared session
+            // (RenderedSpeechSynthesizer), so this is the AUTHORITATIVE route.
+            // With no Bluetooth output in use it must report the built-in
+            // speaker; with AirPods connected watchOS routes there by design.
             let outputs = AVAudioSession.sharedInstance().currentRoute.outputs
                 .map { "\($0.portType.rawValue) (\($0.portName))" }
-            Swift.print("MiSpeaks TTS didStart — playback route outputs: \(outputs)")
             miSpeaksTTSLog.log("didStart playback route outputs: \(outputs.joined(separator: ", "), privacy: .public)")
+            #if DEBUG
+            Swift.print("MiSpeaks TTS didStart — playback route outputs: \(outputs)")
             #endif
         }
     }

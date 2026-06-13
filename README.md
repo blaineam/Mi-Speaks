@@ -21,10 +21,13 @@ library and reading position across devices via iCloud.
 - Shortcuts/Siri App Intents: import, play/pause/resume, set voice/speed,
   render text or sentence ranges to audio files, get/set settings
 - Resume Reading widget (home screen + lock screen, small through large)
-  with Smart Stack relevance — while speech plays, the medium/large sizes
-  flip to a read-along face showing the sentence being spoken with the
-  current word highlighted in the app's pink (the shared `AccentColor`
-  asset; advances on throttled foreground timeline reloads)
+  with Smart Stack relevance — brand-pink in every state (the shared
+  `AccentColor` asset, read by name so the WidgetKit accent override can't
+  turn it system-blue). While speech plays, the medium/large sizes flip to a
+  read-along face showing the sentence being spoken with the current word
+  drawn on a filled pink background (same treatment as the app's reader and
+  the watch app); the per-word highlight advances on throttled foreground
+  timeline reloads, degrading to sentence granularity when backgrounded
 - Apple Watch app: standalone read-only player with on-watch synthesis that
   plays through the built-in speaker (utterances are rendered to PCM and
   played via `AVAudioEngine`/`AVAudioPlayerNode` — live `speak()` never

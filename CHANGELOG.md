@@ -4,6 +4,47 @@ All notable changes to Mi Speaks are documented here.
 
 ## Unreleased
 
+### Fixed (build 30)
+- **Resume Reading widget is now brand-pink in EVERY state.** The idle /
+  paused (non-playing) widget faces were still rendering their accent
+  furniture — the waveform glyph, progress ring/gauge, play button, and
+  "Resume Reading" header — in system blue, because `.tint` / `.accentColor`
+  resolve to the system accent inside a widget regardless of the target's
+  global accent setting. Every idle-state accent now reads the shared
+  `Color("AccentColor")` asset (the app's pink, sRGB 255,73,240) **by name**,
+  matching the read-along face. The widget is pink whether playing or not.
+  Verified by rendering the idle medium face (`/tmp/ms-widget-idle-medium.png`).
+- **Widget read-along word highlight is a filled pink background, like the
+  app and watch.** The current word is now drawn with a solid brand-pink
+  background and white text (was a faint 40%-opacity wash that didn't read as
+  a highlight), exactly matching the main app's reader and the watchOS app's
+  word treatment. Verified by rendering the read-along face with a mid-word
+  state (`/tmp/ms-widget-readalong-medium.png`). The honest WidgetKit cadence
+  constraint is unchanged: per-word advance works in the foreground via
+  budget-exempt timeline reloads; backgrounded playback degrades to
+  sentence granularity.
+
+### Watch audio (build 30)
+- **Audited and hardened — the session recipe is unchanged.** Confirmed no
+  code path in the watch target or shared files uses `.longFormAudio` or the
+  async `activate(options:completionHandler:)`; the playback session stays
+  `.playback` / `.default` mode / DEFAULT route-sharing policy with a
+  synchronous `setActive(true)`, which is Apple's documented built-in-speaker
+  recipe (Developer Forums thread 764292). watchOS provides **no** `.speaker`
+  route override — an app cannot force the built-in speaker while AirPods /
+  Bluetooth are connected; routing to connected AirPods is by design.
+- Added an **output-format-mismatch guard** in the rendered-PCM engine path:
+  if the hardware output bus settles on a different sample rate than the
+  rendered buffers, the player→mixer connection is re-pinned so the engine
+  resamples explicitly (prevents garbled / silent playback on device). Noted
+  that `AVAudioEngine.isAutoShutdownEnabled` is macOS-only and unavailable on
+  watchOS; the engine is instead kept warm by never stopping it between
+  buffers or chained sentences.
+- The playback **route is now logged in Release too** (`os.Logger`, subsystem
+  `com.blaineam.Mi-Speaks.watch`, category `tts`), so the actual
+  `currentRoute.outputs` is retrievable from Console / `log show` on **real
+  hardware** — the decisive AirPods-OFF speaker test — not just the simulator.
+
 ### Fixed (build 29)
 - **Watch speaker playback — root-caused and fixed.** Builds 26–28 all
   failed the same way: silent on the built-in speaker, audible only through
