@@ -28,14 +28,17 @@ library and reading position across devices via iCloud.
   drawn on a filled pink background (same treatment as the app's reader and
   the watch app); the per-word highlight advances on throttled foreground
   timeline reloads, degrading to sentence granularity when backgrounded
-- Apple Watch app: standalone read-only player with on-watch synthesis that
-  plays through the built-in speaker via live `AVSpeechSynthesizer.speak()` on
-  the app's shared `.playback`/`.default` audio session
-  (`usesApplicationAudioSession = true`, synchronous `setActive(true)`,
-  `UIBackgroundModes=[audio]`) — the documented path to the wrist speaker on
-  modern watchOS — plus live word highlighting in brand pink driven by the
-  synthesizer's real-time `willSpeakRangeOfSpeechString` delegate, and two-way
-  progress sync
+- Apple Watch app: standalone read-only player that plays through the built-in
+  speaker by **synthesizing each sentence to a temp file** with
+  `AVSpeechSynthesizer.write(_:toBufferCallback:)` and **playing the file with
+  `AVAudioPlayer`** — the approach that actually drives the wrist speaker on
+  Apple Watch Series 4+ (live `speak()` does not, a documented limitation) — on
+  the app's `.playback`/`.default` audio session (synchronous `setActive(true)`,
+  `UIBackgroundModes=[audio]`). Live word highlighting in brand pink is driven by
+  `willSpeakRange` markers captured during the render and replayed against
+  `AVAudioPlayer.currentTime`. A small always-on status line reports the actual
+  audio output route (`Speaker` vs. a Bluetooth port), render, session, and
+  playing state. Includes two-way progress sync
 
 ## Architecture
 

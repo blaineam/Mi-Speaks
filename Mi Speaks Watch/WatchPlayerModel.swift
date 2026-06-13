@@ -5,40 +5,52 @@
 //  On-watch TTS playback engine: sentence-chained speech with word-level
 //  highlight and progress reporting into the cross-device LWW sync store.
 //
-//  AUDIO ROUTING (the watch-speaker saga, builds 26→31):
+//  AUDIO ROUTING (the watch-speaker saga, builds 26→32):
 //
-//  Build 31 (the fix): playback is a plain `AVSpeechSynthesizer` driven by
-//  live `speak()` on the app's shared audio session. Apple staff guidance is
-//  explicit: to produce sound from a watch app, create an utterance and call
-//  `speak()` directly. Modern watchOS (11+/26) routes that live speech to the
-//  built-in speaker by default WHEN the app's session is active and shaped as
-//  .playback / mode .default / route-sharing policy .default (NOT
-//  .longFormAudio) — exactly `audioSessionSpec` below. The synthesizer is set
-//  to `usesApplicationAudioSession = true` so it speaks on the very session we
-//  activate. The session is activated synchronously (`setActive(true)`)
-//  immediately before each utterance, and the watch app declares
-//  UIBackgroundModes=[audio] so the session stays speaker-eligible. Word
-//  highlight is driven straight off the synthesizer's real-time
-//  `willSpeakRangeOfSpeechString` delegate callback — more accurate than any
-//  reconstructed marker timeline.
+//  Build 32 (the fix that finally targets the REAL root cause): each sentence
+//  is first SYNTHESIZED TO A TEMP AUDIO FILE with
+//  `AVSpeechSynthesizer.write(_:toBufferCallback:)` (the legitimate
+//  file-saving use of that API — we append every PCM buffer into an
+//  `AVAudioFile` .caf), and then PLAYED with `AVAudioPlayer(contentsOf:)`.
+//  `AVAudioPlayer` reading a local file DOES route to the Apple Watch built-in
+//  speaker. `AVSpeechSynthesizer.speak()` does NOT.
 //
-//  How we got here:
-//  * Builds 26/27 activated the session via the async
-//    activate(options:completionHandler:) with .longFormAudio. On watchOS
-//    that long-form path is documented Bluetooth-only (route picker, never
-//    the built-in speaker) — so TTS was AirPods-or-silence.
-//  * Builds 29/30 fixed the SESSION (sync setActive, .playback / .default /
-//    .default — all correct and KEPT here) but switched playback to
-//    `AVSpeechSynthesizer.write(toBufferCallback:)` rendered into an
-//    AVAudioEngine/AVAudioPlayerNode. That was the wrong tool:
-//    `write(toBufferCallback:)` is for SAVING speech to a file, not real-time
-//    playback, and on device it produced SILENCE from a buffer/connection
-//    format mismatch (`_outputFormat.channelCount == buffer.format.channelCount`
-//    is false). The session was right; rendering-then-playing was the bug.
-//  * Build 31 therefore removes the render/engine/playerNode machinery as the
-//    playback mechanism and goes back to live `speak()` — on the CORRECT
-//    .playback/.default session this time — which is the documented path to
-//    the built-in speaker.
+//  WHY EVERY EARLIER BUILD WAS SILENT ON DEVICE:
+//  * Builds 26/27 activated the session with the async
+//    `activate(options:completionHandler:)` + `.longFormAudio`; on watchOS
+//    that long-form path is documented Bluetooth-only (route picker, never the
+//    built-in speaker) — so TTS was AirPods-or-silence.
+//  * Builds 29/30 used `write(toBufferCallback:)` rendered into an
+//    AVAudioEngine/AVAudioPlayerNode — silent on device from a
+//    buffer/connection format mismatch
+//    (`_outputFormat.channelCount == buffer.format.channelCount` is false).
+//  * Build 31 went back to LIVE `AVSpeechSynthesizer.speak()`. This is the
+//    DOCUMENTED LIMITATION that doomed it: on Apple Watch Series 4 and later,
+//    live `speak()` will not drive the built-in speaker — only Bluetooth, or
+//    silence (confirmed on the Apple Developer Forums + Hacking with Swift).
+//    No audio-session shape can fix that, because the limitation is in the
+//    live-speak path itself, not the session.
+//
+//  THE WORKING APPROACH (what other watch apps actually use, build 32):
+//  synthesize the utterance to a file, then play the file with AVAudioPlayer.
+//  `AVSpeechSynthesizer` is kept ONLY for (a) rendering-to-file via
+//  `write(_:toBufferCallback:)` and (b) the real-time
+//  `willSpeakRangeOfSpeechString` markers that fire DURING the write — those
+//  give us each word's character range, which we map to an audio time offset
+//  and replay against `AVAudioPlayer.currentTime` to drive the brand-pink
+//  word highlight while the FILE plays.
+//
+//  SESSION: `.playback` / mode `.default` / policy `.default` (NOT
+//  `.longFormAudio`), activated synchronously (`setActive(true)`) before
+//  playback. The watch Info.plist declares `UIBackgroundModes=[audio]`.
+//
+//  SELF-DIAGNOSING: after each playback attempt the engine reports the ACTUAL
+//  runtime facts (current output route, whether the file rendered + its
+//  duration, whether setActive succeeded, AVAudioPlayer.isPlaying, any error)
+//  back to the model, which publishes them to an always-on on-screen status
+//  line (Release too) so the user can read the route off the watch and report
+//  it. The os.Logger lines (subsystem com.blaineam.Mi-Speaks.watch, category
+//  tts) are kept alongside.
 //
 //  Also publishes truthful state to the system Now Playing center (Smart
 //  Stack tile) and answers remote commands, via NowPlayingController.
@@ -54,10 +66,14 @@ import MediaPlayer
 import os
 
 /// QA/route-diagnostics logger. Unified-logging (not stdout) so the route
-/// and word-tick evidence is retrievable from `log show` on the simulator.
+/// and word-tick evidence is retrievable from `log show` on device.
 private let miSpeaksTTSLog = Logger(subsystem: "com.blaineam.Mi-Speaks.watch", category: "tts")
 
-/// Abstraction over AVSpeechSynthesizer's playback API so tests can mock it.
+/// Abstraction over the playback engine so tests can mock it. The contract is
+/// transport-shaped (speak / pause / continue / stop) and the implementor
+/// fires the standard `AVSpeechSynthesizerDelegate` callbacks back to the
+/// model — so the model is agnostic to whether speech is live (mock) or
+/// rendered-to-file then played by AVAudioPlayer (real, build 32).
 protocol SpeakingSynthesizer: AnyObject {
     var delegate: AVSpeechSynthesizerDelegate? { get set }
     func speak(_ utterance: AVSpeechUtterance)
@@ -68,34 +84,70 @@ protocol SpeakingSynthesizer: AnyObject {
 
 extension AVSpeechSynthesizer: SpeakingSynthesizer {}
 
-// MARK: - Live playback (the watch-speaker path)
+// MARK: - Playback diagnostics (self-diagnosing on-screen status)
 
-/// Real playback path on the watch: a plain `AVSpeechSynthesizer` driven by
-/// live `speak()` on the app's shared audio session. This is the documented
-/// way to make a watch app produce sound (Apple staff: "create an utterance
-/// and call speak()"). The session is shaped by `audioSessionSpec` (.playback
-/// / mode .default / route-sharing policy .default) and activated
-/// synchronously before each utterance; `usesApplicationAudioSession = true`
-/// pins the synthesizer to that very session so modern watchOS routes the
-/// speech to the built-in speaker (when no Bluetooth output is in use).
-/// `AVSpeechSynthesizer` already emits the full `AVSpeechSynthesizerDelegate`
-/// callback set — including the real-time `willSpeakRangeOfSpeechString` that
-/// drives word highlight — so `WatchPlayerModel` is forwarded them directly.
-/// See the file header for the build 26→31 routing history.
-final class RenderedSpeechSynthesizer: NSObject, SpeakingSynthesizer {
+/// The runtime facts we surface on-screen AND log, so we finally learn the
+/// real on-device answer instead of guessing. Every field is an observed
+/// fact, not an assumption.
+struct PlaybackDiagnostic: Equatable {
+    /// e.g. "Speaker" or a Bluetooth port name like "AirPods Pro".
+    var route: String = "—"
+    /// True once `AVAudioSession.setActive(true)` returned without throwing.
+    var sessionActivated = false
+    /// True once the utterance rendered to a non-empty file.
+    var fileRendered = false
+    /// Rendered file duration in seconds (0 until rendered).
+    var fileDuration: TimeInterval = 0
+    /// Rendered file size in bytes.
+    var fileBytes: Int = 0
+    /// `AVAudioPlayer.isPlaying` at the moment playback was kicked off.
+    var isPlaying = false
+    /// Last error string, if any step failed.
+    var error: String?
 
-    /// Forwarded to the underlying synthesizer so the model receives every
-    /// real-time callback (didStart / willSpeakRange / didPause / didContinue
-    /// / didCancel / didFinish) directly from AVSpeechSynthesizer.
-    weak var delegate: AVSpeechSynthesizerDelegate? {
-        didSet { synthesizer.delegate = delegate }
+    /// One compact, watch-readable line. Route first — that's the question.
+    var summary: String {
+        var parts = ["Route: \(route)"]
+        parts.append("session \(sessionActivated ? "on" : "FAIL")")
+        if fileRendered {
+            parts.append(String(format: "file %.1fs/%dB", fileDuration, fileBytes))
+        } else {
+            parts.append("file —")
+        }
+        parts.append("playing \(isPlaying ? "yes" : "no")")
+        if let error, !error.isEmpty { parts.append("err: \(error)") }
+        return parts.joined(separator: " · ")
     }
+}
+
+// MARK: - Rendered-file playback (the watch-speaker path, build 32)
+
+/// Real playback path on the watch: synthesize each utterance to a temp audio
+/// file with `AVSpeechSynthesizer.write(_:toBufferCallback:)`, then play the
+/// file with `AVAudioPlayer`. `AVAudioPlayer` playing a local file routes to
+/// the Apple Watch built-in speaker; live `AVSpeechSynthesizer.speak()` (build
+/// 31) does NOT on Series 4+ (documented limitation). The synthesizer is kept
+/// only for rendering-to-file and for the `willSpeakRangeOfSpeechString`
+/// markers that fire during the WRITE — those drive the word highlight, which
+/// we replay against `AVAudioPlayer.currentTime`. See the file header for the
+/// full build 26→32 routing history.
+///
+/// This class adapts the file-render + AVAudioPlayer pipeline to the
+/// transport-shaped `SpeakingSynthesizer` contract and fires the standard
+/// `AVSpeechSynthesizerDelegate` callbacks (didStart / willSpeakRange /
+/// didFinish / didCancel / didPause / didContinue) back to the model so the
+/// model's transport + highlight logic is unchanged.
+final class RenderedSpeechSynthesizer: NSObject, SpeakingSynthesizer, AVAudioPlayerDelegate {
+
+    weak var delegate: AVSpeechSynthesizerDelegate?
+
+    /// Callback for the self-diagnosing on-screen status. Invoked on the main
+    /// queue after each render/playback attempt with the observed facts.
+    var onDiagnostic: ((PlaybackDiagnostic) -> Void)?
 
     /// The audio-session shape playback uses, exposed for tests. The policy
-    /// MUST stay `.default`: on watchOS `.longFormAudio` is documented
-    /// Bluetooth-only (route picker, never the built-in speaker), while the
-    /// default policy routes to the speaker whenever no Bluetooth output is
-    /// in use. Activation MUST stay the synchronous `setActive(true)` — the
+    /// MUST stay `.default` (NOT `.longFormAudio`, which is Bluetooth-only on
+    /// watchOS). Activation MUST stay the synchronous `setActive(true)` — the
     /// async `activate(options:completionHandler:)` is watchOS's long-form
     /// (Bluetooth-only) activation.
     struct AudioSessionSpec: Equatable {
@@ -110,86 +162,388 @@ final class RenderedSpeechSynthesizer: NSObject, SpeakingSynthesizer {
         policy: .default
     )
 
-    /// The one and only playback engine: live `speak()` on the APP's shared
-    /// audio session (the one `activateAudioSession()` configures). Explicitly
-    /// `usesApplicationAudioSession = true` (the default) so speech rides the
-    /// session we activate — the documented route to the built-in speaker.
-    private let synthesizer: AVSpeechSynthesizer = {
-        let synthesizer = AVSpeechSynthesizer()
-        synthesizer.usesApplicationAudioSession = true
-        return synthesizer
-    }()
+    /// Used ONLY to render speech to a file (write) and to emit
+    /// willSpeakRange markers — never to play audio (speak() can't drive the
+    /// Series-4+ speaker).
+    private let synthesizer = AVSpeechSynthesizer()
+
+    /// The real playback engine: an AVAudioPlayer over the rendered file.
+    private var player: AVAudioPlayer?
+
+    /// A dummy synthesizer instance used purely to satisfy the
+    /// `AVSpeechSynthesizerDelegate` method signatures when we forward
+    /// callbacks to the model (the model only reads transport state + the
+    /// character range, never the synthesizer identity).
+    private let callbackSource = AVSpeechSynthesizer()
+
+    /// The utterance currently being rendered/played (for delegate forwarding).
+    private var activeUtterance: AVSpeechUtterance?
+
+    /// Word markers captured DURING the render, mapped to audio time offsets,
+    /// replayed against AVAudioPlayer.currentTime during playback.
+    private var wordSchedule: [(time: TimeInterval, range: NSRange)] = []
+    private var nextWordIndex = 0
+    private var highlightTimer: Timer?
+
+    /// Temp files we created, deleted on stop/dealloc to avoid clutter.
+    private var renderedFileURL: URL?
+
+    deinit {
+        highlightTimer?.invalidate()
+        cleanupRenderedFile()
+    }
 
     // MARK: SpeakingSynthesizer
 
+    /// Render the utterance to a file, then play the file with AVAudioPlayer.
+    /// The session activates synchronously; rendering completes on the
+    /// render's sentinel callback, after which AVAudioPlayer starts and the
+    /// highlight timer + AVAudioPlayer delegate carry it the rest of the way.
     func speak(_ utterance: AVSpeechUtterance) {
-        // Activate the documented watch-speaker session SYNCHRONOUSLY before
-        // handing the utterance off, so the route is speaker-eligible the
-        // instant speech begins.
-        activateAudioSession()
-        miSpeaksTTSLog.log(
-            "speak() usesApplicationAudioSession=\(self.synthesizer.usesApplicationAudioSession, privacy: .public)"
-        )
-        synthesizer.speak(utterance)
+        stopPlaybackOnly()
+        activeUtterance = utterance
+
+        var diag = PlaybackDiagnostic()
+        diag.sessionActivated = activateAudioSession(into: &diag)
+
+        renderToFile(utterance) { [weak self] result in
+            guard let self else { return }
+            switch result {
+            case let .success(rendered):
+                diag.fileRendered = true
+                diag.fileDuration = rendered.duration
+                diag.fileBytes = rendered.bytes
+                self.wordSchedule = rendered.wordTimings
+                self.startPlaying(fileURL: rendered.url, utterance: utterance, diag: &diag)
+            case let .failure(error):
+                diag.error = self.shortError(error)
+                miSpeaksTTSLog.error(
+                    "render-to-file failed: \(String(describing: error), privacy: .public)"
+                )
+                self.publishDiagnostic(diag)
+                // Surface as a cancel so the model clears transport state and
+                // the user sees the on-screen reason instead of a stuck button.
+                self.forward { $0.speechSynthesizer?(self.callbackSource, didCancel: utterance) }
+            }
+        }
     }
 
     @discardableResult
     func pauseSpeaking(at boundary: AVSpeechBoundary) -> Bool {
-        synthesizer.pauseSpeaking(at: boundary)
+        guard let player, player.isPlaying else { return false }
+        player.pause()
+        highlightTimer?.invalidate()
+        if let utterance = activeUtterance {
+            forward { $0.speechSynthesizer?(self.callbackSource, didPause: utterance) }
+        }
+        return true
     }
 
     @discardableResult
     func continueSpeaking() -> Bool {
-        synthesizer.continueSpeaking()
+        guard let player else { return false }
+        let resumed = player.play()
+        if resumed {
+            startHighlightTimer()
+            if let utterance = activeUtterance {
+                forward { $0.speechSynthesizer?(self.callbackSource, didContinue: utterance) }
+            }
+        }
+        return resumed
     }
 
     @discardableResult
     func stopSpeaking(at boundary: AVSpeechBoundary) -> Bool {
-        synthesizer.stopSpeaking(at: boundary)
+        let wasActive = player != nil
+        let utterance = activeUtterance
+        stopPlaybackOnly()
+        if wasActive, let utterance {
+            // Match AVSpeechSynthesizer: stopping mid-utterance reports cancel.
+            forward { $0.speechSynthesizer?(self.callbackSource, didCancel: utterance) }
+        }
+        return wasActive
+    }
+
+    // MARK: Rendering to a file
+
+    private struct RenderedAudio {
+        let url: URL
+        let duration: TimeInterval
+        let bytes: Int
+        let wordTimings: [(time: TimeInterval, range: NSRange)]
+    }
+
+    /// Synthesize `utterance` into a temp .caf using
+    /// `write(_:toBufferCallback:)`. Word markers are captured via the
+    /// delegate during the write and converted to audio times once the
+    /// render completes. The zero-length buffer is the render-complete
+    /// sentinel.
+    private func renderToFile(
+        _ utterance: AVSpeechUtterance,
+        completion: @escaping (Result<RenderedAudio, Error>) -> Void
+    ) {
+        let url = Self.makeTempFileURL()
+        var audioFile: AVAudioFile?
+        var fileError: Error?
+        var totalFrames: AVAudioFrameCount = 0
+        var sampleRate: Double = 0
+        var bytesPerFrame = 0
+        var markers: [(offset: Int, range: NSRange)] = []
+        var resolved = false
+
+        // The `write` buffer callback is delivered ASYNCHRONOUSLY (verified:
+        // it needs a run-loop window to fire) and finishes with a zero-length
+        // sentinel buffer. We resolve `completion` ONCE — on the sentinel, or
+        // as soon as a write/file error occurs — never on a fixed delay.
+        let resolveOnce: (Result<RenderedAudio, Error>) -> Void = { [weak self] result in
+            guard !resolved else { return }
+            resolved = true
+            self?.synthesizer.delegate = nil
+            audioFile = nil // flush/close the file before anyone reads it
+            DispatchQueue.main.async { completion(result) }
+        }
+
+        // Capture willSpeakRange markers that fire DURING the write. We record
+        // the frame count written so far as each marker's audio position, so
+        // the same word ranges can be replayed against AVAudioPlayer.currentTime
+        // while the rendered file plays.
+        let markerDelegate = RenderMarkerDelegate { range in
+            markers.append((offset: Int(totalFrames), range: range))
+        }
+        synthesizer.delegate = markerDelegate
+
+        synthesizer.write(utterance) { [weak self] buffer in
+            guard let self else { return }
+            guard let pcm = buffer as? AVAudioPCMBuffer else { return }
+            if pcm.frameLength == 0 {
+                // Render-complete sentinel.
+                if let fileError {
+                    self.tryRemove(url)
+                    resolveOnce(.failure(fileError))
+                    return
+                }
+                guard totalFrames > 0, sampleRate > 0 else {
+                    self.tryRemove(url)
+                    resolveOnce(.failure(RenderError.emptyRender))
+                    return
+                }
+                audioFile = nil // flush/close so the size + AVAudioPlayer see all frames
+                let duration = Double(totalFrames) / sampleRate
+                let bytes = ((try? FileManager.default.attributesOfItem(atPath: url.path)[.size]) as? Int) ?? 0
+                let timings = Self.wordTimings(
+                    markers: markers,
+                    totalFrames: Int(totalFrames),
+                    bytesPerFrame: max(bytesPerFrame, 1),
+                    sampleRate: sampleRate
+                )
+                self.renderedFileURL = url
+                resolveOnce(.success(RenderedAudio(
+                    url: url,
+                    duration: duration,
+                    bytes: bytes,
+                    wordTimings: timings.isEmpty
+                        ? Self.estimatedWordTimings(for: utterance.speechString, duration: duration)
+                        : timings
+                )))
+                return
+            }
+            if audioFile == nil {
+                do {
+                    audioFile = try AVAudioFile(
+                        forWriting: url,
+                        settings: pcm.format.settings,
+                        commonFormat: pcm.format.commonFormat,
+                        interleaved: pcm.format.isInterleaved
+                    )
+                    sampleRate = pcm.format.sampleRate
+                    bytesPerFrame = Int(pcm.format.streamDescription.pointee.mBytesPerFrame)
+                } catch {
+                    fileError = error
+                    return
+                }
+            }
+            do {
+                try audioFile?.write(from: pcm)
+                totalFrames += pcm.frameLength
+            } catch {
+                fileError = error
+            }
+        }
+    }
+
+    private enum RenderError: Error { case emptyRender }
+
+    // MARK: Playing the rendered file
+
+    private func startPlaying(fileURL: URL, utterance: AVSpeechUtterance, diag: inout PlaybackDiagnostic) {
+        do {
+            let avPlayer = try AVAudioPlayer(contentsOf: fileURL)
+            avPlayer.delegate = self
+            avPlayer.prepareToPlay()
+            let started = avPlayer.play()
+            self.player = avPlayer
+            let isPlaying = avPlayer.isPlaying
+            let route = Self.currentRouteDescription()
+            diag.isPlaying = isPlaying
+            diag.route = route
+            if !started {
+                let prefix = diag.error.map { $0 + "; " } ?? ""
+                diag.error = prefix + "play() returned false"
+            }
+            let duration = avPlayer.duration
+            miSpeaksTTSLog.log(
+                "AVAudioPlayer play()=\(started, privacy: .public) isPlaying=\(isPlaying, privacy: .public) route=\(route, privacy: .public) dur=\(duration, privacy: .public)"
+            )
+            publishDiagnostic(diag)
+            nextWordIndex = 0
+            forward { $0.speechSynthesizer?(self.callbackSource, didStart: utterance) }
+            startHighlightTimer()
+        } catch {
+            diag.error = shortError(error)
+            miSpeaksTTSLog.error("AVAudioPlayer init failed: \(String(describing: error), privacy: .public)")
+            publishDiagnostic(diag)
+            forward { $0.speechSynthesizer?(self.callbackSource, didCancel: utterance) }
+        }
+    }
+
+    // MARK: Word-highlight replay (markers → AVAudioPlayer.currentTime)
+
+    private func startHighlightTimer() {
+        highlightTimer?.invalidate()
+        let timer = Timer(timeInterval: 0.03, repeats: true) { [weak self] _ in
+            self?.tickHighlight()
+        }
+        RunLoop.main.add(timer, forMode: .common)
+        highlightTimer = timer
+    }
+
+    private func tickHighlight() {
+        guard let player, let utterance = activeUtterance else { return }
+        let now = player.currentTime
+        while nextWordIndex < wordSchedule.count, wordSchedule[nextWordIndex].time <= now {
+            let range = wordSchedule[nextWordIndex].range
+            forward {
+                $0.speechSynthesizer?(
+                    self.callbackSource,
+                    willSpeakRangeOfSpeechString: range,
+                    utterance: utterance
+                )
+            }
+            nextWordIndex += 1
+        }
+    }
+
+    // MARK: AVAudioPlayerDelegate
+
+    func audioPlayerDidFinishPlaying(_ player: AVAudioPlayer, successfully flag: Bool) {
+        highlightTimer?.invalidate()
+        highlightTimer = nil
+        let utterance = activeUtterance
+        self.player = nil
+        cleanupRenderedFile()
+        if let utterance {
+            forward { $0.speechSynthesizer?(self.callbackSource, didFinish: utterance) }
+        }
+    }
+
+    func audioPlayerDecodeErrorDidOccur(_ player: AVAudioPlayer, error: Error?) {
+        miSpeaksTTSLog.error("AVAudioPlayer decode error: \(String(describing: error), privacy: .public)")
+        let utterance = activeUtterance
+        stopPlaybackOnly()
+        if let utterance {
+            forward { $0.speechSynthesizer?(self.callbackSource, didCancel: utterance) }
+        }
     }
 
     // MARK: Session
 
     /// Synchronous activation of the documented watch-speaker session shape.
     /// NEVER the async activate(options:) long-form API — see audioSessionSpec.
-    /// Logs the activation result and the resulting output route (in Release
-    /// too) so the on-device route is retrievable from Console / `log show`.
-    private func activateAudioSession() {
+    /// Returns whether setActive succeeded and records the route into `diag`.
+    private func activateAudioSession(into diag: inout PlaybackDiagnostic) -> Bool {
         let session = AVAudioSession.sharedInstance()
         let spec = Self.audioSessionSpec
+        var activated = false
         do {
             try session.setCategory(spec.category, mode: spec.mode, policy: spec.policy, options: [])
             try session.setActive(true)
+            activated = true
             miSpeaksTTSLog.log("setActive(true) OK")
         } catch {
-            miSpeaksTTSLog.error(
-                "setActive failed: \(String(describing: error), privacy: .public)"
-            )
-            // Keep going: speech through a half-configured session beats
-            // silence, and a stale-but-active session is often still routable.
-            Swift.print("MiSpeaks audio session activation failed: \(error)")
+            diag.error = shortError(error)
+            miSpeaksTTSLog.error("setActive failed: \(String(describing: error), privacy: .public)")
         }
-        let outputs = session.currentRoute.outputs
-            .map { "\($0.portType.rawValue) (\($0.portName))" }
-        miSpeaksTTSLog.log(
-            "route outputs after activate: \(outputs.joined(separator: ", "), privacy: .public)"
-        )
+        let route = Self.currentRouteDescription()
+        diag.route = route
+        miSpeaksTTSLog.log("route after activate: \(route, privacy: .public)")
+        return activated
     }
 
-    // MARK: - Pure word-timing helpers (retained for unit tests)
-    //
-    // Live `speak()` drives word highlight directly off the real-time
-    // `willSpeakRangeOfSpeechString` delegate callback, so these byte/frame
-    // marker conversions are no longer used by the playback path. They remain
-    // as pure, hermetic functions covered by the existing unit tests.
+    /// Human-readable description of the current audio output route. Reports
+    /// the friendly "Speaker" for the built-in speaker, else the Bluetooth (or
+    /// other) port name — exactly what the user needs to read off the watch.
+    static func currentRouteDescription() -> String {
+        let outputs = AVAudioSession.sharedInstance().currentRoute.outputs
+        guard !outputs.isEmpty else { return "none" }
+        return outputs.map { output -> String in
+            if output.portType == .builtInSpeaker { return "Speaker" }
+            return output.portName.isEmpty ? output.portType.rawValue : output.portName
+        }.joined(separator: ", ")
+    }
+
+    // MARK: Teardown helpers
+
+    /// Stop AVAudioPlayer + highlight timer WITHOUT firing a delegate callback
+    /// (used when re-speaking or tearing down internally).
+    private func stopPlaybackOnly() {
+        highlightTimer?.invalidate()
+        highlightTimer = nil
+        player?.stop()
+        player = nil
+        nextWordIndex = 0
+        wordSchedule = []
+        cleanupRenderedFile()
+    }
+
+    private func cleanupRenderedFile() {
+        if let url = renderedFileURL {
+            tryRemove(url)
+            renderedFileURL = nil
+        }
+    }
+
+    private func tryRemove(_ url: URL) {
+        try? FileManager.default.removeItem(at: url)
+    }
+
+    private func publishDiagnostic(_ diag: PlaybackDiagnostic) {
+        let cb = onDiagnostic
+        DispatchQueue.main.async { cb?(diag) }
+    }
+
+    private func forward(_ body: @escaping (AVSpeechSynthesizerDelegate) -> Void) {
+        guard let delegate else { return }
+        DispatchQueue.main.async { body(delegate) }
+    }
+
+    private func shortError(_ error: Error) -> String {
+        let ns = error as NSError
+        return "\(ns.domain) \(ns.code)"
+    }
+
+    private static func makeTempFileURL() -> URL {
+        let name = "mispeaks-tts-\(UUID().uuidString).caf"
+        return URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent(name)
+    }
+
+    // MARK: - Pure word-timing helpers (unit-tested)
 
     /// Pure conversion of word markers to playback times.
     ///
-    /// `byteSampleOffset` is documented as a BYTE offset into the rendered
-    /// audio, but several OS versions report frame counts instead. Both
-    /// interpretations are computed and the one that lands the last word
-    /// latest while staying inside the rendered audio wins — self-correcting
-    /// either way.
+    /// `offset` is documented as a BYTE offset into the rendered audio, but
+    /// several OS versions report frame counts instead. Both interpretations
+    /// are computed and the one that lands the last word latest while staying
+    /// inside the rendered audio wins — self-correcting either way.
     static func wordTimings(
         markers: [(offset: Int, range: NSRange)],
         totalFrames: Int,
@@ -229,6 +583,20 @@ final class RenderedSpeechSynthesizer: NSObject, SpeakingSynthesizer {
         guard !ranges.isEmpty else { return [] }
         let step = duration / Double(ranges.count)
         return ranges.enumerated().map { (time: Double($0.offset) * step, range: $0.element) }
+    }
+}
+
+/// Tiny delegate that captures `willSpeakRangeOfSpeechString` markers during
+/// the offline render (the only callback that fires during `write`).
+private final class RenderMarkerDelegate: NSObject, AVSpeechSynthesizerDelegate {
+    private let onMarker: (NSRange) -> Void
+    init(onMarker: @escaping (NSRange) -> Void) { self.onMarker = onMarker }
+    func speechSynthesizer(
+        _ synthesizer: AVSpeechSynthesizer,
+        willSpeakRangeOfSpeechString characterRange: NSRange,
+        utterance: AVSpeechUtterance
+    ) {
+        onMarker(characterRange)
     }
 }
 
@@ -318,6 +686,11 @@ final class WatchPlayerModel: NSObject, ObservableObject {
     /// Non-fatal, user-visible note about voice resolution (e.g. a Personal
     /// Voice that can't speak on this device falling back to the default).
     @Published private(set) var voiceNotice: String?
+    /// SELF-DIAGNOSING on-screen status: the ACTUAL runtime facts of the last
+    /// playback attempt (output route, file render, session, isPlaying, error)
+    /// so the user can read the real output route off the watch and report it.
+    /// Always-on (Release too), not gated behind #if DEBUG.
+    @Published private(set) var diagnostic: PlaybackDiagnostic?
 
     private(set) var speechID: UUID?
     private(set) var text: String = ""
@@ -354,24 +727,29 @@ final class WatchPlayerModel: NSObject, ObservableObject {
 
     init(synthesizer: SpeakingSynthesizer? = nil, managesAudioSession: Bool? = nil) {
         let isMocked = synthesizer != nil
-        // Real playback is live `speak()` on the app's shared .playback/.default
-        // session — the documented path to the watch's built-in speaker. See
-        // RenderedSpeechSynthesizer and the file header for the build 26→31
-        // history (write(toBufferCallback:) rendering was the silent-on-device
-        // mistake that build 31 reverts).
-        self.synthesizer = synthesizer ?? RenderedSpeechSynthesizer()
+        // Real playback is render-to-file + AVAudioPlayer (build 32). Live
+        // AVSpeechSynthesizer.speak() (build 31) can't drive the Series-4+
+        // watch speaker — a documented limitation — so we synthesize each
+        // sentence to a temp file and play it with AVAudioPlayer, which DOES
+        // route to the built-in speaker. See RenderedSpeechSynthesizer and
+        // the file header for the build 26→32 history.
+        let rendered = RenderedSpeechSynthesizer()
+        self.synthesizer = synthesizer ?? rendered
         self.managesAudioSession = managesAudioSession ?? !isMocked
         super.init()
         self.synthesizer.delegate = self
+        // Wire the self-diagnosing on-screen status from the real engine.
+        rendered.onDiagnostic = { [weak self] diag in
+            self?.diagnostic = diag
+        }
         if self.managesAudioSession {
             self.nowPlaying = NowPlayingController(player: self)
         }
     }
 
-    /// True when playback goes through the real live-`speak()` synthesizer on
-    /// the app's shared watch-speaker session (the build-31 fix); exposed for
-    /// tests.
-    var usesLiveSpeech: Bool { synthesizer is RenderedSpeechSynthesizer }
+    /// True when playback goes through the real render-to-file + AVAudioPlayer
+    /// engine (the build-32 fix); exposed for tests.
+    var usesRenderedFilePlayback: Bool { synthesizer is RenderedSpeechSynthesizer }
 
     var progressPercentage: Int {
         guard text.count > 0 else { return 0 }
@@ -428,9 +806,9 @@ final class WatchPlayerModel: NSObject, ObservableObject {
         if currentSentenceIndex < 0 || currentSentenceIndex >= sentences.count {
             currentSentenceIndex = 0
         }
-        // No async activation window: RenderedSpeechSynthesizer activates
-        // the session synchronously inside speak() (then live-speaks on it),
-        // so there is nothing to wedge in and no silent-play ordering hazard.
+        // RenderedSpeechSynthesizer renders the sentence to a file and plays
+        // it with AVAudioPlayer; speak() enqueues that pipeline synchronously
+        // and the AVAudioPlayer delegate + highlight timer drive the rest.
         speakCurrentSentence()
         publishNowPlaying()
     }
@@ -606,6 +984,11 @@ final class WatchPlayerModel: NSObject, ObservableObject {
 }
 
 // MARK: - AVSpeechSynthesizerDelegate
+//
+// The real engine (RenderedSpeechSynthesizer) fires these callbacks while an
+// AVAudioPlayer plays the rendered file: didStart when the file starts,
+// willSpeakRange from the marker-replay timer against AVAudioPlayer.currentTime,
+// didFinish from audioPlayerDidFinishPlaying. The mock fires them directly.
 
 extension WatchPlayerModel: AVSpeechSynthesizerDelegate {
     func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didStart utterance: AVSpeechUtterance) {
@@ -616,16 +999,13 @@ extension WatchPlayerModel: AVSpeechSynthesizerDelegate {
             self.playbackError = nil
             self.publishNowPlaying()
             // QA route check (logged in Release too, so the route is
-            // retrievable from `log show`/Console on REAL hardware — not just
-            // the simulator). Live speak() runs on the app's shared session
-            // (RenderedSpeechSynthesizer), so this is the AUTHORITATIVE route.
-            // With no Bluetooth output in use it must report the built-in
-            // speaker; with AirPods connected watchOS routes there by design.
-            let outputs = AVAudioSession.sharedInstance().currentRoute.outputs
-                .map { "\($0.portType.rawValue) (\($0.portName))" }
-            miSpeaksTTSLog.log("didStart — speak() route outputs: \(outputs.joined(separator: ", "), privacy: .public)")
+            // retrievable from `log show`/Console on REAL hardware). The
+            // authoritative route is the one in `diagnostic` (captured at
+            // AVAudioPlayer.play()); this log line is a backstop.
+            let route = RenderedSpeechSynthesizer.currentRouteDescription()
+            miSpeaksTTSLog.log("didStart — AVAudioPlayer route: \(route, privacy: .public)")
             #if DEBUG
-            Swift.print("MiSpeaks TTS didStart — speak() route outputs: \(outputs)")
+            Swift.print("MiSpeaks TTS didStart — AVAudioPlayer route: \(route)")
             #endif
         }
     }

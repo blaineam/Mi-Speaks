@@ -98,6 +98,18 @@ struct WatchPlayerView: View {
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .id(index)
                     }
+                    // SELF-DIAGNOSING status line (always on, Release too): the
+                    // ACTUAL output route + render/session/playing facts of the
+                    // last playback attempt, so the user can read the real route
+                    // off the watch and report it. Route shown first.
+                    if let diagnostic = player.diagnostic {
+                        Text(diagnostic.summary)
+                            .font(.system(size: 11, weight: .medium, design: .monospaced))
+                            .foregroundStyle(diagnostic.route == "Speaker" ? .green : .orange)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(.top, 4)
+                            .accessibilityLabel("Audio status: \(diagnostic.summary)")
+                    }
                 }
                 .padding(.horizontal, 4)
                 .padding(.bottom, 32) // keep the last line clear of the bottom bar

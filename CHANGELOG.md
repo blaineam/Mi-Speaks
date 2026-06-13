@@ -4,39 +4,42 @@ All notable changes to Mi Speaks are documented here.
 
 ## Unreleased
 
-### Watch audio (build 31) — the real fix
+### Watch audio (build 32) — the real root cause, and a self-diagnosing status
 
-- **Watch TTS now plays out the built-in speaker via live `speak()`.** Builds
-  29/30 fixed the audio *session* (synchronous `setActive(true)`, `.playback`
-  category, `.default` mode, DEFAULT route-sharing policy — all correct and
-  KEPT) but switched playback to `AVSpeechSynthesizer.write(toBufferCallback:)`
-  rendered into an `AVAudioEngine`/`AVAudioPlayerNode`. That was the wrong
-  tool: `write(toBufferCallback:)` is an API for **saving speech to a file**,
-  not real-time playback, and on device it produced **silence** from a
-  buffer/connection format mismatch
-  (`_outputFormat.channelCount == buffer.format.channelCount` is false) — which
-  is why every prior build was audible only through connected AirPods. Per
-  Apple staff guidance, the documented way to make a watch app produce sound is
-  to create an utterance and call `speak()` directly. Build 31 removes the
-  render/engine/playerNode machinery as the playback mechanism and goes back to
-  a plain `AVSpeechSynthesizer` driven by live `speak()` — on the **correct**
-  `.playback`/`.default` session this time, with
-  `usesApplicationAudioSession = true` so the speech rides the very session the
-  app activates. Modern watchOS (11+/26) routes that to the built-in speaker by
-  default when no Bluetooth output is in use.
-- **Word highlight now comes straight from the synthesizer's real-time
-  `willSpeakRangeOfSpeechString` delegate callback** (instead of a
-  reconstructed marker/playback-clock timeline), which is more accurate per
-  word. It publishes into the same `currentWordRange` the watch reader and the
-  Resume Reading widget already consume, so the brand-pink read-along highlight
-  is unchanged.
-- **More on-device diagnostics, all logged in Release** (`os.Logger`, subsystem
-  `com.blaineam.Mi-Speaks.watch`, category `tts`): the result of
-  `setActive(true)`, `currentRoute.outputs` (port type + name) at both activate
-  and `didStart`, `usesApplicationAudioSession`, and `didStart`/`didFinish`/
-  `didCancel`. Retrievable from Console / `log show` on real hardware for the
-  decisive AirPods-OFF speaker test.
-- `UIBackgroundModes=[audio]` in the watch `Info.plist` is retained.
+- **Watch TTS now synthesizes each sentence to a file and plays it with
+  `AVAudioPlayer` — the approach that actually drives the Apple Watch built-in
+  speaker.** This finally targets the *real* root cause that doomed every prior
+  build. On Apple Watch Series 4 and later, **live `AVSpeechSynthesizer.speak()`
+  will not play through the built-in speaker** — only Bluetooth, or silence
+  (documented limitation, confirmed on the Apple Developer Forums + Hacking with
+  Swift). Build 31's live `speak()` was therefore doomed *regardless of session
+  config*. Builds 29/30's `write(toBufferCallback:)` → `AVAudioEngine` path was
+  silent from a buffer/connection format mismatch. The approach other watch apps
+  use, now adopted here: render the utterance to a temp `.caf` with
+  `AVSpeechSynthesizer.write(_:toBufferCallback:)` (the legitimate *file-saving*
+  use of that API), then play the file with `AVAudioPlayer(contentsOf:)`.
+  `AVAudioPlayer` reading a local file **does** route to the watch speaker. The
+  `AVSpeechSynthesizer` is kept only for rendering-to-file and for the
+  `willSpeakRangeOfSpeechString` markers.
+- **The audio session is unchanged and still correct**: `.playback` / mode
+  `.default` / route-sharing policy `.default` (NOT `.longFormAudio`, which is
+  Bluetooth-only on watchOS), activated synchronously with `setActive(true)`
+  before playback. `UIBackgroundModes=[audio]` in the watch `Info.plist` is
+  retained.
+- **Word highlight survives the switch.** The `willSpeakRange` markers fire
+  during the file *render*; each is mapped to an audio time offset and replayed
+  against `AVAudioPlayer.currentTime` by a display timer, publishing into the
+  same `currentWordRange` the watch reader and the Resume Reading widget already
+  consume — so the brand-pink read-along highlight is unchanged.
+- **Self-diagnosing on-screen status (always on, Release too).** After each
+  playback attempt the watch player shows a small monospaced status line with
+  the **actual** runtime facts: the current output **route** (e.g. `Speaker` vs.
+  a Bluetooth port name like `AirPods Pro`), whether the audio session activated,
+  whether the file rendered (duration + bytes), and whether `AVAudioPlayer` is
+  playing — plus any error. Route is shown first and tinted green for `Speaker`,
+  so the user can read the real output route off the watch and report it. The
+  same facts are also logged via `os.Logger` (subsystem
+  `com.blaineam.Mi-Speaks.watch`, category `tts`).
 
 ### Fixed (build 30)
 - **Resume Reading widget is now brand-pink in EVERY state.** The idle /

@@ -358,16 +358,15 @@ final class WatchPlayerModelTests: XCTestCase {
         XCTAssertEqual(spec.mode, .default, "Apple's documented watch-speaker configuration uses the default mode")
     }
 
-    func testRealPlayerUsesLiveSpeechPlayback() {
-        // The watch-speaker fix (build 31): write(toBufferCallback:) is a
-        // file-saving API and produced SILENCE on device from a
-        // buffer/connection format mismatch (builds 29-30). Per Apple staff,
-        // real playback must go back to live AVSpeechSynthesizer.speak() on the
-        // app's shared .playback/.default session — the documented path to the
-        // built-in speaker.
+    func testRealPlayerUsesRenderedFilePlayback() {
+        // The watch-speaker fix (build 32): live AVSpeechSynthesizer.speak()
+        // (build 31) can't drive the Apple Watch Series-4+ built-in speaker —
+        // a documented limitation. Real playback now synthesizes each sentence
+        // to a temp file via write(_:toBufferCallback:) and plays it with
+        // AVAudioPlayer, which DOES route to the built-in speaker.
         let real = WatchPlayerModel(managesAudioSession: false)
-        XCTAssertTrue(real.usesLiveSpeech,
-                      "real playback must live-speak on the app session, not render PCM via AVAudioEngine")
+        XCTAssertTrue(real.usesRenderedFilePlayback,
+                      "real playback must render to a file and play it with AVAudioPlayer")
     }
 
     func testWordTimingsHandleByteOffsets() {
@@ -401,6 +400,39 @@ final class WatchPlayerModelTests: XCTestCase {
             sampleRate: 22050
         )
         XCTAssertEqual(timings[1].time, 1.8, accuracy: 0.001, "frame-count offsets must be detected and not re-divided")
+    }
+
+    // MARK: - Self-diagnosing on-screen status
+
+    func testDiagnosticSummaryLeadsWithRouteAndReportsFacts() {
+        var diag = PlaybackDiagnostic()
+        diag.route = "Speaker"
+        diag.sessionActivated = true
+        diag.fileRendered = true
+        diag.fileDuration = 1.5
+        diag.fileBytes = 42
+        diag.isPlaying = true
+        let summary = diag.summary
+        XCTAssertTrue(summary.hasPrefix("Route: Speaker"),
+                      "the user must be able to read the route first off the watch")
+        XCTAssertTrue(summary.contains("session on"))
+        XCTAssertTrue(summary.contains("file 1.5s/42B"))
+        XCTAssertTrue(summary.contains("playing yes"))
+    }
+
+    func testDiagnosticSummarySurfacesFailures() {
+        var diag = PlaybackDiagnostic()
+        diag.route = "AirPods Pro"
+        diag.sessionActivated = false
+        diag.fileRendered = false
+        diag.isPlaying = false
+        diag.error = "NSOSStatusErrorDomain -50"
+        let summary = diag.summary
+        XCTAssertTrue(summary.contains("Route: AirPods Pro"))
+        XCTAssertTrue(summary.contains("session FAIL"))
+        XCTAssertTrue(summary.contains("file —"))
+        XCTAssertTrue(summary.contains("playing no"))
+        XCTAssertTrue(summary.contains("err: NSOSStatusErrorDomain -50"))
     }
 
     func testEstimatedWordTimingsSpreadEvenly() {
