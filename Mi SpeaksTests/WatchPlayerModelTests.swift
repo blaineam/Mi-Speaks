@@ -358,14 +358,16 @@ final class WatchPlayerModelTests: XCTestCase {
         XCTAssertEqual(spec.mode, .default, "Apple's documented watch-speaker configuration uses the default mode")
     }
 
-    func testRealPlayerUsesRenderedEnginePlayback() {
-        // The watch-speaker fix (build 29): live AVSpeechSynthesizer.speak()
-        // never reached Series 4+ built-in speakers (three shipped failures,
-        // builds 26-28). Real playback must go through the rendered-PCM /
-        // AVAudioPlayerNode path on the documented speaker session.
+    func testRealPlayerUsesLiveSpeechPlayback() {
+        // The watch-speaker fix (build 31): write(toBufferCallback:) is a
+        // file-saving API and produced SILENCE on device from a
+        // buffer/connection format mismatch (builds 29-30). Per Apple staff,
+        // real playback must go back to live AVSpeechSynthesizer.speak() on the
+        // app's shared .playback/.default session — the documented path to the
+        // built-in speaker.
         let real = WatchPlayerModel(managesAudioSession: false)
-        XCTAssertTrue(real.usesRenderedPlayback,
-                      "real playback must render to PCM and play via AVAudioEngine, not live speak()")
+        XCTAssertTrue(real.usesLiveSpeech,
+                      "real playback must live-speak on the app session, not render PCM via AVAudioEngine")
     }
 
     func testWordTimingsHandleByteOffsets() {

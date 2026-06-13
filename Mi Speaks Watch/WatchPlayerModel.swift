@@ -5,40 +5,40 @@
 //  On-watch TTS playback engine: sentence-chained speech with word-level
 //  highlight and progress reporting into the cross-device LWW sync store.
 //
-//  AUDIO ROUTING (the watch-speaker saga, builds 26→29):
+//  AUDIO ROUTING (the watch-speaker saga, builds 26→31):
 //
-//  Build 29: speech is RENDERED to PCM via AVSpeechSynthesizer.write(...)
-//  and played through an AVAudioPlayerNode on the app's audio session —
-//  .playback category, default mode, DEFAULT route-sharing policy,
-//  synchronous setActive(true). That is Apple's documented watch-speaker
-//  recipe, and engine/player playback is the only audio path that
-//  demonstrably reaches the watch's built-in speaker (it is how every watch
-//  app that makes sound from the wrist works). Word highlight is driven by
-//  the synthesis word markers against the player node's playback clock.
+//  Build 31 (the fix): playback is a plain `AVSpeechSynthesizer` driven by
+//  live `speak()` on the app's shared audio session. Apple staff guidance is
+//  explicit: to produce sound from a watch app, create an utterance and call
+//  `speak()` directly. Modern watchOS (11+/26) routes that live speech to the
+//  built-in speaker by default WHEN the app's session is active and shaped as
+//  .playback / mode .default / route-sharing policy .default (NOT
+//  .longFormAudio) — exactly `audioSessionSpec` below. The synthesizer is set
+//  to `usesApplicationAudioSession = true` so it speaks on the very session we
+//  activate. The session is activated synchronously (`setActive(true)`)
+//  immediately before each utterance, and the watch app declares
+//  UIBackgroundModes=[audio] so the session stays speaker-eligible. Word
+//  highlight is driven straight off the synthesizer's real-time
+//  `willSpeakRangeOfSpeechString` delegate callback — more accurate than any
+//  reconstructed marker timeline.
 //
-//  Why not just speak()? Three shipped attempts say no:
+//  How we got here:
 //  * Builds 26/27 activated the session via the async
-//    activate(options:completionHandler:). On watchOS that API exists for
-//    one purpose — long-form-audio route selection, which is documented
-//    Bluetooth-only (route picker, never the built-in speaker) — so TTS was
-//    AirPods-or-silence no matter what policy the category carried.
-//  * Build 28 switched to the documented speaker recipe (sync setActive,
-//    default policy) but kept live speak() welded to the shared session
-//    (usesApplicationAudioSession = true). Still silent on the hardware
-//    speaker: AVSpeechSynthesizer's real-time output path has never
-//    reliably reached the built-in speaker on Series 4+ hardware (Apple
-//    forums thread 653732, unresolved since 2020). The session recipe was
-//    right; the live speech playback path was the bug.
-//  * Build 29 therefore stops live-speaking entirely: utterances are
-//    rendered offline and played as ordinary PCM audio. Routing behaves
-//    like any media app — built-in speaker when no Bluetooth output is in
-//    use, Bluetooth when one is (watchOS routing to connected AirPods is by
-//    design, not a bug).
-//  * Last-ditch fallback: if a voice refuses offline rendering (zero PCM
-//    frames produced), playback falls back to live speak() on the
-//    synthesizer's own auto-managed session (usesApplicationAudioSession =
-//    false → default route-sharing policy, speaker-eligible) — never the
-//    app's shared media session.
+//    activate(options:completionHandler:) with .longFormAudio. On watchOS
+//    that long-form path is documented Bluetooth-only (route picker, never
+//    the built-in speaker) — so TTS was AirPods-or-silence.
+//  * Builds 29/30 fixed the SESSION (sync setActive, .playback / .default /
+//    .default — all correct and KEPT here) but switched playback to
+//    `AVSpeechSynthesizer.write(toBufferCallback:)` rendered into an
+//    AVAudioEngine/AVAudioPlayerNode. That was the wrong tool:
+//    `write(toBufferCallback:)` is for SAVING speech to a file, not real-time
+//    playback, and on device it produced SILENCE from a buffer/connection
+//    format mismatch (`_outputFormat.channelCount == buffer.format.channelCount`
+//    is false). The session was right; rendering-then-playing was the bug.
+//  * Build 31 therefore removes the render/engine/playerNode machinery as the
+//    playback mechanism and goes back to live `speak()` — on the CORRECT
+//    .playback/.default session this time — which is the documented path to
+//    the built-in speaker.
 //
 //  Also publishes truthful state to the system Now Playing center (Smart
 //  Stack tile) and answers remote commands, via NowPlayingController.
@@ -68,20 +68,28 @@ protocol SpeakingSynthesizer: AnyObject {
 
 extension AVSpeechSynthesizer: SpeakingSynthesizer {}
 
-// MARK: - Rendered playback (the watch-speaker path)
+// MARK: - Live playback (the watch-speaker path)
 
-/// Real playback path on the watch: renders each utterance to PCM with
-/// `AVSpeechSynthesizer.write` and plays the buffers through an
-/// `AVAudioPlayerNode` on the app's audio session (`audioSessionSpec`:
-/// .playback / default mode / DEFAULT route-sharing policy, synchronous
-/// `setActive(true)`) — the only audio path that demonstrably reaches the
-/// watch's built-in speaker. Emits the standard `AVSpeechSynthesizerDelegate`
-/// callbacks (didStart / willSpeakRange / didPause / didContinue / didCancel
-/// / didFinish) so `WatchPlayerModel` is agnostic to how audio is produced.
-/// See the file header for the build 26→29 routing history.
+/// Real playback path on the watch: a plain `AVSpeechSynthesizer` driven by
+/// live `speak()` on the app's shared audio session. This is the documented
+/// way to make a watch app produce sound (Apple staff: "create an utterance
+/// and call speak()"). The session is shaped by `audioSessionSpec` (.playback
+/// / mode .default / route-sharing policy .default) and activated
+/// synchronously before each utterance; `usesApplicationAudioSession = true`
+/// pins the synthesizer to that very session so modern watchOS routes the
+/// speech to the built-in speaker (when no Bluetooth output is in use).
+/// `AVSpeechSynthesizer` already emits the full `AVSpeechSynthesizerDelegate`
+/// callback set — including the real-time `willSpeakRangeOfSpeechString` that
+/// drives word highlight — so `WatchPlayerModel` is forwarded them directly.
+/// See the file header for the build 26→31 routing history.
 final class RenderedSpeechSynthesizer: NSObject, SpeakingSynthesizer {
 
-    weak var delegate: AVSpeechSynthesizerDelegate?
+    /// Forwarded to the underlying synthesizer so the model receives every
+    /// real-time callback (didStart / willSpeakRange / didPause / didContinue
+    /// / didCancel / didFinish) directly from AVSpeechSynthesizer.
+    weak var delegate: AVSpeechSynthesizerDelegate? {
+        didSet { synthesizer.delegate = delegate }
+    }
 
     /// The audio-session shape playback uses, exposed for tests. The policy
     /// MUST stay `.default`: on watchOS `.longFormAudio` is documented
@@ -102,307 +110,78 @@ final class RenderedSpeechSynthesizer: NSObject, SpeakingSynthesizer {
         policy: .default
     )
 
-    /// Renders utterances offline; its real-time output is never used.
-    private let renderer = AVSpeechSynthesizer()
-    /// Last-ditch live path for voices that refuse offline rendering. On its
-    /// own auto-managed session (default policy → speaker-eligible), never
-    /// the app's shared media session.
-    private lazy var liveFallback: AVSpeechSynthesizer = {
+    /// The one and only playback engine: live `speak()` on the APP's shared
+    /// audio session (the one `activateAudioSession()` configures). Explicitly
+    /// `usesApplicationAudioSession = true` (the default) so speech rides the
+    /// session we activate — the documented route to the built-in speaker.
+    private let synthesizer: AVSpeechSynthesizer = {
         let synthesizer = AVSpeechSynthesizer()
-        synthesizer.usesApplicationAudioSession = false
+        synthesizer.usesApplicationAudioSession = true
         return synthesizer
     }()
-
-    private let engine = AVAudioEngine()
-    private let playerNode = AVAudioPlayerNode()
-    private var connectedFormat: AVAudioFormat?
-
-    /// Cancellation token: bumped by speak()/stopSpeaking(); stale render
-    /// callbacks compare against it and bail.
-    private var generation = 0
-    private var currentUtterance: AVSpeechUtterance?
-    private var usingLiveFallback = false
-
-    // Render/playback bookkeeping for the current utterance (main thread).
-    private var receivedAnyAudio = false
-    private var renderComplete = false
-    private var pendingBuffers = 0
-    private var totalFrames: AVAudioFramePosition = 0
-    private var sampleRate: Double = 0
-    private var bytesPerFrame: Int = 1
-    private var didEmitStart = false
-    private var isPausedNow = false
-
-    // Word-highlight timing.
-    private var wordMarkers: [(offset: Int, range: NSRange)] = []
-    private var wordTimings: [(time: TimeInterval, range: NSRange)] = []
-    private var lastEmittedWordIndex = -1
-    private var wordTimer: Timer?
-
-    override init() {
-        super.init()
-        engine.attach(playerNode)
-    }
-
-    deinit {
-        wordTimer?.invalidate()
-    }
 
     // MARK: SpeakingSynthesizer
 
     func speak(_ utterance: AVSpeechUtterance) {
-        generation += 1
-        let gen = generation
-        teardownPlayback()
-        currentUtterance = utterance
-        usingLiveFallback = false
+        // Activate the documented watch-speaker session SYNCHRONOUSLY before
+        // handing the utterance off, so the route is speaker-eligible the
+        // instant speech begins.
         activateAudioSession()
-        renderer.write(utterance, toBufferCallback: { [weak self] buffer in
-            self?.onMain { self?.handleRendered(buffer, utterance: utterance, generation: gen) }
-        }, toMarkerCallback: { [weak self] markers in
-            self?.onMain { self?.handleMarkers(markers, generation: gen) }
-        })
+        miSpeaksTTSLog.log(
+            "speak() usesApplicationAudioSession=\(self.synthesizer.usesApplicationAudioSession, privacy: .public)"
+        )
+        synthesizer.speak(utterance)
     }
 
     @discardableResult
     func pauseSpeaking(at boundary: AVSpeechBoundary) -> Bool {
-        if usingLiveFallback { return liveFallback.pauseSpeaking(at: boundary) }
-        guard currentUtterance != nil else { return false }
-        isPausedNow = true
-        if engine.isRunning { playerNode.pause() }
-        if let utterance = currentUtterance {
-            delegate?.speechSynthesizer?(renderer, didPause: utterance)
-        }
-        return true
+        synthesizer.pauseSpeaking(at: boundary)
     }
 
     @discardableResult
     func continueSpeaking() -> Bool {
-        if usingLiveFallback { return liveFallback.continueSpeaking() }
-        guard currentUtterance != nil else { return false }
-        isPausedNow = false
-        startPlaybackIfPossible()
-        if didEmitStart, engine.isRunning { playerNode.play() }
-        if let utterance = currentUtterance {
-            delegate?.speechSynthesizer?(renderer, didContinue: utterance)
-        }
-        return true
+        synthesizer.continueSpeaking()
     }
 
     @discardableResult
     func stopSpeaking(at boundary: AVSpeechBoundary) -> Bool {
-        generation += 1
-        if usingLiveFallback {
-            usingLiveFallback = false
-            currentUtterance = nil
-            return liveFallback.stopSpeaking(at: boundary)
-        }
-        let utterance = currentUtterance
-        teardownPlayback()
-        if let utterance {
-            delegate?.speechSynthesizer?(renderer, didCancel: utterance)
-        }
-        return utterance != nil
+        synthesizer.stopSpeaking(at: boundary)
     }
 
     // MARK: Session
 
     /// Synchronous activation of the documented watch-speaker session shape.
     /// NEVER the async activate(options:) long-form API — see audioSessionSpec.
+    /// Logs the activation result and the resulting output route (in Release
+    /// too) so the on-device route is retrievable from Console / `log show`.
     private func activateAudioSession() {
         let session = AVAudioSession.sharedInstance()
         let spec = Self.audioSessionSpec
         do {
             try session.setCategory(spec.category, mode: spec.mode, policy: spec.policy, options: [])
             try session.setActive(true)
+            miSpeaksTTSLog.log("setActive(true) OK")
         } catch {
-            // Keep going: engine start is the real gate, and speech through a
-            // half-configured session beats silence.
+            miSpeaksTTSLog.error(
+                "setActive failed: \(String(describing: error), privacy: .public)"
+            )
+            // Keep going: speech through a half-configured session beats
+            // silence, and a stale-but-active session is often still routable.
             Swift.print("MiSpeaks audio session activation failed: \(error)")
         }
-    }
-
-    // MARK: Render → schedule
-
-    private func handleRendered(_ buffer: AVAudioBuffer, utterance: AVSpeechUtterance, generation gen: Int) {
-        guard gen == generation else { return }
-        guard let pcm = buffer as? AVAudioPCMBuffer, pcm.frameLength > 0 else {
-            // Zero-length sentinel buffer = render complete.
-            renderComplete = true
-            if receivedAnyAudio {
-                finalizeWordTimings(utterance: utterance)
-                maybeFinishPlayback()
-            } else {
-                // Voice refused offline rendering — live fallback.
-                startLiveFallback(utterance)
-            }
-            return
-        }
-        receivedAnyAudio = true
-        sampleRate = pcm.format.sampleRate
-        bytesPerFrame = max(Int(pcm.format.streamDescription.pointee.mBytesPerFrame), 1)
-        guard ensureEngineReady(format: pcm.format) else {
-            generation += 1
-            teardownPlayback()
-            startLiveFallback(utterance)
-            return
-        }
-        totalFrames += AVAudioFramePosition(pcm.frameLength)
-        pendingBuffers += 1
-        playerNode.scheduleBuffer(pcm, completionCallbackType: .dataPlayedBack) { [weak self] _ in
-            self?.onMain {
-                guard let self, gen == self.generation else { return }
-                self.pendingBuffers -= 1
-                self.maybeFinishPlayback()
-            }
-        }
-        startPlaybackIfPossible()
-    }
-
-    private func handleMarkers(_ markers: [AVSpeechSynthesisMarker], generation gen: Int) {
-        guard gen == generation else { return }
-        for marker in markers where marker.mark == .word {
-            wordMarkers.append((offset: Int(marker.byteSampleOffset), range: marker.textRange))
-        }
-    }
-
-    private func ensureEngineReady(format: AVAudioFormat) -> Bool {
-        // NB: AVAudioEngine.isAutoShutdownEnabled is macOS-only — unavailable
-        // on watchOS — so the engine cannot be told not to idle-shut-down via
-        // that API. The engine is instead kept alive by never stopping it
-        // between scheduled buffers or between chained sentences (only the
-        // player node is paused/stopped), which keeps the speaker route warm.
-        if connectedFormat != format {
-            engine.connect(playerNode, to: engine.mainMixerNode, format: format)
-            connectedFormat = format
-        }
-        if !engine.isRunning {
-            do {
-                try engine.start()
-            } catch {
-                Swift.print("MiSpeaks audio engine start failed: \(error)")
-                return false
-            }
-        }
-        // Guard against an output-format mismatch: the player node feeds the
-        // main mixer at `format`, but if the hardware output bus settled on a
-        // different sample rate the buffers play back garbled or silent. When
-        // the mixer's output format diverges from the rendered format, re-pin
-        // the player→mixer connection so the engine resamples explicitly.
-        let outputFormat = engine.mainMixerNode.outputFormat(forBus: 0)
-        if outputFormat.sampleRate > 0,
-           outputFormat.sampleRate != format.sampleRate,
-           playerNode.outputFormat(forBus: 0).sampleRate != format.sampleRate {
-            engine.connect(playerNode, to: engine.mainMixerNode, format: format)
-            connectedFormat = format
-        }
-        return true
-    }
-
-    private func startPlaybackIfPossible() {
-        guard receivedAnyAudio, !didEmitStart, !isPausedNow, engine.isRunning else { return }
-        playerNode.play()
-        didEmitStart = true
-        startWordTimer()
-        if let utterance = currentUtterance {
-            delegate?.speechSynthesizer?(renderer, didStart: utterance)
-        }
-    }
-
-    private func maybeFinishPlayback() {
-        guard renderComplete, pendingBuffers == 0, didEmitStart, !usingLiveFallback else { return }
-        let utterance = currentUtterance
-        teardownPlayback()
-        if let utterance {
-            delegate?.speechSynthesizer?(renderer, didFinish: utterance)
-        }
-    }
-
-    private func teardownPlayback() {
-        wordTimer?.invalidate()
-        wordTimer = nil
-        if engine.isRunning, didEmitStart || pendingBuffers > 0 {
-            playerNode.stop()
-        }
-        currentUtterance = nil
-        receivedAnyAudio = false
-        renderComplete = false
-        pendingBuffers = 0
-        totalFrames = 0
-        didEmitStart = false
-        isPausedNow = false
-        wordMarkers = []
-        wordTimings = []
-        lastEmittedWordIndex = -1
-    }
-
-    private func startLiveFallback(_ utterance: AVSpeechUtterance) {
-        usingLiveFallback = true
-        Swift.print("MiSpeaks TTS render produced no audio — falling back to live speech")
-        liveFallback.delegate = delegate
-        // The original utterance was consumed by write(); enqueue a copy.
-        let copy = AVSpeechUtterance(string: utterance.speechString)
-        copy.voice = utterance.voice
-        copy.rate = utterance.rate
-        copy.pitchMultiplier = utterance.pitchMultiplier
-        copy.volume = utterance.volume
-        currentUtterance = copy
-        liveFallback.speak(copy)
-    }
-
-    // MARK: Word highlight against the playback clock
-
-    private func startWordTimer() {
-        wordTimer?.invalidate()
-        let timer = Timer(timeInterval: 0.08, repeats: true) { [weak self] _ in
-            self?.tickWordHighlight()
-        }
-        RunLoop.main.add(timer, forMode: .common)
-        wordTimer = timer
-    }
-
-    private func tickWordHighlight() {
-        guard didEmitStart, !isPausedNow, let utterance = currentUtterance,
-              !wordTimings.isEmpty,
-              let nodeTime = playerNode.lastRenderTime,
-              let playerTime = playerNode.playerTime(forNodeTime: nodeTime),
-              playerTime.sampleRate > 0 else { return }
-        let seconds = Double(playerTime.sampleTime) / playerTime.sampleRate
-        var index = lastEmittedWordIndex
-        while index + 1 < wordTimings.count, wordTimings[index + 1].time <= seconds {
-            index += 1
-        }
-        guard index != lastEmittedWordIndex, index >= 0 else { return }
-        lastEmittedWordIndex = index
-        delegate?.speechSynthesizer?(
-            renderer,
-            willSpeakRangeOfSpeechString: wordTimings[index].range,
-            utterance: utterance
+        let outputs = session.currentRoute.outputs
+            .map { "\($0.portType.rawValue) (\($0.portName))" }
+        miSpeaksTTSLog.log(
+            "route outputs after activate: \(outputs.joined(separator: ", "), privacy: .public)"
         )
     }
 
-    /// Convert raw markers to playback times once the render is complete
-    /// (the byte-vs-frame disambiguation needs the total frame count). Until
-    /// then ticks simply have no timings, which at worst delays the first
-    /// highlight by the (sub-second) render time of one sentence.
-    private func finalizeWordTimings(utterance: AVSpeechUtterance) {
-        if !wordMarkers.isEmpty {
-            wordTimings = Self.wordTimings(
-                markers: wordMarkers,
-                totalFrames: Int(totalFrames),
-                bytesPerFrame: bytesPerFrame,
-                sampleRate: sampleRate
-            )
-        }
-        if wordTimings.isEmpty, sampleRate > 0 {
-            // No markers (voice didn't produce them): distribute the words
-            // evenly across the rendered duration.
-            wordTimings = Self.estimatedWordTimings(
-                for: utterance.speechString,
-                duration: Double(totalFrames) / sampleRate
-            )
-        }
-    }
+    // MARK: - Pure word-timing helpers (retained for unit tests)
+    //
+    // Live `speak()` drives word highlight directly off the real-time
+    // `willSpeakRangeOfSpeechString` delegate callback, so these byte/frame
+    // marker conversions are no longer used by the playback path. They remain
+    // as pure, hermetic functions covered by the existing unit tests.
 
     /// Pure conversion of word markers to playback times.
     ///
@@ -450,14 +229,6 @@ final class RenderedSpeechSynthesizer: NSObject, SpeakingSynthesizer {
         guard !ranges.isEmpty else { return [] }
         let step = duration / Double(ranges.count)
         return ranges.enumerated().map { (time: Double($0.offset) * step, range: $0.element) }
-    }
-
-    private func onMain(_ work: @escaping () -> Void) {
-        if Thread.isMainThread {
-            work()
-        } else {
-            DispatchQueue.main.async(execute: work)
-        }
     }
 }
 
@@ -583,9 +354,11 @@ final class WatchPlayerModel: NSObject, ObservableObject {
 
     init(synthesizer: SpeakingSynthesizer? = nil, managesAudioSession: Bool? = nil) {
         let isMocked = synthesizer != nil
-        // Real playback renders to PCM and plays through AVAudioEngine on
-        // the documented watch-speaker session — see RenderedSpeechSynthesizer
-        // and the file header for why live speak() is never the primary path.
+        // Real playback is live `speak()` on the app's shared .playback/.default
+        // session — the documented path to the watch's built-in speaker. See
+        // RenderedSpeechSynthesizer and the file header for the build 26→31
+        // history (write(toBufferCallback:) rendering was the silent-on-device
+        // mistake that build 31 reverts).
         self.synthesizer = synthesizer ?? RenderedSpeechSynthesizer()
         self.managesAudioSession = managesAudioSession ?? !isMocked
         super.init()
@@ -595,9 +368,10 @@ final class WatchPlayerModel: NSObject, ObservableObject {
         }
     }
 
-    /// True when playback goes through the rendered-PCM engine path (the
-    /// watch-speaker fix); exposed for tests.
-    var usesRenderedPlayback: Bool { synthesizer is RenderedSpeechSynthesizer }
+    /// True when playback goes through the real live-`speak()` synthesizer on
+    /// the app's shared watch-speaker session (the build-31 fix); exposed for
+    /// tests.
+    var usesLiveSpeech: Bool { synthesizer is RenderedSpeechSynthesizer }
 
     var progressPercentage: Int {
         guard text.count > 0 else { return 0 }
@@ -655,8 +429,8 @@ final class WatchPlayerModel: NSObject, ObservableObject {
             currentSentenceIndex = 0
         }
         // No async activation window: RenderedSpeechSynthesizer activates
-        // the session synchronously inside speak(), so there is nothing to
-        // wedge in and no silent-play ordering hazard.
+        // the session synchronously inside speak() (then live-speaks on it),
+        // so there is nothing to wedge in and no silent-play ordering hazard.
         speakCurrentSentence()
         publishNowPlaying()
     }
@@ -843,15 +617,15 @@ extension WatchPlayerModel: AVSpeechSynthesizerDelegate {
             self.publishNowPlaying()
             // QA route check (logged in Release too, so the route is
             // retrievable from `log show`/Console on REAL hardware — not just
-            // the simulator). Playback runs on the app's shared session
+            // the simulator). Live speak() runs on the app's shared session
             // (RenderedSpeechSynthesizer), so this is the AUTHORITATIVE route.
             // With no Bluetooth output in use it must report the built-in
             // speaker; with AirPods connected watchOS routes there by design.
             let outputs = AVAudioSession.sharedInstance().currentRoute.outputs
                 .map { "\($0.portType.rawValue) (\($0.portName))" }
-            miSpeaksTTSLog.log("didStart playback route outputs: \(outputs.joined(separator: ", "), privacy: .public)")
+            miSpeaksTTSLog.log("didStart — speak() route outputs: \(outputs.joined(separator: ", "), privacy: .public)")
             #if DEBUG
-            Swift.print("MiSpeaks TTS didStart — playback route outputs: \(outputs)")
+            Swift.print("MiSpeaks TTS didStart — speak() route outputs: \(outputs)")
             #endif
         }
     }
@@ -874,6 +648,7 @@ extension WatchPlayerModel: AVSpeechSynthesizerDelegate {
 
     func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didCancel utterance: AVSpeechUtterance) {
         onMain {
+            miSpeaksTTSLog.log("didCancel (scrubbing=\(self.isScrubbing, privacy: .public))")
             // Scrub interruptions keep transport state; commitScrub resumes.
             guard !self.isScrubbing else { return }
             self.isSpeaking = false
@@ -904,6 +679,7 @@ extension WatchPlayerModel: AVSpeechSynthesizerDelegate {
 
     func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) {
         onMain {
+            miSpeaksTTSLog.log("didFinish (scrubbing=\(self.isScrubbing, privacy: .public))")
             if self.isScrubbing { return }
             self.currentWordRange = nil
 

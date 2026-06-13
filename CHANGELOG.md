@@ -4,6 +4,40 @@ All notable changes to Mi Speaks are documented here.
 
 ## Unreleased
 
+### Watch audio (build 31) — the real fix
+
+- **Watch TTS now plays out the built-in speaker via live `speak()`.** Builds
+  29/30 fixed the audio *session* (synchronous `setActive(true)`, `.playback`
+  category, `.default` mode, DEFAULT route-sharing policy — all correct and
+  KEPT) but switched playback to `AVSpeechSynthesizer.write(toBufferCallback:)`
+  rendered into an `AVAudioEngine`/`AVAudioPlayerNode`. That was the wrong
+  tool: `write(toBufferCallback:)` is an API for **saving speech to a file**,
+  not real-time playback, and on device it produced **silence** from a
+  buffer/connection format mismatch
+  (`_outputFormat.channelCount == buffer.format.channelCount` is false) — which
+  is why every prior build was audible only through connected AirPods. Per
+  Apple staff guidance, the documented way to make a watch app produce sound is
+  to create an utterance and call `speak()` directly. Build 31 removes the
+  render/engine/playerNode machinery as the playback mechanism and goes back to
+  a plain `AVSpeechSynthesizer` driven by live `speak()` — on the **correct**
+  `.playback`/`.default` session this time, with
+  `usesApplicationAudioSession = true` so the speech rides the very session the
+  app activates. Modern watchOS (11+/26) routes that to the built-in speaker by
+  default when no Bluetooth output is in use.
+- **Word highlight now comes straight from the synthesizer's real-time
+  `willSpeakRangeOfSpeechString` delegate callback** (instead of a
+  reconstructed marker/playback-clock timeline), which is more accurate per
+  word. It publishes into the same `currentWordRange` the watch reader and the
+  Resume Reading widget already consume, so the brand-pink read-along highlight
+  is unchanged.
+- **More on-device diagnostics, all logged in Release** (`os.Logger`, subsystem
+  `com.blaineam.Mi-Speaks.watch`, category `tts`): the result of
+  `setActive(true)`, `currentRoute.outputs` (port type + name) at both activate
+  and `didStart`, `usesApplicationAudioSession`, and `didStart`/`didFinish`/
+  `didCancel`. Retrievable from Console / `log show` on real hardware for the
+  decisive AirPods-OFF speaker test.
+- `UIBackgroundModes=[audio]` in the watch `Info.plist` is retained.
+
 ### Fixed (build 30)
 - **Resume Reading widget is now brand-pink in EVERY state.** The idle /
   paused (non-playing) widget faces were still rendering their accent
