@@ -4,6 +4,52 @@ All notable changes to Mi Speaks are documented here.
 
 ## Unreleased
 
+### Fixed (build 29)
+- **Watch speaker playback — root-caused and fixed.** Builds 26–28 all
+  failed the same way: silent on the built-in speaker, audible only through
+  connected AirPods. The session recipe build 28 landed (synchronous
+  `setActive(true)`, `.playback`, DEFAULT route-sharing policy) was correct,
+  but the *live* `AVSpeechSynthesizer.speak()` output path has never reliably
+  reached the built-in speaker on Apple Watch — its real-time audio is
+  effectively Bluetooth-or-nothing. Build 29 stops live-speaking on the
+  watch entirely: each utterance is now **rendered to PCM** with
+  `AVSpeechSynthesizer.write(_:toBufferCallback:)` and played as ordinary
+  audio through an `AVAudioPlayerNode` on an `AVAudioEngine`, on the
+  documented speaker session. Engine/player playback is the audio path that
+  actually reaches the wrist speaker. Verified on the watch simulator: the
+  live audio route during playback reports `Speaker (Speaker)`. (When AirPods
+  are connected, watchOS routes to them by design — that is expected, not the
+  bug; the bug was silence when they are *not* in use.) Word highlight is now
+  driven by the synthesis word markers against the player node's playback
+  clock, with a self-correcting byte-vs-frame offset interpretation and an
+  even-spacing fallback for voices that emit no markers. A last-ditch live
+  `speak()` fallback (on the synthesizer's own speaker-eligible session)
+  covers any voice that refuses offline rendering.
+- **Widget read-along now highlights the current word, in brand pink.** The
+  medium/large Resume Reading read-along face now highlights the *word* being
+  spoken (not just the sentence), and the highlight + accent furniture use
+  the shared `AccentColor` asset (the app's pink) read **by name**, so the
+  WidgetKit accent-environment / `.tint` leakage that was rendering the
+  accent system-blue can no longer apply. Honest constraint: WidgetKit has no
+  push rendering, so the highlight advances on throttled (~2.5/s) timeline
+  reloads the app pushes while foreground — close to the spoken word on
+  screen, degrading to sentence-granular when backgrounded.
+- **Watch app icon** is now the white app glyph on the brand-pink gradient
+  (was a blue glyph), matching the iOS icon.
+- **Watch read-along highlight** uses the shared brand-pink `AccentColor`
+  asset (verified pink on the watch simulator).
+
+### Tests (build 29)
+- `WatchPlayerModelTests` rewritten for the rendered-PCM playback path:
+  asserts real playback uses the engine/player path (not live `speak()`),
+  covers the word-marker → playback-time conversion (byte offsets *and* the
+  frame-count self-correction), even-spacing fallback, and synchronous
+  enqueue on `play()` (no activation window → the build-26 silent-play /
+  dead-play-button classes are structurally impossible).
+- `LastReadStoreTests`: `currentWordRange` round-trips through encode/decode
+  and out-of-bounds / sentence-less ranges resolve to `nil` so a stale range
+  can never reach (or crash) the widget render.
+
 ### Fixed (build 28)
 - **Watch speaker playback, for real this time**: build 27's policy fix was
   not enough — the watch still refused to play through its built-in speaker

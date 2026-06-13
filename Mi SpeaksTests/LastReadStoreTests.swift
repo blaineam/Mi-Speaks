@@ -61,4 +61,51 @@ final class LastReadStoreTests: XCTestCase {
         LastReadStore.clear(in: defaults)
         XCTAssertNil(LastReadStore.load(from: defaults))
     }
+
+    // MARK: - Read-along word highlight (widget contract)
+
+    func testCurrentWordRangeRoundTrips() {
+        let info = LastReadInfo(
+            speechID: UUID(),
+            title: "T",
+            progressPercentage: 5,
+            updatedAt: Date(timeIntervalSince1970: 1_700_000_000),
+            isPlaying: true,
+            currentSentence: "Mi Speaks reads anything aloud.",
+            currentWordRange: NSRange(location: 3, length: 6) // "Speaks"
+        )
+        LastReadStore.save(info, to: defaults)
+        let loaded = LastReadStore.load(from: defaults)
+        XCTAssertEqual(loaded?.currentWordRange, NSRange(location: 3, length: 6),
+                       "the widget read-along highlight range must survive encode/decode")
+    }
+
+    func testCurrentWordRangeRejectsOutOfBoundsRange() {
+        // A stale range that runs past the (shorter) sentence must resolve to
+        // nil so the widget falls back to a plain sentence instead of crashing.
+        let info = LastReadInfo(
+            speechID: UUID(),
+            title: "T",
+            progressPercentage: 5,
+            updatedAt: Date(),
+            isPlaying: true,
+            currentSentence: "Short.",
+            currentWordRange: NSRange(location: 4, length: 50)
+        )
+        XCTAssertNil(info.currentWordRange,
+                     "an out-of-bounds word range must be rejected, never handed to the widget")
+    }
+
+    func testCurrentWordRangeNilWithoutSentence() {
+        let info = LastReadInfo(
+            speechID: UUID(),
+            title: "T",
+            progressPercentage: 0,
+            updatedAt: Date(),
+            isPlaying: false,
+            currentSentence: nil,
+            currentWordRange: NSRange(location: 0, length: 2)
+        )
+        XCTAssertNil(info.currentWordRange)
+    }
 }

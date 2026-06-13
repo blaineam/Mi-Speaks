@@ -21,6 +21,10 @@ struct LastReadInfo: Codable, Equatable {
     /// The sentence being spoken right now (read-along); nil when idle or
     /// written by an older build.
     var currentSentence: String?
+    /// UTF-16 range of the word being spoken WITHIN `currentSentence`
+    /// (read-along word highlight); nil when idle / unknown / older build.
+    var currentWordLocation: Int?
+    var currentWordLength: Int?
 
     init(
         speechID: UUID,
@@ -28,7 +32,8 @@ struct LastReadInfo: Codable, Equatable {
         progressPercentage: Int,
         updatedAt: Date,
         isPlaying: Bool? = nil,
-        currentSentence: String? = nil
+        currentSentence: String? = nil,
+        currentWordRange: NSRange? = nil
     ) {
         self.speechID = speechID
         self.title = title
@@ -36,6 +41,19 @@ struct LastReadInfo: Codable, Equatable {
         self.updatedAt = updatedAt
         self.isPlaying = isPlaying
         self.currentSentence = currentSentence
+        self.currentWordLocation = currentWordRange.map(\.location)
+        self.currentWordLength = currentWordRange.map(\.length)
+    }
+
+    /// The current word's range within `currentSentence`, validated against
+    /// the sentence so a stale/odd range can never crash the widget render.
+    var currentWordRange: NSRange? {
+        guard let location = currentWordLocation,
+              let length = currentWordLength,
+              let sentence = currentSentence,
+              location >= 0, length > 0,
+              location + length <= (sentence as NSString).length else { return nil }
+        return NSRange(location: location, length: length)
     }
 
     /// The widget's read-along face shows only while audio is really flowing

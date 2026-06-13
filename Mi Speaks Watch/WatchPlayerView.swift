@@ -242,11 +242,21 @@ struct WatchPlayerView: View {
         // App Store screenshot: stage the reader animation mid-word, silently.
         // Primed a beat after .ready so the ScrollView exists and its
         // onChange(currentSentenceIndex) auto-scroll centers the sentence.
-        if WatchScreenshotMode.scene == "player" {
+        let qaAutoPlay = ProcessInfo.processInfo.arguments.contains("-MiSpeaksQAAutoPlay")
+        if WatchScreenshotMode.scene == "player", !qaAutoPlay {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.7) {
                 player.primeForScreenshot(sentenceIndex: 2, highlighting: "lifelike")
             }
         }
+        #if DEBUG
+        // QA hook (simulator runtime evidence): -MiSpeaksQAAutoPlay starts
+        // real playback on open so logs capture the live audio route.
+        if qaAutoPlay {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.7) {
+                player.play()
+            }
+        }
+        #endif
     }
 }
 

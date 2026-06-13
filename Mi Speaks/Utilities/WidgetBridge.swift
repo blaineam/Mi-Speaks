@@ -80,19 +80,23 @@ enum WidgetBridge {
 
     /// Record the most recently read speech and refresh widget surfaces.
     ///
-    /// `isPlaying` + `currentSentence` feed the widget's read-along face
-    /// (medium/large families show the sentence being spoken). Reloads are
-    /// throttled by the visible-change guard below, so while speaking the
-    /// timeline refreshes on sentence boundaries / whole-percent changes —
-    /// and those reloads don't count against the WidgetKit budget while the
-    /// app is foreground or holds an active audio session (both true during
-    /// TTS playback).
+    /// `isPlaying` + `currentSentence` + `currentWordRange` feed the
+    /// widget's read-along face (medium/large families show the sentence
+    /// being spoken with the current word highlighted). Reloads are
+    /// throttled by the visible-change guard below plus the caller-side
+    /// word throttle in ContentView, so while speaking the timeline
+    /// refreshes on word ticks / sentence boundaries / whole-percent
+    /// changes — and those reloads don't count against the WidgetKit
+    /// budget while the app is foreground (true during on-screen TTS
+    /// playback; backgrounded playback degrades to the budgeted cadence,
+    /// i.e. effectively sentence-granular).
     static func updateLastRead(
         speechID: UUID,
         title: String,
         progressPercentage: Int,
         isPlaying: Bool = false,
-        currentSentence: String? = nil
+        currentSentence: String? = nil,
+        currentWordRange: NSRange? = nil
     ) {
         let info = LastReadInfo(
             speechID: speechID,
@@ -100,7 +104,8 @@ enum WidgetBridge {
             progressPercentage: progressPercentage,
             updatedAt: Date(),
             isPlaying: isPlaying,
-            currentSentence: isPlaying ? currentSentence : nil
+            currentSentence: isPlaying ? currentSentence : nil,
+            currentWordRange: isPlaying ? currentWordRange : nil
         )
         // Avoid churn: only push when something visible changed.
         if let existing = LastReadStore.load(),
@@ -108,7 +113,9 @@ enum WidgetBridge {
            existing.title == info.title,
            existing.progressPercentage == info.progressPercentage,
            (existing.isPlaying ?? false) == isPlaying,
-           existing.currentSentence == info.currentSentence {
+           existing.currentSentence == info.currentSentence,
+           existing.currentWordLocation == info.currentWordLocation,
+           existing.currentWordLength == info.currentWordLength {
             return
         }
         LastReadStore.save(info)

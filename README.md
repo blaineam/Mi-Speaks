@@ -22,9 +22,14 @@ library and reading position across devices via iCloud.
   render text or sentence ranges to audio files, get/set settings
 - Resume Reading widget (home screen + lock screen, small through large)
   with Smart Stack relevance — while speech plays, the medium/large sizes
-  flip to a read-along face showing the sentence being spoken
-- Apple Watch app: standalone read-only player with on-watch synthesis,
-  background audio, live word highlighting, and two-way progress sync
+  flip to a read-along face showing the sentence being spoken with the
+  current word highlighted in the app's pink (the shared `AccentColor`
+  asset; advances on throttled foreground timeline reloads)
+- Apple Watch app: standalone read-only player with on-watch synthesis that
+  plays through the built-in speaker (utterances are rendered to PCM and
+  played via `AVAudioEngine`/`AVAudioPlayerNode` — live `speak()` never
+  reaches the wrist speaker), plus live word highlighting in brand pink and
+  two-way progress sync
 
 ## Architecture
 

@@ -350,7 +350,7 @@ final class WatchPlayerModelTests: XCTestCase {
     // MARK: - Audio session policy (watch speaker)
 
     func testAudioSessionSpecRoutesToSpeakerWithoutBluetooth() {
-        let spec = WatchPlayerModel.audioSessionSpec
+        let spec = RenderedSpeechSynthesizer.audioSessionSpec
         XCTAssertEqual(spec.category, .playback)
         XCTAssertEqual(spec.policy, .default,
                        "longFormAudio is Bluetooth-only on watchOS; the DEFAULT policy is what allows the built-in speaker")
@@ -358,49 +358,68 @@ final class WatchPlayerModelTests: XCTestCase {
         XCTAssertEqual(spec.mode, .default, "Apple's documented watch-speaker configuration uses the default mode")
     }
 
-    func testActivationWatchdogSpeaksWhenActivationNeverCompletes() {
-        player.activationTimeout = 0.05
-        player.sessionActivator = { _ in /* completion never called (observed on-device wedge) */ }
+    func testRealPlayerUsesRenderedEnginePlayback() {
+        // The watch-speaker fix (build 29): live AVSpeechSynthesizer.speak()
+        // never reached Series 4+ built-in speakers (three shipped failures,
+        // builds 26-28). Real playback must go through the rendered-PCM /
+        // AVAudioPlayerNode path on the documented speaker session.
+        let real = WatchPlayerModel(managesAudioSession: false)
+        XCTAssertTrue(real.usesRenderedPlayback,
+                      "real playback must render to PCM and play via AVAudioEngine, not live speak()")
+    }
+
+    func testWordTimingsHandleByteOffsets() {
+        // 22050 Hz float32 mono (4 bytes/frame), 2 s of audio. Marker
+        // offsets in BYTES per the API contract.
+        let timings = RenderedSpeechSynthesizer.wordTimings(
+            markers: [
+                (offset: 0, range: NSRange(location: 0, length: 5)),
+                (offset: 4 * 22050, range: NSRange(location: 6, length: 5)),
+            ],
+            totalFrames: 2 * 22050,
+            bytesPerFrame: 4,
+            sampleRate: 22050
+        )
+        XCTAssertEqual(timings.count, 2)
+        XCTAssertEqual(timings[0].time, 0, accuracy: 0.001)
+        XCTAssertEqual(timings[1].time, 1.0, accuracy: 0.001, "byte offsets divide by bytesPerFrame")
+    }
+
+    func testWordTimingsSelfCorrectWhenOffsetsAreFrames() {
+        // Some OS versions report FRAME counts in byteSampleOffset. The
+        // bytes interpretation would land the last word at 25% of the
+        // audio; the frames interpretation lands it at 90% and must win.
+        let timings = RenderedSpeechSynthesizer.wordTimings(
+            markers: [
+                (offset: 0, range: NSRange(location: 0, length: 5)),
+                (offset: Int(0.9 * 2 * 22050), range: NSRange(location: 6, length: 5)),
+            ],
+            totalFrames: 2 * 22050,
+            bytesPerFrame: 4,
+            sampleRate: 22050
+        )
+        XCTAssertEqual(timings[1].time, 1.8, accuracy: 0.001, "frame-count offsets must be detected and not re-divided")
+    }
+
+    func testEstimatedWordTimingsSpreadEvenly() {
+        let timings = RenderedSpeechSynthesizer.estimatedWordTimings(
+            for: "one two three four", duration: 4.0
+        )
+        XCTAssertEqual(timings.count, 4)
+        XCTAssertEqual(timings[0].time, 0, accuracy: 0.001)
+        XCTAssertEqual(timings[1].time, 1.0, accuracy: 0.001)
+        XCTAssertEqual(timings[3].range, NSRange(location: 14, length: 4))
+    }
+
+    func testPlaySpeaksImmediatelyWithoutActivationWindow() {
+        // No async session-activation gate: the private session activates
+        // itself around the utterance, so play() must enqueue synchronously
+        // (the build-26 "silent play" and the wedged-play-button class of
+        // bugs are structurally impossible).
         player.load(speechID: UUID(), text: text, position: 0)
-
         player.play()
-        XCTAssertTrue(mock.spokenUtterances.isEmpty, "must wait for activation (silent-play fix)")
-
-        let exp = expectation(description: "watchdog fires")
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { exp.fulfill() }
-        wait(for: [exp], timeout: 2.0)
-
-        XCTAssertEqual(mock.spokenUtterances.count, 1, "timeout must fall through to speaking, never a dead play button")
+        XCTAssertEqual(mock.spokenUtterances.count, 1, "speech is enqueued synchronously on play()")
         XCTAssertNil(player.playbackError)
-    }
-
-    func testActivationFailureStillAttemptsSpeechWithVisibleError() {
-        player.sessionActivator = { completion in completion(false, "boom") }
-        player.load(speechID: UUID(), text: text, position: 0)
-
-        player.play()
-
-        XCTAssertEqual(mock.spokenUtterances.count, 1, "failure falls back to best-effort speech")
-        XCTAssertEqual(player.playbackError, "boom")
-
-        mock.simulateStart()
-        XCTAssertNil(player.playbackError, "error clears once audio actually starts")
-    }
-
-    func testActivationCompletionAfterWatchdogDoesNotDoubleSpeak() {
-        player.activationTimeout = 0.05
-        var lateCompletion: ((Bool, String?) -> Void)?
-        player.sessionActivator = { lateCompletion = $0 }
-        player.load(speechID: UUID(), text: text, position: 0)
-        player.play()
-
-        let exp = expectation(description: "watchdog fires")
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { exp.fulfill() }
-        wait(for: [exp], timeout: 2.0)
-        XCTAssertEqual(mock.spokenUtterances.count, 1)
-
-        lateCompletion?(true, nil) // the real activation finally lands
-        XCTAssertEqual(mock.spokenUtterances.count, 1, "once-only completion")
     }
 
     // MARK: - Instant voice / speed application

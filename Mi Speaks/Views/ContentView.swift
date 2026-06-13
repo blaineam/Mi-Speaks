@@ -620,6 +620,17 @@ struct ContentView: View {
                 pushResumeWidgetSnapshot()
             }
         }
+        .onReceive(spek.$currentWordInSentence
+            .throttle(for: .milliseconds(400), scheduler: RunLoop.main, latest: true)
+            .removeDuplicates()) { _ in
+            // Read-along word highlight: push word ticks to the widget while
+            // speaking. Throttled to ~2.5/s — close to speech cadence without
+            // hammering the timeline; WidgetBridge dedupes no-op pushes, and
+            // foreground reloads are budget-exempt.
+            if entitlementManager.hasPremium, spek.isSpeaking, !spek.isPaused {
+                pushResumeWidgetSnapshot()
+            }
+        }
         .padding()
         .tint(.accentColor)
         .onAppear {
@@ -641,10 +652,10 @@ struct ContentView: View {
     }
     
     /// Feed the Resume Reading widget: title + progress always, plus the
-    /// playback state and current sentence that drive the medium/large
-    /// families' read-along face while speech is playing. WidgetBridge
-    /// dedupes, so timeline reloads land only on sentence boundaries,
-    /// whole-percent changes, and transport edges.
+    /// playback state, current sentence, and current word range that drive
+    /// the medium/large families' read-along face while speech is playing.
+    /// WidgetBridge dedupes, so timeline reloads land only on word ticks,
+    /// sentence boundaries, whole-percent changes, and transport edges.
     private func pushResumeWidgetSnapshot() {
         guard speechesManager.getSpeech(id: spek.speechId) != nil else { return }
         WidgetBridge.updateLastRead(
@@ -652,7 +663,8 @@ struct ContentView: View {
             title: SpeechIndexer.title(for: spek.speech),
             progressPercentage: spek.calcPlaybackPercentage(),
             isPlaying: spek.isSpeaking && !spek.isPaused,
-            currentSentence: spek.currentSentenceText
+            currentSentence: spek.currentSentenceText,
+            currentWordRange: spek.currentWordInSentence
         )
     }
 

@@ -6,17 +6,29 @@
 //  straight back into playback (mispeaks://speech/<id>?play=1).
 //
 //  While speech is actively playing, the medium and large families flip to a
-//  read-along face — the sentence currently being spoken, like the main
-//  app's reader. Timeline widgets can't update per word (WidgetKit has no
-//  sub-second refresh), so read-along is sentence-granular: the app reloads
-//  the timeline on sentence boundaries via WidgetBridge.updateLastRead
-//  (budget-exempt while the app is foreground / holds the active TTS audio
-//  session).
+//  read-along face — the sentence currently being spoken with the current
+//  word highlighted in the app accent (the shared pink AccentColor asset),
+//  like the main app's reader.
+//
+//  Word-highlight cadence constraint, stated honestly: WidgetKit has no
+//  push rendering — every visual change is a timeline reload. The app
+//  pushes word ticks throttled to ~2.5/s (ContentView) and those reloads
+//  are budget-exempt only while the app is foreground (true for on-screen
+//  TTS). So the highlight tracks the spoken word closely in the foreground
+//  but is not guaranteed per-word at full speech rate; backgrounded
+//  playback degrades to the budgeted cadence (effectively sentence-level).
 //
 
 import AppIntents
 import SwiftUI
 import WidgetKit
+
+/// The app's brand pink, read straight from the SHARED `AccentColor` asset
+/// (the same asset the main-app reader highlights with — see
+/// ContentView's `.accent.opacity(...)`). Loaded BY NAME so it is immune to
+/// the WidgetKit accent-environment override / `.tint` leakage that made the
+/// read-along highlight render system-blue. Never a hardcoded color.
+private let appAccent = Color("AccentColor")
 
 // ResumeReadingConfigIntent, ResumeReadingEntry, ResumeReadingProvider, and
 // the widget kind live in WidgetBridge.swift (shared with the app so it can
@@ -167,16 +179,18 @@ struct ResumeReadingWidgetView: View {
 
     // MARK: Read-along face (playing)
 
-    /// Mirrors the main app's reader: the sentence being spoken, set against
-    /// an accent highlight bar, with the speech title + progress beneath.
-    /// Sentence-granular by design — see the header comment for why word-level
-    /// sync isn't possible in a timeline widget.
+    /// Mirrors the main app's reader: the sentence being spoken with the
+    /// current word highlighted in the app accent (same pink as the reader),
+    /// set against an accent highlight bar, with the speech title + progress
+    /// beneath. The highlight advances on the word ticks the app pushes
+    /// (throttled to ~2.5/s); see the header comment for the WidgetKit
+    /// cadence constraint.
     private func readAlong(_ info: LastReadInfo, sentence: String, sentenceFont: Font, sentenceLines: Int) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 6) {
                 Image(systemName: "waveform")
                     .symbolEffect(.variableColor.iterative, options: .repeating)
-                    .foregroundStyle(.tint)
+                    .foregroundStyle(appAccent)
                 Text("Now Reading")
                     .font(.caption.weight(.semibold))
                     .textCase(.uppercase)
@@ -189,10 +203,10 @@ struct ResumeReadingWidgetView: View {
             .widgetAccentable()
             HStack(alignment: .top, spacing: 10) {
                 RoundedRectangle(cornerRadius: 2)
-                    .fill(.tint)
+                    .fill(appAccent)
                     .frame(width: 3)
                     .widgetAccentable()
-                Text(sentence)
+                Text(readAlongText(sentence, wordRange: info.currentWordRange))
                     .font(sentenceFont)
                     .lineLimit(sentenceLines)
                     .foregroundStyle(.primary)
@@ -205,13 +219,26 @@ struct ResumeReadingWidgetView: View {
                     EmptyView()
                 }
                 .gaugeStyle(.accessoryLinearCapacity)
-                .tint(.accentColor)
+                .tint(appAccent)
                 Text(info.title)
                     .font(.caption)
                     .lineLimit(1)
                     .foregroundStyle(.secondary)
             }
         }
+    }
+
+    /// The read-along sentence with the word being spoken highlighted in the
+    /// app accent color (the same shared AccentColor asset the main app's
+    /// reader uses — never a hardcoded color). Range is UTF-16, validated by
+    /// LastReadInfo.currentWordRange; no range → plain sentence.
+    private func readAlongText(_ sentence: String, wordRange: NSRange?) -> AttributedString {
+        var attributed = AttributedString(sentence)
+        guard let wordRange,
+              let range = Range(wordRange, in: attributed) else { return attributed }
+        attributed[range].backgroundColor = appAccent.opacity(0.4)
+        attributed[range].foregroundColor = .primary
+        return attributed
     }
 
     // MARK: Shared pieces
