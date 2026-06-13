@@ -38,7 +38,13 @@ speech,reader,text to speech,audiobook,audio,share,export,tool,text,document,pdf
 Listen to any written content across your devices.
 
 ## whats_new
-* Security fixes
+Mi Speaks now lives on your wrist.
+
+* New Apple Watch app: listen to your speeches straight from your watch, with read-along text and word-by-word highlighting as it plays
+* Built-in speaker playback on Apple Watch — no headphones required
+* New Resume Reading widget: jump back into your last speech from the Home Screen and Smart Stack, with live word highlighting while it plays
+* Smoother voice selection and preview improvements
+* Reliability and performance fixes throughout
 
 ## marketing_url
 https://wemiller.com/apps/mi-speaks/

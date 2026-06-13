@@ -90,14 +90,22 @@ enum WidgetBridge {
     /// budget while the app is foreground (true during on-screen TTS
     /// playback; backgrounded playback degrades to the budgeted cadence,
     /// i.e. effectively sentence-granular).
+    ///
+    /// Returns true when the snapshot actually changed (and was therefore
+    /// persisted + the widget reloaded); false when the visible-change guard
+    /// short-circuited. `store` is injectable so the guard is unit-testable
+    /// against an isolated UserDefaults suite — production passes nil and the
+    /// real app-group store is used.
+    @discardableResult
     static func updateLastRead(
         speechID: UUID,
         title: String,
         progressPercentage: Int,
         isPlaying: Bool = false,
         currentSentence: String? = nil,
-        currentWordRange: NSRange? = nil
-    ) {
+        currentWordRange: NSRange? = nil,
+        store: UserDefaults? = nil
+    ) -> Bool {
         let info = LastReadInfo(
             speechID: speechID,
             title: title,
@@ -108,7 +116,7 @@ enum WidgetBridge {
             currentWordRange: isPlaying ? currentWordRange : nil
         )
         // Avoid churn: only push when something visible changed.
-        if let existing = LastReadStore.load(),
+        if let existing = LastReadStore.load(from: store),
            existing.speechID == info.speechID,
            existing.title == info.title,
            existing.progressPercentage == info.progressPercentage,
@@ -116,11 +124,12 @@ enum WidgetBridge {
            existing.currentSentence == info.currentSentence,
            existing.currentWordLocation == info.currentWordLocation,
            existing.currentWordLength == info.currentWordLength {
-            return
+            return false
         }
-        LastReadStore.save(info)
+        LastReadStore.save(info, to: store)
         WidgetCenter.shared.reloadTimelines(ofKind: resumeWidgetKind)
         donateRelevance(progressPercentage: progressPercentage)
+        return true
     }
 
     /// Donate RelevantContext so the widget surfaces in the Smart Stack
