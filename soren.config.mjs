@@ -1,0 +1,98 @@
+// soren.config.mjs — QA suites for Mi Speaks.
+//
+// Run locally:   node "../../_shared/soren/soren.mjs" run "Mi Speaks"
+//                node "../../_shared/soren/soren.mjs" run "Mi Speaks" unit
+//                node "../../_shared/soren/soren.mjs" doctor "Mi Speaks"
+//
+// Soren (🦉, the QA counterpart to Rocket) lives in _shared/soren and is pluggable
+// per project via this file. See _shared/soren/docs/config.md for every field.
+//
+// LAYOUT NOTE: the git repo is NESTED — "Apps/Mi Speaks/Mi Speaks". Soren's
+// discovery only scans one level (Apps/<Dir>/soren.config.mjs), so a one-line
+// re-export shim lives at "Apps/Mi Speaks/soren.config.mjs" and points here.
+// Because that shim makes the *resolved* config path the OUTER directory, `root`
+// is pinned explicitly to this file's own directory rather than left to default.
+// Every path in this repo contains a SPACE — keep quoting anything that hits a shell.
+//
+// SIMULATOR NOTE: `OS=latest` is not decoration. This machine carries three iOS
+// runtimes (26.5 and TWO distinct 27.0 builds) exposing identically-named devices;
+// an unpinned `name=…` destination is ambiguous and intermittently dies with
+// "Mach error -308 (ipc/mig) server died" before a single test runs.
+
+import { fileURLToPath } from 'node:url';
+
+export default {
+  name: 'Mi Speaks',
+  root: fileURLToPath(new URL('.', import.meta.url)),
+
+  suites: {
+    // ── The hermetic unit suite: SentenceParser (the single source of truth for
+    //    sentence splitting, shared by the reader, the intents and the watch —
+    //    a break here silently desyncs word highlighting everywhere), the mockable
+    //    TTSRenderer, VoiceCatalog's locale/Personal-Voice gating, the App Intents
+    //    surface, ProgressSyncStore's last-write-wins merge, the WatchSpeechStore
+    //    CloudKit mirror, and PurchaseManager/entitlement verification.
+    unit: {
+      type: 'xcodebuild-test',
+      project: 'Mi Speaks.xcodeproj',
+      scheme: 'Mi Speaks',
+      destination: 'platform=iOS Simulator,name=iPhone 17 Pro Max,OS=latest',
+      extraArgs: ['-only-testing:Mi SpeaksTests', '-parallel-testing-enabled', 'NO'],
+      description: 'Mi SpeaksTests — parser, TTS renderer, intents, sync, purchases',
+    },
+
+    // ── NOT WIRED: scripts/coverage-check.sh (app-logic coverage ratchet, min 50%).
+    //    It is still the archive-time gate via .local-ci.conf PREBUILD_CMD, but it is
+    //    not a soren suite because it would fail here for two environmental reasons
+    //    that have nothing to do with the code:
+    //      1. it picks its simulator with `simctl list … | grep iPhone | head -1` and
+    //         passes it to xcodebuild by NAME with no OS pin — this machine has three
+    //         iOS runtimes exposing identically-named devices, so the destination is
+    //         ambiguous and the run hangs or dies with "Mach error -308";
+    //      2. it forces CODE_SIGNING_REQUIRED=NO, so the App Group and iCloud
+    //         entitlements silently no-op for exactly the reason spelled out on the
+    //         `ui` suite below.
+    //    Fix both in the script (pin OS=latest, sign with the team) and this becomes
+    //    a legitimate third suite. The same defect exists in Deepsi's and Embr's
+    //    copies of the script.
+
+    // ── The UI suite: real XCUITest assertions over the reader (sentence display,
+    //    playback controls, the speed menu, the scrub slider), the saved-speeches
+    //    list, edit mode, premium/help navigation, state restoration and
+    //    accessibility labels — plus launch-performance baselines. Real tests, not a
+    //    screenshot rig; the screenshot rig is a separate shell entry point
+    //    (Tools/capture_screenshots.sh) and is intentionally NOT a suite.
+    //
+    //    SIGNED, with the team. Mi Speaks reaches for an App Group
+    //    (group.com.blaineam.Mi-Speaks — where the premium flag and the widget
+    //    snapshot live), an iCloud KVS store, a CloudKit container and an iCloud
+    //    Documents container. Unsigned, those entitlements silently no-op: the
+    //    speeches library comes up empty and list/restore assertions fail for
+    //    reasons unrelated to the code under test.
+    ui: {
+      type: 'xcodebuild-test',
+      project: 'Mi Speaks.xcodeproj',
+      scheme: 'Mi Speaks',
+      destination: 'platform=iOS Simulator,name=iPhone 17 Pro Max,OS=latest',
+      signing: { team: '8ZVSPZYSVF' },
+      extraArgs: ['-only-testing:Mi SpeaksUITests', '-parallel-testing-enabled', 'NO'],
+      description: 'Mi SpeaksUITests (signed — App Group + iCloud entitlements)',
+    },
+  },
+
+  // No separate build-only gate for the "Mi Speaks Share" / "Mi Speaks Widgets" /
+  // "Mi Speaks Watch" schemes. Unlike Haven's HavenMac — a genuinely separate app
+  // that nothing else compiles — all three are PBXTargetDependencies of the
+  // "Mi Speaks" app and are copied in by its "Embed Foundation Extensions" /
+  // "Embed Watch Content" phases, so building the `Mi Speaks` scheme already
+  // compiles every one of them (the watch app against the watchOS simulator SDK).
+  // Build-only suites would re-compile them for no extra signal.
+
+  // Real migration surface: reading position and the speeches library are merged
+  // last-write-wins across iPhone / iPad / Watch over iCloud KVS (ProgressSyncStore)
+  // with the text bodies mirrored through CloudKit (SpeechCloudStore). Those merge
+  // tests live in the unit target.
+  migration: ['unit'],
+
+  release: { requireGreen: ['unit', 'ui'] },
+};
