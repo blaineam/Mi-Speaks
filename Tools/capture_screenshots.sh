@@ -15,6 +15,11 @@
 # Usage: ./Tools/capture_screenshots.sh [all|iphone|ipad|watch]
 set -uo pipefail
 cd "$(dirname "$0")/.."
+
+# Shared capture helpers — status-bar hygiene (these sims are shared with ~20
+# other apps; a leftover app stamps a "back to <App>" breadcrumb on us).
+source "$(cd "$(dirname "$0")/../../../_shared/screenshots" && pwd)/capture-lib.sh"
+
 BUNDLE=com.blaineam.Mi-Speaks
 WATCH_BUNDLE=com.blaineam.Mi-Speaks.watchkitapp
 IPHONE="${IPHONE_SIM:-iPhone 17 Pro Max}"
@@ -50,13 +55,15 @@ cap() { # <sim> <subdir>
   [ -z "$udid" ] && { echo "  ✗ no sim: $1"; return; }
   mute_on
   xcrun simctl boot "$udid" 2>/dev/null; xcrun simctl bootstatus "$udid" -b >/dev/null 2>&1
-  xcrun simctl status_bar "$udid" override --time "9:41" --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3 2>/dev/null
+  cap_clean_statusbar "$udid"
   xcrun simctl install "$udid" "$APP"
   mkdir -p "docs/appstore-screenshots/$2/raw"
   xcrun simctl terminate "$udid" "$BUNDLE" 2>/dev/null; sleep 1
   xcrun simctl launch "$udid" "$BUNDLE" -MiSpeaksScreenshotMode 1 >/dev/null 2>&1
   sleep 6
-  xcrun simctl io "$udid" screenshot "docs/appstore-screenshots/$2/raw/01-editor.png" 2>/dev/null && echo "  ✓ $2 01-editor"
+  shot="docs/appstore-screenshots/$2/raw/01-editor.png"
+  xcrun simctl io "$udid" screenshot "$shot" 2>/dev/null \
+    && { cap_verify_statusbar "$shot" || { echo "  ✗ $2 01-editor rejected — status bar leak" >&2; exit 1; }; echo "  ✓ $2 01-editor"; }
   xcrun simctl terminate "$udid" "$BUNDLE" 2>/dev/null
   mute_off
 }
