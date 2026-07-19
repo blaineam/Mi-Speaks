@@ -51,13 +51,70 @@ XCRESULT="/tmp/mispeaks-coverage-$$.xcresult"
 
 echo "=== Mi Speaks app-logic coverage gate (min ${MIN_COVERAGE}%) ==="
 
-SIM_NAME="$(xcrun simctl list devices available 2>/dev/null \
-    | grep -E '^\s+iPhone' | head -1 | sed -E 's/^ +//; s/ \([0-9A-F-]+\).*//')"
-if [ -z "$SIM_NAME" ]; then
+# ── Simulator selection ──────────────────────────────────────────────────────
+# Resolve a CONCRETE device UDID instead of passing a bare `name=`. Machines
+# routinely carry several iOS runtimes exposing identically-named devices (this
+# one has 26.5 plus two distinct 27.0 builds, all with an "iPhone 17 Pro"), and
+# an unpinned name makes the destination ambiguous: xcodebuild either hangs
+# before the first test or dies with
+#   "Mach error -308 - (ipc/mig) server died - Failed to install or launch the
+#    test runner".
+# A UDID is unambiguous by construction. Selection prefers the newest iOS
+# runtime, then the device names below, with a stable UDID tiebreak so repeat
+# runs land on the same simulator.
+SIM_SELECT_PY='
+import json, re, sys
+PREFERRED = ["iPhone 17 Pro Max", "iPhone 17 Pro", "iPhone 17", "iPhone 17e"]
+try:
+    devices = json.load(sys.stdin).get("devices", {})
+except Exception:
+    sys.exit(0)
+best = None
+for runtime, devs in devices.items():
+    m = re.search(r"SimRuntime\.iOS-(\d+)-(\d+)", runtime)
+    if not m:
+        continue
+    version = (int(m.group(1)), int(m.group(2)))
+    for d in devs:
+        name = d.get("name", "")
+        if not d.get("isAvailable") or not name.startswith("iPhone"):
+            continue
+        rank = PREFERRED.index(name) if name in PREFERRED else len(PREFERRED)
+        key = (version, -rank, d["udid"])
+        if best is None or key > best[0]:
+            best = (key, d["udid"], "%s (iOS %d.%d)" % (name, version[0], version[1]))
+if best:
+    print("%s\t%s" % (best[1], best[2]))
+'
+SIM_LINE="$(xcrun simctl list devices available --json 2>/dev/null \
+    | python3 -c "$SIM_SELECT_PY" 2>/dev/null || true)"
+SIM_UDID="${SIM_LINE%%	*}"
+SIM_LABEL="${SIM_LINE#*	}"
+if [ -z "$SIM_UDID" ]; then
     echo "  no iOS simulator available → skipping coverage gate (exit 0)."
     exit 0
 fi
-echo "  simulator: $SIM_NAME"
+echo "  simulator: $SIM_LABEL — $SIM_UDID"
+
+# ── Code signing ─────────────────────────────────────────────────────────────
+# MUST be signed. Mi Speaks reaches for an App Group
+# (group.com.blaineam.Mi-Speaks — where the premium flag and the widget
+# snapshot live), an iCloud KVS store, a CloudKit container and an iCloud
+# Documents container. Built unsigned, every one of those entitlements
+# silently no-ops and the tests that touch them fail for reasons that have
+# nothing to do with the code under test.
+#
+# When the machine has no codesigning identity at all we skip cleanly (exit 0)
+# rather than falling back to unsigned, which would produce exactly those bogus
+# failures — same contract as the no-simulator skip, so an archive-only Xcode
+# Cloud workflow stays green.
+SIGN_TEAM="${SIGN_TEAM:-8ZVSPZYSVF}"
+if ! security find-identity -v -p codesigning 2>/dev/null \
+        | grep -qE '^ +[0-9]+\) [0-9A-F]{40} '; then
+    echo "  no codesigning identity available → skipping coverage gate (exit 0)."
+    exit 0
+fi
+echo "  signing: automatic, team $SIGN_TEAM"
 
 rm -rf "$XCRESULT"
 cd "$ROOT"
@@ -66,12 +123,13 @@ if ! xcodebuild test \
         -project "Mi Speaks.xcodeproj" \
         -scheme "$SCHEME" \
         -only-testing:"$TEST_TARGET" \
-        -destination "platform=iOS Simulator,name=$SIM_NAME" \
+        -destination "platform=iOS Simulator,id=$SIM_UDID" \
         -enableCodeCoverage YES \
         -parallel-testing-enabled NO \
         -derivedDataPath "$DD" \
         -resultBundlePath "$XCRESULT" \
-        CODE_SIGN_IDENTITY="" CODE_SIGNING_REQUIRED=NO \
+        -allowProvisioningUpdates \
+        DEVELOPMENT_TEAM="$SIGN_TEAM" CODE_SIGN_STYLE=Automatic \
         > "$LOG" 2>&1; then
     echo "  UNIT TESTS FAILED — log: $LOG"
     tail -30 "$LOG"

@@ -41,20 +41,29 @@ export default {
       description: 'Mi SpeaksTests — parser, TTS renderer, intents, sync, purchases',
     },
 
-    // ── NOT WIRED: scripts/coverage-check.sh (app-logic coverage ratchet, min 50%).
-    //    It is still the archive-time gate via .local-ci.conf PREBUILD_CMD, but it is
-    //    not a soren suite because it would fail here for two environmental reasons
-    //    that have nothing to do with the code:
-    //      1. it picks its simulator with `simctl list … | grep iPhone | head -1` and
-    //         passes it to xcodebuild by NAME with no OS pin — this machine has three
-    //         iOS runtimes exposing identically-named devices, so the destination is
-    //         ambiguous and the run hangs or dies with "Mach error -308";
-    //      2. it forces CODE_SIGNING_REQUIRED=NO, so the App Group and iCloud
-    //         entitlements silently no-op for exactly the reason spelled out on the
-    //         `ui` suite below.
-    //    Fix both in the script (pin OS=latest, sign with the team) and this becomes
-    //    a legitimate third suite. The same defect exists in Deepsi's and Embr's
-    //    copies of the script.
+    // ── The app-logic coverage ratchet (min 50%), and also the archive-time gate
+    //    (.local-ci.conf PREBUILD_CMD) — same script, one source of truth, so a drop
+    //    is caught here rather than at archive time. It runs "Mi SpeaksTests" a
+    //    second time with coverage on; that duplicate run is the price of the ratchet
+    //    and is why it is a separate suite rather than folded into `unit`.
+    //
+    //    Two defects had to be fixed in the script before it could be wired in:
+    //      1. it picked its simulator with `simctl list … | grep iPhone | head -1`
+    //         and passed it to xcodebuild by NAME with no OS pin — this machine has
+    //         three iOS runtimes exposing identically-named devices, so the
+    //         destination was ambiguous and the run hung or died with
+    //         "Mach error -308". It now resolves a concrete device UDID, which is
+    //         unambiguous by construction.
+    //      2. it forced CODE_SIGNING_REQUIRED=NO, so the App Group and iCloud
+    //         entitlements silently no-op'd for exactly the reason spelled out on the
+    //         `ui` suite below. It now signs with team 8ZVSPZYSVF, and skips cleanly
+    //         (exit 0) when the machine has no codesigning identity at all, so the
+    //         archive pipeline still works elsewhere.
+    coverage: {
+      type: 'cmd',
+      cmd: './scripts/coverage-check.sh',
+      description: 'app-logic coverage ratchet (min 50%)',
+    },
 
     // ── The UI suite: real XCUITest assertions over the reader (sentence display,
     //    playback controls, the speed menu, the scrub slider), the saved-speeches
@@ -94,5 +103,5 @@ export default {
   // tests live in the unit target.
   migration: ['unit'],
 
-  release: { requireGreen: ['unit', 'ui'] },
+  release: { requireGreen: ['unit', 'ui', 'coverage'] },
 };
