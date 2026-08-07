@@ -7,6 +7,7 @@
 
 import SwiftUI
 
+import MillerKit
 struct HelpView: View {
     var body: some View {
         ScrollView {
@@ -223,6 +224,25 @@ struct HelpView: View {
                         .bold()
                     Text("• Free: 255 character limit, basic playback, single session")
                     Text("• Premium: Unlimited text, save speeches, variable playback speeds, turbo mode, audio export, iCloud sync")
+                }
+                Group {
+                    Spacer(minLength: 24)
+                    Text("Feedback & Support")
+                        .font(.title)
+                        .bold()
+                    Divider()
+                    // Rows, not Sections: this screen is a ScrollView of plain
+                    // views, and a SwiftUI Section renders as nothing outside a
+                    // Form or List.
+                    SupportRows(app: .miSpeaks)
+                        .font(.body)
+                    Spacer(minLength: 24)
+                    Text("Enjoying Mi Speaks?")
+                        .font(.title)
+                        .bold()
+                    Divider()
+                    LoveThisAppRows(app: .miSpeaks)
+                        .font(.body)
                 }
             })
         }.padding()
