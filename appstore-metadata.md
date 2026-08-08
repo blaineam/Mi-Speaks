@@ -38,13 +38,17 @@ speech,reader,text to speech,audiobook,audio,share,export,tool,text,document,pdf
 Listen to any written content across your devices.
 
 ## whats_new
-Mi Speaks now lives on your wrist.
+Now fully localized in 8 languages: Simplified Chinese, Japanese, German, French, Spanish, Korean, Brazilian Portuguese, and Italian. Speeches, playback, and every screen now read naturally in your language.
 
-* New Apple Watch app: listen to your speeches straight from your watch, with read-along text and word-by-word highlighting as it plays
-* Built-in speaker playback on Apple Watch — no headphones required
-* New Resume Reading widget: jump back into your last speech from the Home Screen and Smart Stack, with live word highlighting while it plays
-* Smoother voice selection and preview improvements
-* Reliability and performance fixes throughout
+New Feedback & Support:
+- Contact the developer directly from the app to ask a question or report an issue.
+- Spotted an awkward translation? Send translation feedback in one tap and help make Mi Speaks better in your language.
+
+Rating improvements:
+- The rate-Mi-Speaks prompt now appears at a sensible moment and no longer disables itself forever after one dismissal.
+
+Also in this release:
+- Reliability and performance fixes throughout.
 
 ## marketing_url
 https://wemiller.com/apps/mi-speaks/
