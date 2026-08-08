@@ -37,7 +37,7 @@ struct ImportContentIntent: AppIntent {
         // Saving to the speeches library is a Premium feature (matches the
         // in-app gate on the saved speeches list).
         guard EntitlementManager.userDefaults.bool(forKey: "hasPremium") else {
-            throw MiSpeaksIntentError.premiumRequired(feature: "Saving speeches")
+            throw MiSpeaksIntentError.premiumRequired(feature: String(localized: "Saving speeches"))
         }
 
         let directText = text?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
@@ -52,7 +52,7 @@ struct ImportContentIntent: AppIntent {
         }
 
         guard !content.isEmpty else {
-            throw MiSpeaksIntentError.invalidValue(reason: "Provide text or a file containing text to import.")
+            throw MiSpeaksIntentError.invalidValue(reason: String(localized: "Provide text or a file containing text to import."))
         }
 
         let newSpeech = await MainActor.run {
@@ -70,7 +70,7 @@ struct ImportContentIntent: AppIntent {
 
         if type.conforms(to: .pdf) {
             guard let pdf = PDFDocument(data: data) else {
-                throw MiSpeaksIntentError.invalidValue(reason: "Could not read that PDF.")
+                throw MiSpeaksIntentError.invalidValue(reason: String(localized: "Could not read that PDF."))
             }
             let documentContent = NSMutableAttributedString()
             for i in 0..<pdf.pageCount {
@@ -82,7 +82,7 @@ struct ImportContentIntent: AppIntent {
 
         if type.conforms(to: .image) {
             guard let uiImage = UIImage(data: data), let cgImage = uiImage.cgImage else {
-                throw MiSpeaksIntentError.invalidValue(reason: "Could not read that image.")
+                throw MiSpeaksIntentError.invalidValue(reason: String(localized: "Could not read that image."))
             }
             return await withCheckedContinuation { continuation in
                 Preparations().image(cgImage) { recognized in
@@ -92,7 +92,7 @@ struct ImportContentIntent: AppIntent {
         }
 
         guard let string = String(data: data, encoding: .utf8) else {
-            throw MiSpeaksIntentError.invalidValue(reason: "That file is not readable text.")
+            throw MiSpeaksIntentError.invalidValue(reason: String(localized: "That file is not readable text."))
         }
         return string
     }

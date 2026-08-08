@@ -151,7 +151,7 @@ internal class SpeakEasy: NSObject, ObservableObject {
         // load fictional sample copy so the editor is populated, never the user's
         // own saved text.
         if ProcessInfo.processInfo.arguments.contains("-MiSpeaksScreenshotMode") {
-            self.speech = "Mi Speaks turns any text into natural, lifelike speech. Paste an article, a book chapter, or your own notes — choose a voice you love, press play, and listen hands-free on the go. Adjust the speed and pitch to taste, then export to an audio file and take your words anywhere."
+            self.speech = String(localized: "Mi Speaks turns any text into natural, lifelike speech. Paste an article, a book chapter, or your own notes — choose a voice you love, press play, and listen hands-free on the go. Adjust the speed and pitch to taste, then export to an audio file and take your words anywhere.")
         }
         _ = processSpeechQueue()
         self.setup()
@@ -493,7 +493,7 @@ internal class SpeakEasy: NSObject, ObservableObject {
             
             do {
                 if #available(iOS 17.0, *), (self.voiceByName(name: voice).voiceTraits.contains(.isPersonalVoice) ) {
-                    throw "Apple prohibts the use of your Personal Voice in this way."
+                    throw String(localized: "Apple prohibts the use of your Personal Voice in this way.")
                 }
                 
                 DispatchQueue.main.async {
@@ -507,7 +507,7 @@ internal class SpeakEasy: NSObject, ObservableObject {
                 let fullProcessedText = self.allSentences.joined(separator: " ")
                 
                 guard !fullProcessedText.isEmpty else {
-                    throw "No processed text available for export"
+                    throw String(localized: "No processed text available for export")
                 }
                 
                 // Use much smaller chunks to avoid memory issues
@@ -524,7 +524,7 @@ internal class SpeakEasy: NSObject, ObservableObject {
                     // Check for cancellation
                     if self.shouldCancelExport {
                         Swift.print("Export cancelled by user")
-                        throw "Export cancelled by user"
+                        throw String(localized: "Export cancelled by user")
                     }
                     
                     // Update progress at the start of each chunk
@@ -628,7 +628,7 @@ internal class SpeakEasy: NSObject, ObservableObject {
                     Swift.print("Starting merge of \(chunkFiles.count) audio chunks")
                     self.mergeAudioFilesSync(chunkFiles, outputURL: fileURL)
                 } else {
-                    throw "No audio chunks were generated"
+                    throw String(localized: "No audio chunks were generated")
                 }
                 
                 // Cleanup
@@ -651,10 +651,10 @@ internal class SpeakEasy: NSObject, ObservableObject {
                             UIApplication.shared.keyWindow?.rootViewController?.present(activityVC, animated: true, completion: nil)
                         }
                     } else {
-                        throw "Generated audio file is empty"
+                        throw String(localized: "Generated audio file is empty")
                     }
                 } else {
-                    throw "Failed to generate audio file"
+                    throw String(localized: "Failed to generate audio file")
                 }
                 
             } catch let error {

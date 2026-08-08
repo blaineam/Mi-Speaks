@@ -36,15 +36,15 @@ enum TTSRenderError: Error, LocalizedError, Equatable {
     var errorDescription: String? {
         switch self {
         case .emptyText:
-            return "There is no text to render."
+            return String(localized: "There is no text to render.")
         case .personalVoiceProhibited:
-            return "Apple prohibits the use of your Personal Voice in this way."
+            return String(localized: "Apple prohibits the use of your Personal Voice in this way.")
         case .timedOut:
-            return "Audio rendering timed out."
+            return String(localized: "Audio rendering timed out.")
         case .noAudioProduced:
-            return "No audio was produced."
+            return String(localized: "No audio was produced.")
         case .invalidRate:
-            return "Playback rate must be between 0.5 and 2.0."
+            return String(localized: "Playback rate must be between 0.5 and 2.0.")
         }
     }
 }

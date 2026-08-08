@@ -46,7 +46,7 @@ enum SettingsCatalog {
     @MainActor
     static func currentValue(of setting: MiSpeaksSetting) throws -> String {
         guard entries[setting]?.isGettable == true else {
-            throw MiSpeaksIntentError.invalidValue(reason: "That setting cannot be read.")
+            throw MiSpeaksIntentError.invalidValue(reason: String(localized: "That setting cannot be read."))
         }
         switch setting {
         case .playbackSpeed:
@@ -64,12 +64,12 @@ enum SettingsCatalog {
     @MainActor
     static func apply(_ value: String, to setting: MiSpeaksSetting) throws {
         guard entries[setting]?.isSettable == true else {
-            throw MiSpeaksIntentError.invalidValue(reason: "That setting cannot be changed.")
+            throw MiSpeaksIntentError.invalidValue(reason: String(localized: "That setting cannot be changed."))
         }
         switch setting {
         case .playbackSpeed:
             guard let speed = Float(value), TTSRenderer.rateRange.contains(speed) else {
-                throw MiSpeaksIntentError.invalidValue(reason: "Playback speed must be a number between 0.5 and 2.0.")
+                throw MiSpeaksIntentError.invalidValue(reason: String(localized: "Playback speed must be a number between 0.5 and 2.0."))
             }
             SpeakEasy.shared.turbo = false
             SpeakEasy.shared.playbackSpeed = speed
@@ -81,7 +81,7 @@ enum SettingsCatalog {
             case "off", "false", "no", "0":
                 SpeakEasy.shared.turbo = false
             default:
-                throw MiSpeaksIntentError.invalidValue(reason: "Turbo mode must be on or off.")
+                throw MiSpeaksIntentError.invalidValue(reason: String(localized: "Turbo mode must be on or off."))
             }
         case .selectedVoice:
             guard let match = AVSpeechSynthesisVoice.speechVoices()
@@ -91,7 +91,7 @@ enum SettingsCatalog {
             UserDefaults.standard.set(match.name, forKey: SpeakEasy.selectedVoiceDefaultsKey)
         case .premiumStatus:
             // Unreachable: catalog marks this not settable.
-            throw MiSpeaksIntentError.invalidValue(reason: "Premium status cannot be changed.")
+            throw MiSpeaksIntentError.invalidValue(reason: String(localized: "Premium status cannot be changed."))
         }
     }
 }

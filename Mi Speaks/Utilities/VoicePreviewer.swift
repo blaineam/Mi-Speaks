@@ -33,7 +33,7 @@ final class VoicePreviewer: ObservableObject {
 
     /// The sample line a preview speaks.
     static func sampleText(forVoiceNamed name: String) -> String {
-        return "Hi, I'm \(name)."
+        return String(localized: "Hi, I'm \(name).")
     }
 
     /// Speak a short sample with `voice`, stopping any running preview.

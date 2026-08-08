@@ -37,7 +37,7 @@ struct RenderTTSIntent: AppIntent {
     func perform() async throws -> some IntentResult & ReturnsValue<IntentFile> & ProvidesDialog {
         // Audio export mirrors the in-app share/export feature, which is Premium.
         guard EntitlementManager.userDefaults.bool(forKey: "hasPremium") else {
-            throw MiSpeaksIntentError.premiumRequired(feature: "Audio export")
+            throw MiSpeaksIntentError.premiumRequired(feature: String(localized: "Audio export"))
         }
 
         var content = text?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
@@ -45,7 +45,7 @@ struct RenderTTSIntent: AppIntent {
             content = speech.text() ?? ""
         }
         guard !content.isEmpty else {
-            throw MiSpeaksIntentError.invalidValue(reason: "Provide text or a saved speech to render.")
+            throw MiSpeaksIntentError.invalidValue(reason: String(localized: "Provide text or a saved speech to render."))
         }
 
         let file = try await RenderSupport.renderToFile(
@@ -86,7 +86,7 @@ struct ExportSpeechSectionIntent: AppIntent {
 
     func perform() async throws -> some IntentResult & ReturnsValue<IntentFile> & ProvidesDialog {
         guard EntitlementManager.userDefaults.bool(forKey: "hasPremium") else {
-            throw MiSpeaksIntentError.premiumRequired(feature: "Audio export")
+            throw MiSpeaksIntentError.premiumRequired(feature: String(localized: "Audio export"))
         }
 
         guard let fullText = speech.text(), !fullText.isEmpty else {
@@ -115,7 +115,7 @@ enum RenderSupport {
     static func sectionText(of fullText: String, startSentence: Int, endSentence: Int?) throws -> String {
         let sentences = SentenceParser.parse(fullText)
         guard !sentences.isEmpty else {
-            throw MiSpeaksIntentError.invalidValue(reason: "That speech has no sentences to export.")
+            throw MiSpeaksIntentError.invalidValue(reason: String(localized: "That speech has no sentences to export."))
         }
         guard startSentence >= 1, startSentence <= sentences.count else {
             throw MiSpeaksIntentError.invalidValue(

@@ -91,6 +91,7 @@
 		D1BB62CD76370EDBFF766744 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 0DC7D7BF2A6355A50065EE97 /* Assets.xcassets */; };
 		D214279F087D757FF786123D /* Mi Speaks Widgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 72D46386AAEDC063B8776196 /* Mi Speaks Widgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		D280377A79CA53BEA0091524 /* SettingsIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 57D5D66FA71B833976E6A371 /* SettingsIntents.swift */; };
+		D4FFC2702B4B9A96F199B3C9 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 86AAD31923F3F11D476978BF /* Localizable.xcstrings */; };
 		DD7EB1EBCEF24195ACFE57BF /* VoiceEntity.swift in Sources */ = {isa = PBXBuildFile; fileRef = D3FDDE082F2963FDB1103B4E /* VoiceEntity.swift */; };
 		E109EC79538D4D6885335C4A /* ProgressSyncStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 67BD030A19E86B88CD6492AD /* ProgressSyncStore.swift */; };
 		F2B4A479116ECB638EBC996F /* WatchSpeechStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D18F0295A5A92DF2AC77482 /* WatchSpeechStore.swift */; };
@@ -218,6 +219,7 @@
 		7A4DC3A2B3930BBC89DDA313 /* WatchPlayerView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WatchPlayerView.swift; sourceTree = "<group>"; };
 		7BF933E4A637AA6D42542BA7 /* PlaybackIntents.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PlaybackIntents.swift; sourceTree = "<group>"; };
 		7F4B2B84BCD9AA830EE652DD /* Assets.xcassets */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		86AAD31923F3F11D476978BF /* Localizable.xcstrings */ = {isa = PBXFileReference; includeInIndex = 1; path = Localizable.xcstrings; sourceTree = "<group>"; };
 		9A3948F1C404AEFA3BA2C439 /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		A2130EF8E9B394ABAAE14F50 /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS18.0.sdk/System/Library/Frameworks/Foundation.framework; sourceTree = DEVELOPER_DIR; };
 		A4C9E5392960438A945C17DF /* AppStoreRatingManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppStoreRatingManager.swift; sourceTree = "<group>"; };
@@ -431,6 +433,7 @@
 				0DA093C52A6476410002641F /* Extensions */,
 				0DC7D7C12A6355A50065EE97 /* Preview Content */,
 				683458ED7EA327C8BC4E4B12 /* AppIntents */,
+				86AAD31923F3F11D476978BF /* Localizable.xcstrings */,
 			);
 			path = "Mi Speaks";
 			sourceTree = "<group>";
@@ -686,6 +689,14 @@
 			knownRegions = (
 				en,
 				Base,
+				"zh-Hans",
+				ja,
+				de,
+				fr,
+				es,
+				ko,
+				"pt-BR",
+				it,
 			);
 			mainGroup = 0DC7D7AF2A6355A20065EE97;
 			packageReferences = (
@@ -725,6 +736,7 @@
 				0DC5CD602E790CB100CBEE89 /* MiSpeaks.icon in Resources */,
 				0D4F51422BB5196F00E4B84B /* PrivacyInfo.xcprivacy in Resources */,
 				0DC7D7C02A6355A50065EE97 /* Assets.xcassets in Resources */,
+				D4FFC2702B4B9A96F199B3C9 /* Localizable.xcstrings in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

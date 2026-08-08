@@ -481,7 +481,7 @@ struct ContentView: View {
             VoicePickerView(spek: spek, selectedVoice: $selectedVoiceName)
         }
         .alert(isPresented: $spek.isShowingSpeakingErrorAlert) {
-            Alert(title: Text(spek.errorDescription ?? "An unknown error occurred, try again later. If the issue persists email support@millers.cloud"))
+            Alert(title: Text(spek.errorDescription ?? String(localized: "An unknown error occurred, try again later. If the issue persists email support@millers.cloud")))
         }
         .alert("Cancel Export?", isPresented: $showCancelExportAlert) {
             Button("Continue Export", role: .cancel) { }

@@ -161,7 +161,7 @@ struct SetSpeedIntent: AppIntent {
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog {
         guard TTSRenderer.rateRange.contains(Float(speed)) else {
-            throw MiSpeaksIntentError.invalidValue(reason: "Playback speed must be between 0.5 and 2.0.")
+            throw MiSpeaksIntentError.invalidValue(reason: String(localized: "Playback speed must be between 0.5 and 2.0."))
         }
         let engine = SpeakEasy.shared
         engine.turbo = false
