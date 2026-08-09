@@ -38,17 +38,10 @@ speech,reader,text to speech,audiobook,audio,share,export,tool,text,document,pdf
 Listen to any written content across your devices.
 
 ## whats_new
-Now fully localized in 8 languages: Simplified Chinese, Japanese, German, French, Spanish, Korean, Brazilian Portuguese, and Italian. Speeches, playback, and every screen now read naturally in your language.
-
-New Feedback & Support:
-- Contact the developer directly from the app to ask a question or report an issue.
-- Spotted an awkward translation? Send translation feedback in one tap and help make Mi Speaks better in your language.
-
-Rating improvements:
-- The rate-Mi-Speaks prompt now appears at a sensible moment and no longer disables itself forever after one dismissal.
-
-Also in this release:
-- Reliability and performance fixes throughout.
+• MillerKit update: About shows the real Mi Speaks version
+• Support and privacy links open reliably from Help
+• Tappable support rows work correctly throughout the app
+• Behind-the-scenes reliability improvements
 
 ## marketing_url
 https://wemiller.com/apps/mi-speaks/

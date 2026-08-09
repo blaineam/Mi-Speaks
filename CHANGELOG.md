@@ -2,6 +2,11 @@
 
 All notable changes to Mi Speaks are documented here.
 
+## [1.6.1]
+
+### Changed
+- **MillerKit 1.1.0** — real app version in About (not the package’s), suite privacy URL, shared support inbox, and tappable support rows that present correctly in Help.
+
 ## Unreleased
 
 ### Watch audio (build 32) — the real root cause, and a self-diagnosing status
