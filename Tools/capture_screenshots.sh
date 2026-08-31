@@ -62,8 +62,14 @@ cap() { # <sim> <subdir>
   xcrun simctl launch "$udid" "$BUNDLE" -MiSpeaksScreenshotMode 1 >/dev/null 2>&1
   sleep 6
   shot="docs/appstore-screenshots/$2/raw/01-editor.png"
-  xcrun simctl io "$udid" screenshot "$shot" 2>/dev/null \
-    && { cap_verify_statusbar "$shot" || { echo "  ✗ $2 01-editor rejected — status bar leak" >&2; exit 1; }; echo "  ✓ $2 01-editor"; }
+  # simctl's screenshot service can't write into ~/Documents (no TCC grant) —
+  # capture to TMPDIR, mv from this shell; fail loudly instead of keeping stale frames.
+  tmp="${TMPDIR:-/tmp}/.mispeaks-shot-$$.png"
+  xcrun simctl io "$udid" screenshot "$tmp" 2>/dev/null \
+    || { echo "  ✗ $2 01-editor — simctl screenshot failed" >&2; exit 1; }
+  mv -f "$tmp" "$shot"
+  cap_verify_statusbar "$shot" || { echo "  ✗ $2 01-editor rejected — status bar leak" >&2; exit 1; }
+  echo "  ✓ $2 01-editor"
   xcrun simctl terminate "$udid" "$BUNDLE" 2>/dev/null
   mute_off
 }
@@ -93,7 +99,10 @@ cap_watch() {
     xcrun simctl terminate "$udid" "$WATCH_BUNDLE" 2>/dev/null
     xcrun simctl launch "$udid" "$WATCH_BUNDLE" -MiSpeaksScreenshotScene "$scene" >/dev/null 2>&1
     sleep 4
-    xcrun simctl io "$udid" screenshot "screenshots/watch-46mm/$file" 2>/dev/null && echo "  ✓ watch-46mm/$file"
+    tmp="${TMPDIR:-/tmp}/.mispeaks-watch-$$.png"
+    xcrun simctl io "$udid" screenshot "$tmp" 2>/dev/null \
+      && mv -f "$tmp" "screenshots/watch-46mm/$file" && echo "  ✓ watch-46mm/$file" \
+      || echo "  ✗ watch-46mm/$file — simctl screenshot failed" >&2
   done
   xcrun simctl terminate "$udid" "$WATCH_BUNDLE" 2>/dev/null
   mute_off
