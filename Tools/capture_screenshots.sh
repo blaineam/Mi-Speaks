@@ -70,6 +70,23 @@ cap() { # <sim> <subdir>
   mv -f "$tmp" "$shot"
   cap_verify_statusbar "$shot" || { echo "  ✗ $2 01-editor rejected — status bar leak" >&2; exit 1; }
   echo "  ✓ $2 01-editor"
+
+  # Localized hero captures (CAP_LOCALES=big8) → <subdir>/raw/<locale>/
+  if [ "$2" = "iphone" ] && [ -n "$(cap_locales)" ]; then
+    for LOCALE in $(cap_locales); do
+      echo "  — locale $LOCALE"
+      mkdir -p "docs/appstore-screenshots/$2/raw/$LOCALE"
+      xcrun simctl terminate "$udid" "$BUNDLE" 2>/dev/null; sleep 1
+      # shellcheck disable=SC2046
+      xcrun simctl launch "$udid" "$BUNDLE" -MiSpeaksScreenshotMode 1 $(cap_locale_args "$LOCALE") >/dev/null 2>&1
+      sleep 6
+      ltmp="${TMPDIR:-/tmp}/.mispeaks-loc-$$.png"
+      xcrun simctl io "$udid" screenshot "$ltmp" 2>/dev/null \
+        || { echo "  ✗ $2 $LOCALE — simctl screenshot failed" >&2; exit 1; }
+      mv -f "$ltmp" "docs/appstore-screenshots/$2/raw/$LOCALE/01-editor.png"
+      echo "  ✓ $2 $LOCALE/01-editor"
+    done
+  fi
   xcrun simctl terminate "$udid" "$BUNDLE" 2>/dev/null
   mute_off
 }
