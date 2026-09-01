@@ -40,10 +40,7 @@ Sprache,Vorleser,Text-zu-Sprache,Hörbuch,Audio,Teilen,Export,Text,Dokument,PDF,
 Hör dir jeden Text auf all deinen Geräten an.
 
 ## whats_new
-• MillerKit-Update: „Info“ zeigt jetzt die echte Mi Speaks-Version
-• Support- und Datenschutz-Links öffnen sich zuverlässig aus der Hilfe
-• Tippen auf Support-Einträge funktioniert überall in der App
-• Interne Verbesserungen der Zuverlässigkeit
+Die Sprachausgabe auf der Apple Watch ist wieder zuverlässig: Sätze werden jetzt jedes Mal über den eingebauten Lautsprecher wiedergegeben. Dazu kleine Verfeinerungen.
 
 ## marketing_url
 https://wemiller.com/apps/mi-speaks/

@@ -40,10 +40,7 @@ https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
 在任意设备上聆听文字内容。
 
 ## whats_new
-• MillerKit 更新：关于页面显示 Mi Speaks 真实版本
-• 支持与隐私链接在帮助中可靠打开
-• 应用内可点击的支持行均正常工作
-• 后台可靠性改进
+Apple Watch 朗读恢复稳定：句子现在每次都能通过内置扬声器播放。另有小幅改进。
 
 ## marketing_url
 https://wemiller.com/apps/mi-speaks/

@@ -38,10 +38,7 @@ speech,reader,text to speech,audiobook,audio,share,export,tool,text,document,pdf
 Listen to any written content across your devices.
 
 ## whats_new
-• MillerKit update: About shows the real Mi Speaks version
-• Support and privacy links open reliably from Help
-• Tappable support rows work correctly throughout the app
-• Behind-the-scenes reliability improvements
+Apple Watch speech is reliable again: sentences now play through the Watch's built-in speaker every time. Plus small refinements.
 
 ## marketing_url
 https://wemiller.com/apps/mi-speaks/

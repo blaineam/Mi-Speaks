@@ -40,10 +40,7 @@ https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
 기기 전반에서 텍스트를 음성으로 들어보세요.
 
 ## whats_new
-• MillerKit 업데이트: About에서 실제 Mi Speaks 버전 표시
-• Help에서 지원 및 개인정보처리방침 링크가 안정적으로 열림
-• 앱 전반에서 탭 가능한 지원 행이 정상 동작
-• 내부 안정성 개선
+Apple Watch 음성 재생이 다시 안정화되었습니다. 이제 문장이 매번 내장 스피커로 정확하게 재생됩니다. 소소한 개선도 포함되어 있습니다.
 
 ## marketing_url
 https://wemiller.com/apps/mi-speaks/

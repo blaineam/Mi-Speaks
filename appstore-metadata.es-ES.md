@@ -40,10 +40,7 @@ voz,lector,textoavoz,audiolibro,audio,compartir,exportar,herramienta,documento,p
 Escucha cualquier texto en todos tus dispositivos.
 
 ## whats_new
-• Actualización de MillerKit: «Acerca de» muestra la versión real de Mi Speaks
-• Los enlaces de soporte y privacidad se abren correctamente desde Ayuda
-• Las filas de soporte ahora responden al toque en toda la app
-• Mejoras internas de fiabilidad
+La voz en el Apple Watch vuelve a ser fiable: las frases ahora se reproducen siempre por el altavoz integrado. Además, pequeñas mejoras.
 
 ## marketing_url
 https://wemiller.com/apps/mi-speaks/

@@ -25,8 +25,8 @@ WATCH_BUNDLE=com.blaineam.Mi-Speaks.watchkitapp
 IPHONE="${IPHONE_SIM:-iPhone 17 Pro Max}"
 IPAD="${IPAD_SIM:-iPad Pro 13-inch (M5)}"
 WATCH="${WATCH_SIM:-Apple Watch Series 11 (46mm)}"
-DD=.build-ios-shots
-WATCH_DD=.build-watch-shots
+DD=/tmp/mispeaks-shots-dd-ios
+WATCH_DD=/tmp/mispeaks-shots-dd-watch
 PROJ=$(find . -name "*.xcodeproj" -maxdepth 3 | head -1)
 ONLY="${1:-all}"
 
@@ -72,7 +72,7 @@ cap() { # <sim> <subdir>
   echo "  ✓ $2 01-editor"
 
   # Localized hero captures (CAP_LOCALES=big8) → <subdir>/raw/<locale>/
-  if [ "$2" = "iphone" ] && [ -n "$(cap_locales)" ]; then
+  if { [ "$2" = "iphone" ] || [ "$2" = "ipad" ]; } && [ -n "$(cap_locales)" ]; then
     for LOCALE in $(cap_locales); do
       echo "  — locale $LOCALE"
       mkdir -p "docs/appstore-screenshots/$2/raw/$LOCALE"

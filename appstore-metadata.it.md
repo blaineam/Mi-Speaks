@@ -40,10 +40,7 @@ parlato,lettore,voce,libro audio,audio,condividi,esporta,testo,documento,pdf,imm
 Ascolta qualsiasi testo sui tuoi dispositivi.
 
 ## whats_new
-• Aggiornamento MillerKit: Informazioni mostra la versione reale di Mi Speaks
-• I collegamenti a Supporto e privacy si aprono correttamente da Aiuto
-• Le righe di supporto toccabili funzionano correttamente in tutta l’app
-• Miglioramenti di affidabilità dietro le quinte
+La sintesi vocale su Apple Watch è di nuovo affidabile: le frasi vengono ora riprodotte sempre dall'altoparlante integrato. In più, piccoli miglioramenti.
 
 ## marketing_url
 https://wemiller.com/apps/mi-speaks/

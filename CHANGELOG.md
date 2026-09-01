@@ -7,6 +7,11 @@ All notable changes to Mi Speaks are documented here.
 ### Changed
 - **MillerKit 1.1.0** — real app version in About (not the package’s), suite privacy URL, shared support inbox, and tappable support rows that present correctly in Help.
 
+## [1.6.2] — 2026-09-01
+
+The watch-audio fix below ships, plus fully localized App Store screenshots
+across the Big 8.
+
 ## Unreleased
 
 ### Watch audio (build 32) — the real root cause, and a self-diagnosing status

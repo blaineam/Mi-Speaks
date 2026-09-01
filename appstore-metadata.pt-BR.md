@@ -40,10 +40,7 @@ fala,leitor,tts,audiobook,áudio,compartilhar,exportar,ferramenta,texto,doc,pdf,
 Ouça qualquer texto em todos os seus dispositivos.
 
 ## whats_new
-• Atualização do MillerKit: Sobre agora mostra a versão real do Mi Speaks
-• Links de suporte e privacidade abrem corretamente a partir da Ajuda
-• Linhas de suporte agora respondem ao toque em todo o app
-• Melhorias de confiabilidade nos bastidores
+A fala no Apple Watch está confiável novamente: as frases agora sempre tocam no alto-falante integrado. E pequenas melhorias.
 
 ## marketing_url
 https://wemiller.com/apps/mi-speaks/

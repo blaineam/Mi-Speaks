@@ -40,10 +40,7 @@ https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
 あらゆるデバイスで、書かれた内容を音声で聞けます。
 
 ## whats_new
-• MillerKit更新：AboutにMi Speaksの実際のバージョンが表示されるようになりました
-• ヘルプからサポートとプライバシーのリンクが確実に開くようになりました
-• アプリ全体でタップ可能なサポート行が正しく動作するようになりました
-• 内部的な信頼性向上
+Apple Watchでの読み上げが再び安定しました。文章が毎回、内蔵スピーカーから確実に再生されます。その他細かな改善も。
 
 ## marketing_url
 https://wemiller.com/apps/mi-speaks/
