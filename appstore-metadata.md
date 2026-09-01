@@ -54,8 +54,8 @@ https://wemiller.com/privacy/
 
 ## availability
 <!-- Store policy — applied by: rocket territories "Mi Speaks" --apply   (_shared/rocket/docs/compliance.md)
-     monetised app — out of the EU (DSA trader status not declared) and France (ANSSI crypto filing) -->
-exclude: eu, france
+     free to download (IAP) — allowed in the EU incl. France per owner call 2026-09-01; encryption exempt -->
+exclude:
 new_territories: yes
 
 ## price
