@@ -62,10 +62,31 @@ mute_off() {
   echo "  (muted window: $(( $(date +%s) - MUTE_STARTED_AT ))s)"
   SAVED_MUTED=""
 }
-trap mute_off EXIT
+# The EXIT trap must not swallow the script's status. mute_off ends in an
+# assignment (status 0), and that became the script's exit code — a run that
+# aborted on a rejected frame still reported success, and five locales were
+# silently missing. Capture the real status first and re-exit with it.
+on_exit() { local rc=$?; mute_off; exit "$rc"; }
+trap on_exit EXIT
 
 # The scenes captured on phone and iPad, in listing order.
 SCENES=("editor|01-editor.png" "voices|02-voices.png" "page|03-page.png" "chapters|04-chapters.png")
+
+# cap_verify_statusbar shells out to a Swift guard (a cached binary, or the
+# swift interpreter when that binary is missing). A non-zero return for ANY
+# reason is read as "status bar leak", and one transient failure aborted a
+# whole run over a frame that re-checks clean. The guard is a deterministic
+# read of a static PNG, so retrying costs nothing and a REAL leak still fails
+# both times — this filters tool flakiness, not leaks.
+verify_statusbar_strict() { # <png> <label>
+  local png="$1" label="$2"
+  cap_verify_statusbar "$png" && return 0
+  echo "  … $label status-bar check failed, re-checking" >&2
+  sleep 1
+  cap_verify_statusbar "$png" && { echo "  ✓ $label status bar clean on re-check" >&2; return 0; }
+  echo "  ✗ $label rejected — status bar leak (confirmed twice)" >&2
+  return 1
+}
 
 # A blank frame is this rig's worst failure mode: the app launches, draws
 # nothing but its white launch placeholder, and the result still looks like a
@@ -144,17 +165,26 @@ cap() { # <sim> <rawKey>
   done
   # Only the hero needs the status-bar check; it is the one with the app's own
   # chrome at the top, and a leftover "back to <App>" breadcrumb shows there.
-  cap_verify_statusbar "$SHOTS/$2/01-editor.png" \
-    || { echo "  ✗ $2 01-editor rejected — status bar leak" >&2; exit 1; }
+  verify_statusbar_strict "$SHOTS/$2/01-editor.png" "$2 01-editor" || exit 1
 
-  # Localized hero captures (CAP_LOCALES=big8) → <rawKey>/<locale>/
+  # Localized captures (CAP_LOCALES=big8) → <rawKey>/<locale>/
+  #
+  # ALL FOUR scenes, not just the hero: update-screenshots.sh renders each
+  # <rawKey>/<locale>/ directory on its own and hands it to asc-screenshots.mjs,
+  # which DELETES the locale's existing screenshots before uploading what it
+  # was given. A hero-only locale directory therefore does not add a localized
+  # hero to a set of four — it replaces that locale's whole set with one image.
   if [ -n "$(cap_locales)" ]; then
     for LOCALE in $(cap_locales); do
       echo "  — locale $LOCALE"
       mkdir -p "$SHOTS/$2/$LOCALE"
-      # shellcheck disable=SC2046
-      shoot "$udid" editor "$SHOTS/$2/$LOCALE/01-editor.png" "$2 $LOCALE/01-editor" \
-        $(cap_locale_args "$LOCALE")
+      for entry in "${SCENES[@]}"; do
+        scene="${entry%%|*}"; file="${entry#*|}"
+        # shellcheck disable=SC2046
+        shoot "$udid" "$scene" "$SHOTS/$2/$LOCALE/$file" "$2 $LOCALE/${file%.png}" \
+          $(cap_locale_args "$LOCALE")
+      done
+      verify_statusbar_strict "$SHOTS/$2/$LOCALE/01-editor.png" "$2 $LOCALE/01-editor" || exit 1
     done
   fi
   xcrun simctl terminate "$udid" "$BUNDLE" 2>/dev/null
