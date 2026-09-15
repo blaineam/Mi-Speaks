@@ -11,13 +11,15 @@ CMUdict is BSD-2-clause, has ~126k entries including most English names, and
 every single entry converts into Kokoro's phoneme vocabulary without loss.
 Adding it takes the drop rate from 2.03% to 0.44%.
 
-Output: cmudict-kokoro.json — { word: kokoroPhonemes } for words Misaki lacks.
-Roughly 77k entries, 1.8 MB raw / 0.5 MB gzipped.
+Output: a sorted TSV, "word\tphonemes" per line — the WHOLE convertible
+dictionary, ~126k entries, 2.6 MB raw / 0.8 MB gzipped. TSV rather than JSON because
+it is ~300 KB smaller and parses several times faster than JSONSerialization
+for a flat string map, which matters when it is loaded on a phone.
 
 Usage:
     python3 build-cmudict-supplement.py \
         --misaki-resources path/to/Misaki/Sources/Misaki/Resources \
-        --output cmudict-kokoro.json
+        --output "Mi Speaks/Resources/phoneme-supplement.tsv"
 """
 
 import argparse
@@ -82,7 +84,7 @@ def load_misaki(resources):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--misaki-resources", required=True)
-    parser.add_argument("--output", default="cmudict-kokoro.json")
+    parser.add_argument("--output", default="phoneme-supplement.tsv")
     parser.add_argument("--cmudict", help="local cmudict.dict (downloaded if omitted)")
     args = parser.parse_args()
 
@@ -110,22 +112,38 @@ def main():
             for variant in (word, word.lower(), word[:1].upper() + word[1:].lower())
         )
 
-    supplement, rejected = {}, 0
+    # Ship the WHOLE dictionary, not just what Misaki lacks.
+    #
+    # The obvious optimisation — drop the ~49k words Misaki already knows — was
+    # tried and reverted. The derivation layers resolve a word by looking its
+    # PARTS up in this file, and the parts are usually ordinary words that
+    # Misaki does know: "Netherfield" needs "nether" + "field", "Bennets" needs
+    # "Bennet". Excluding them left those layers unable to resolve anything and
+    # broke the exact cases they exist for. The extra ~1 MB is a rounding error
+    # next to the voice model, and duplicate entries are never consulted for a
+    # word the engine already handled, because the caller only ever asks about
+    # words its own G2P failed on.
+    supplement, rejected, already_known = {}, 0, 0
     for word, arpa in entries.items():
-        if misaki_has(word):
-            continue  # no point shipping 90k entries Misaki already has
         phonemes = convert(arpa)
         if phonemes is None or set(phonemes) - US_VOCAB:
             rejected += 1
             continue
+        if misaki_has(word):
+            already_known += 1
         supplement[word] = phonemes
 
     with open(args.output, "w", encoding="utf-8") as handle:
-        json.dump(supplement, handle, ensure_ascii=False, separators=(",", ":"), sort_keys=True)
+        for word in sorted(supplement):
+            # Sorted so the file diffs cleanly when CMUdict is refreshed.
+            handle.write(f"{word}\t{supplement[word]}\n")
 
     size = os.path.getsize(args.output)
     packed = len(gzip.compress(open(args.output, "rb").read(), 9))
-    print(f"{len(entries)} cmudict entries, {len(supplement)} new, {rejected} rejected")
+    print(
+        f"{len(entries)} cmudict entries, {len(supplement)} shipped "
+        f"({len(supplement) - already_known} that Misaki lacks), {rejected} rejected"
+    )
     print(f"{args.output}: {size / 1048576:.1f} MB raw, {packed / 1048576:.1f} MB gzipped")
 
 

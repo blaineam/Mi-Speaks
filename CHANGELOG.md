@@ -14,11 +14,36 @@ across the Big 8.
 
 ## Unreleased
 
-### Kokoro spike — Studio Voices research (no app code yet)
+### Phoneme supplement (shipped, dormant until Studio Voices exist)
 
-`docs/kokoro-spike/` holds the findings, a verified CMUdict→Kokoro phoneme
-converter, and a reference word-timing implementation. Nothing under `docs/` is
-compiled; the app still speaks only through `AVSpeechSynthesizer`.
+- **`PhonemeSupplement` + `Resources/phoneme-supplement.tsv`** — CMUdict
+  (BSD-2-clause) converted into Kokoro's phoneme inventory. All 126,052 entries
+  convert with zero out-of-vocabulary characters; the file is 2.6 MB and parses
+  in ~0.1 s. Three lookup layers, in descending confidence: dictionary hit →
+  inflection from a known stem (with the English voicing rules, so "Bennet" +
+  plural is /s/ not /z/) → compound split, which is optional because it guesses.
+- **Layer order is load-bearing.** Inflection must run before compound
+  splitting or "Bennets" resolves as "ben" + "nets" and "pleasanter" as
+  "plea" + "santer". A compound's second primary stress is demoted to
+  secondary, since two primary stresses read as two words being announced.
+- **It ships the whole dictionary, not just the 77k words Misaki lacks.** That
+  saving was tried and reverted mid-change: the derivation layers look a word's
+  PARTS up here, and those parts are ordinary words Misaki does know —
+  "Netherfield" needs "nether" + "field" — so trimming them left the layers
+  unable to resolve the cases they exist for.
+- `annotate(_:unresolved:)` emits the `[word](/phonemes/)` override syntax
+  Misaki's preprocessor understands. The caller passes the words **its own G2P
+  failed on**; the supplement never decides what needs help, because a
+  re-implemented known-word check over Misaki's raw JSON mishandles variant
+  entries and over-annotates, measurably replacing the flapped-T `wˈATᵻd` for
+  "waited" with a stiffer `wˈAtɪd`.
+- Nothing calls this yet — the app still speaks only through
+  `AVSpeechSynthesizer`. 19 tests; suite is 384/384.
+
+### Kokoro spike — Studio Voices research
+
+`docs/kokoro-spike/` holds the findings, the CMUdict→Kokoro converter, and a
+reference word-timing implementation. Nothing under `docs/` is compiled.
 
 Headlines: **RTF 0.081 on an M4 Pro (12.3× faster than real time)**, cold load
 0.48 s, licensing clean (Apache-2.0 throughout, genuinely no espeak-ng), and
@@ -33,9 +58,15 @@ Adding CMUdict (BSD-2, 77k new entries, 0.5 MB gzipped) takes that to 0.437%,
 and morphology plus compound splitting to 0.157%. Proven end to end through
 Misaki's own `[word](/phonemes/)` override syntax with timings intact.
 
-Still unmeasured: **on-device RTF and battery** — no physical iPhone was
-connected. The stack does compile for `arm64-apple-ios`. That measurement is
-the remaining go/no-go.
+Also established: **GPU inference cannot run in the background on iPhone.**
+Metal work from a backgrounded app is aborted
+(`kIOGPUCommandBufferCallbackErrorBackgroundExecutionNotPermitted`), and iOS
+26's background-GPU entitlement is iPad-M3-only. Rendering ahead to disk and
+playing a file is therefore the architecture, not an optimisation — the same
+shape the watch app already uses.
+
+Still unmeasured: **on-device RTF and battery**. The stack does compile for
+`arm64-apple-ios`; the measurement is the remaining go/no-go.
 
 ### Free tier, pricing and voice quality (unreleased)
 

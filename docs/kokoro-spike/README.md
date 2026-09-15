@@ -106,8 +106,13 @@ whose *stems* are in the lexicon but whose inflections are not. Full list in
 ### The fix, layered and measured
 
 `build-cmudict-supplement.py` converts CMUdict into Kokoro's phoneme
-inventory. **All 126,052 entries convert with zero vocab violations**, and it
-ships only what Misaki lacks: **77,126 entries, 1.8 MB raw / 0.5 MB gzipped.**
+inventory. **All 126,052 entries convert with zero vocab violations.**
+
+It ships the **whole** dictionary — 2.6 MB raw / 0.8 MB gzipped, parsed in
+~0.1 s — not just the 77k words Misaki lacks. That saving was tried and
+reverted: the derivation layers resolve a word by looking its PARTS up, and
+those parts are ordinary words Misaki does know ("Netherfield" needs "nether" +
+"field"), so trimming them broke the exact cases the layers exist for.
 
 | Layer | Drop rate | |
 | --- | --- | --- |
@@ -169,11 +174,37 @@ with a stiffer `wˈAtɪd`).
 | `build-cmudict-supplement.py` | ARPAbet→Kokoro converter + supplement builder. Verified: 126,052 in, 77,126 out, 0 rejected. |
 | `oov-audit-pride-and-prejudice.tsv` | Every dropped word with its occurrence count. |
 
+## Background playback: GPU inference is impossible on iPhone
+
+**Metal work from a backgrounded app is prohibited** — the command buffer is
+aborted with `kIOGPUCommandBufferCallbackErrorBackgroundExecutionNotPermitted`
+("Insufficient Permission (to submit GPU work from background)"), and having
+`UIBackgroundModes=[audio]` does not exempt it. iOS 26 added an entitlement,
+`com.apple.developer.background-tasks.continued-processing.gpu`, but it is
+**iPad M3-or-better only and unsupported on every iPhone** —
+`BGTaskScheduler.shared.supportedResources.contains(.gpu)` is false there.
+
+So MLX inference can only run while the app is foreground. **Rendering ahead to
+disk is the architecture, not an optimisation**: playback must always be a file
+being played, in the foreground too, so that backgrounding changes nothing.
+Mi Speaks already proves this shape on watchOS, where each sentence is rendered
+to a temp file, played with `AVAudioPlayer`, and the word highlight is replayed
+against `AVAudioPlayer.currentTime`.
+
+The one path that might keep synthesizing in the background is the **segmented
+CoreML model**, which runs ALBERT + decoder on the ANE and the two LSTM stages
+on CPU — no Metal, so the restriction above should not apply. That is unverified
+and must be tested before anything depends on it. If it holds, a
+`BGProcessingTask` could prepare chapters overnight on a charger.
+
 ## Next steps, in order
 
 1. **Measure on a physical iPhone** — RTF and battery over a sustained read.
    This is the remaining go/no-go and needs the phone connected.
-2. Build the supplement into the app and wire the `isKnown` → annotate pass.
+2. ~~Build the supplement into the app~~ — **done**, see
+   `Mi Speaks/Utilities/PhonemeSupplement.swift` and
+   `Mi Speaks/Resources/phoneme-supplement.tsv` (19 tests). The `isKnown` →
+   annotate wiring lands with the engine, since it needs Misaki.
 3. Introduce a `SpeechEngine` protocol behind `SpeakEasy`, keeping
    `AVSpeechSynthesizer` as the fallback **and** as the watch path (the watch
    must render to file and play via `AVAudioPlayer` regardless).

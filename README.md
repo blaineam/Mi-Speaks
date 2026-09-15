@@ -58,6 +58,7 @@ library and reading position across devices via iCloud.
 | `TTSRenderer` | Mockable offline TTS→audio-file rendering used by intents |
 | `VoiceCatalog` | Shared voice-list policy (locale filter, quality ranking, Personal Voice gating) |
 | `FreeTier` | What a non-subscriber gets (in `EntitlementManager.swift`) |
+| `PhonemeSupplement` | CMUdict-derived pronunciations for words a neural G2P doesn't know (dormant until Studio Voices ship) |
 | `VoicePreviewer` | "Hi, I'm <name>." voice previews on a private audio session |
 | `ProgressSyncStore` | Cross-device progress (LWW over iCloud KVS) |
 | `SpeechCloudStore` | CloudKit private-DB mirror of speech text for the watch |
