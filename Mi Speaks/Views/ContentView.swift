@@ -44,6 +44,13 @@ struct ContentView: View {
     @State private var cachedVoiceNames: [String] = []
     @State private var showVoicePicker = false
     @State private var showVoiceGuide = false
+    /// Page view is only offered when the current speech came from a PDF we
+    /// still hold, which is what `PDFStore` provides.
+    @State private var pdfStructure: PDFStructure?
+    @State private var showPageView = false
+    @State private var showChapters = false
+    @State private var pdfJumpToken = 0
+    @State private var pdfJumpTarget: Int?
     /// True while this device has nothing but Compact voices in the user's
     /// language — the state in which the app sounds its worst.
     @State private var needsBetterVoice = false
@@ -152,7 +159,18 @@ struct ContentView: View {
             if needsBetterVoice && !didDismissVoiceBanner && !StudioVoiceStore.isModelInstalled {
                 betterVoicesBanner
             }
-            if !self.editText && !spek.speech.isEmpty {
+            if showPageView, let pdfStructure, !spek.speech.isEmpty {
+                PDFPageReaderView(
+                    documentURL: PDFStore.documentURL(for: spek.speechId),
+                    structure: pdfStructure,
+                    wordLocation: spek.playbackPosition,
+                    wordLength: spek.currentWordInSentence?.length ?? 0,
+                    jumpToken: pdfJumpToken,
+                    jumpTarget: pdfJumpTarget
+                )
+                .clipShape(RoundedRectangle(cornerRadius: 12))
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else if !self.editText && !spek.speech.isEmpty {
                 VStack(spacing: 10) {
                     GeometryReader { geometry in
                         ScrollViewReader { proxy in
@@ -382,6 +400,22 @@ struct ContentView: View {
                     }.padding(10).glassEffect(.regular, in: .circle)
                 }
                 Spacer()
+                if pdfStructure != nil {
+                    Button {
+                        showPageView.toggle()
+                    } label: {
+                        Image(systemName: showPageView ? "text.alignleft" : "doc.richtext.fill")
+                    }.padding(10).glassEffect(.regular, in: .circle)
+                    Spacer()
+                    if pdfStructure?.chapters.isEmpty == false {
+                        Button {
+                            showChapters = true
+                        } label: {
+                            Image(systemName: "list.bullet.indent")
+                        }.padding(10).glassEffect(.regular, in: .circle)
+                        Spacer()
+                    }
+                }
                 Button {
                     self.showHelp.toggle()
                 } label: {
@@ -504,6 +538,20 @@ struct ContentView: View {
         .sheet(isPresented: $showHelp, content: {
             HelpView()
         })
+        .sheet(isPresented: $showChapters) {
+            if let pdfStructure {
+                ChapterListView(structure: pdfStructure) { chapter in
+                    // Move the reader AND the page view to the chapter.
+                    spek.playbackPosition = chapter.location
+                    cursorPosition = chapter.location
+                    spek.currentSentenceIndex = spek.findSentenceIndex(for: chapter.location)
+                    spek.updateVisibleSentences()
+                    pdfJumpTarget = chapter.location
+                    pdfJumpToken += 1
+                    showChapters = false
+                }
+            }
+        }
         .sheet(isPresented: $showVoiceGuide) {
             VoiceQualityGuideView()
         }
@@ -527,13 +575,25 @@ struct ContentView: View {
             switch result {
             case .success(let url):
                 // Imported at full length for everyone — no truncation.
-                spek.speech = prep.pdf(file: url.first!)
+                let source = url.first!
+                let imported = prep.pdfImport(file: source)
+                spek.speech = imported?.text ?? prep.pdf(file: source)
                 spek.playbackPosition = 0
                 cursorPosition = 0
                 spek.setup()
                 editText = true
                 focused = true
-                saveImportedSpeech(spek.speech)
+                let saved = saveImportedSpeech(spek.speech)
+                // Keep the document itself: rendering a page needs the real
+                // PDF, and the picked URL stops being readable once this
+                // returns.
+                if saved, let imported {
+                    try? PDFStore.save(
+                        source: source, structure: imported.structure, for: spek.speechId
+                    )
+                    pdfStructure = imported.structure
+                    showPageView = true
+                }
             case .failure(let error):
                 Swift.print(error)
             }
@@ -567,6 +627,10 @@ struct ContentView: View {
                     saveImportedSpeech(spek.speech)
                 }
             }
+        }
+        .onChange(of: spek.speechId) { _, id in
+            pdfStructure = PDFStore.structure(for: id)
+            if pdfStructure == nil { showPageView = false }
         }
         .onChange(of: spek.speech) { _, newSpeech in
             self.speechesView = false

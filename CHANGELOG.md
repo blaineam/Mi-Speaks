@@ -14,6 +14,36 @@ across the Big 8.
 
 ## Unreleased
 
+### PDF page view and chapter navigation
+
+- **`PDFStructure` + `PDFImporter`** keep what import used to throw away: a
+  per-page character range for every page, and chapters. Chapters come from
+  the document's own `outlineRoot`, with **font-size heading detection** as a
+  fallback for the many books that have no outline — detected headings are
+  labelled as such in the UI, because a guess should look like one.
+- Detection works per **line** rather than per font run (a run covers
+  everything in one font, so a running header and a chapter title in the same
+  size arrive as one string), and rejects any title appearing on more than one
+  page, since a running header repeats by definition.
+- **`PDFPageReaderView`** shows the real page and paints the spoken word where
+  it actually sits, via `PDFPage.characterBounds(at:)` unioned and converted
+  into view space. The highlight is a `CAShapeLayer` sibling rather than a
+  `PDFAnnotation` — an annotation mutates the document and redraws the page
+  about thirty times a second. It follows the reader onto the next page and
+  scrolls the word into view without fighting a user who is scrolling.
+- **`PDFStore`** keeps the imported document, which page view requires and
+  import previously discarded: the picked URL is security-scoped and stops
+  being readable once import returns. Application Support, excluded from
+  backup, with pruning for documents whose speech is gone.
+- **`ChapterListView`** jumps the reader and the page view together, indenting
+  nested outline entries so a real table of contents reads like one.
+- **Pages are now separated by a blank line.** The old import concatenated
+  page strings directly, running the last word of one page into the first word
+  of the next — for the reader and for sentence splitting alike.
+- Extraction reads `page.string` rather than `attributedString.string`,
+  because those offsets are handed back to `characterBounds(at:)` and a
+  mismatch would put the highlight on the wrong word.
+
 ### Studio Voices: fixes from first real use
 
 Six problems, all reported from actually reading with it.

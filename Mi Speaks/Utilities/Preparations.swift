@@ -16,6 +16,18 @@ internal class Preparations: NSObject {
         super.init();
     }
 
+    /// Text plus structure — pages and chapters — for the page reader.
+    ///
+    /// The plain `pdf(file:)` below is kept for callers that only want text
+    /// (the share extension and intents), and now goes through the same
+    /// extractor so page boundaries are separated identically.
+    internal func pdfImport(file: URL) -> PDFImporter.Result? {
+        let didAccess = file.startAccessingSecurityScopedResource()
+        defer { if didAccess { file.stopAccessingSecurityScopedResource() } }
+        guard didAccess, let document = PDFDocument(url: file) else { return nil }
+        return PDFImporter.load(document)
+    }
+
     internal func pdf(file: URL) -> String {
         let didAccess = file.startAccessingSecurityScopedResource()
         defer {
@@ -28,14 +40,10 @@ internal class Preparations: NSObject {
             return ""
         }
 
-        let pageCount = pdf.pageCount
-        let documentContent = NSMutableAttributedString()
-        for i in 0 ..< pageCount {
-            guard let page = pdf.page(at: i) else { continue }
-            guard let pageContent = page.attributedString else { continue }
-            documentContent.append(pageContent)
-        }
-        return documentContent.string
+        // One extractor for both paths: the old inline loop concatenated
+        // pages with no separator, which ran the last word of one page into
+        // the first word of the next.
+        return PDFImporter.load(pdf)?.text ?? ""
     }
 
     internal func batch(_ batch: [URL], completion: @escaping (_ text: String) -> ()) {

@@ -21,6 +21,12 @@
 		B11D0053AB10C0DE0053AB10 /* StudioVoiceLabView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B11D0052AB10C0DE0052AB10 /* StudioVoiceLabView.swift */; };
 		B11D0061AB10C0DE0061AB10 /* ClipPlayer.swift in Sources */ = {isa = PBXBuildFile; fileRef = B11D0060AB10C0DE0060AB10 /* ClipPlayer.swift */; };
 		B11D0071AB10C0DE0071AB10 /* StudioVoicePreviewer.swift in Sources */ = {isa = PBXBuildFile; fileRef = B11D0070AB10C0DE0070AB10 /* StudioVoicePreviewer.swift */; };
+		B11D0081AB10C0DE0081AB10 /* PDFStructure.swift in Sources */ = {isa = PBXBuildFile; fileRef = B11D0080AB10C0DE0080AB10 /* PDFStructure.swift */; };
+		B11D008AAB10C0DE008AAB10 /* PDFStructure.swift in Sources */ = {isa = PBXBuildFile; fileRef = B11D0080AB10C0DE0080AB10 /* PDFStructure.swift */; };
+		B11D0083AB10C0DE0083AB10 /* PDFStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = B11D0082AB10C0DE0082AB10 /* PDFStore.swift */; };
+		B11D0085AB10C0DE0085AB10 /* PDFPageReaderView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B11D0084AB10C0DE0084AB10 /* PDFPageReaderView.swift */; };
+		B11D0087AB10C0DE0087AB10 /* ChapterListView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B11D0086AB10C0DE0086AB10 /* ChapterListView.swift */; };
+		B11D0089AB10C0DE0089AB10 /* PDFStructureTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B11D0088AB10C0DE0088AB10 /* PDFStructureTests.swift */; };
 		B11D0063AB10C0DE0063AB10 /* ClipPlayerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B11D0062AB10C0DE0062AB10 /* ClipPlayerTests.swift */; };
 		B11D0023AB10C0DE0023AB10 /* SystemSpeechEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = B11D0022AB10C0DE0022AB10 /* SystemSpeechEngine.swift */; };
 		B11D0025AB10C0DE0025AB10 /* RenderAheadBuffer.swift in Sources */ = {isa = PBXBuildFile; fileRef = B11D0024AB10C0DE0024AB10 /* RenderAheadBuffer.swift */; };
@@ -207,6 +213,11 @@
 		B11D0052AB10C0DE0052AB10 /* StudioVoiceLabView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = StudioVoiceLabView.swift; sourceTree = "<group>"; };
 		B11D0060AB10C0DE0060AB10 /* ClipPlayer.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ClipPlayer.swift; sourceTree = "<group>"; };
 		B11D0070AB10C0DE0070AB10 /* StudioVoicePreviewer.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = StudioVoicePreviewer.swift; sourceTree = "<group>"; };
+		B11D0080AB10C0DE0080AB10 /* PDFStructure.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PDFStructure.swift; sourceTree = "<group>"; };
+		B11D0082AB10C0DE0082AB10 /* PDFStore.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PDFStore.swift; sourceTree = "<group>"; };
+		B11D0084AB10C0DE0084AB10 /* PDFPageReaderView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PDFPageReaderView.swift; sourceTree = "<group>"; };
+		B11D0086AB10C0DE0086AB10 /* ChapterListView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ChapterListView.swift; sourceTree = "<group>"; };
+		B11D0088AB10C0DE0088AB10 /* PDFStructureTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PDFStructureTests.swift; sourceTree = "<group>"; };
 		B11D0062AB10C0DE0062AB10 /* ClipPlayerTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ClipPlayerTests.swift; sourceTree = "<group>"; };
 		B11D0022AB10C0DE0022AB10 /* SystemSpeechEngine.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SystemSpeechEngine.swift; sourceTree = "<group>"; };
 		B11D0024AB10C0DE0024AB10 /* RenderAheadBuffer.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = RenderAheadBuffer.swift; sourceTree = "<group>"; };
@@ -383,6 +394,8 @@
 				0D2F44DB2A663216006A5C05 /* PremiumView.swift */,
 				0DFC24402A6641D8001AECB8 /* HelpView.swift */,
 				B11D0052AB10C0DE0052AB10 /* StudioVoiceLabView.swift */,
+				B11D0084AB10C0DE0084AB10 /* PDFPageReaderView.swift */,
+				B11D0086AB10C0DE0086AB10 /* ChapterListView.swift */,
 				BC40D3322A7426E000418728 /* SpeechesView.swift */,
 			);
 			path = Views;
@@ -433,6 +446,8 @@
 				B11D0050AB10C0DE0050AB10 /* StudioVoiceInstaller.swift */,
 				B11D0060AB10C0DE0060AB10 /* ClipPlayer.swift */,
 				B11D0070AB10C0DE0070AB10 /* StudioVoicePreviewer.swift */,
+				B11D0080AB10C0DE0080AB10 /* PDFStructure.swift */,
+				B11D0082AB10C0DE0082AB10 /* PDFStore.swift */,
 				B11D0022AB10C0DE0022AB10 /* SystemSpeechEngine.swift */,
 				B11D0024AB10C0DE0024AB10 /* RenderAheadBuffer.swift */,
 				C0DE0002AB10C0DE0002AB10 /* VoicePreviewer.swift */,
@@ -561,6 +576,7 @@
 				B11D0026AB10C0DE0026AB10 /* SpeechEngineTests.swift */,
 				B11D0044AB10C0DE0044AB10 /* StudioVoiceTests.swift */,
 				B11D0062AB10C0DE0062AB10 /* ClipPlayerTests.swift */,
+				B11D0088AB10C0DE0088AB10 /* PDFStructureTests.swift */,
 				AABBCC111122334400556677 /* SpeakEasyTests.swift */,
 				AABBCC121122334400556677 /* SpeechesManagerTests.swift */,
 				AABBCC131122334400556677 /* ADadtaTests.swift */,
@@ -839,6 +855,7 @@
 			files = (
 				0D80B1EE2A6590FD00224DB8 /* ShareViewController.swift in Sources */,
 				0D9C13892A65C5280083B541 /* Preparations.swift in Sources */,
+				B11D008AAB10C0DE008AAB10 /* PDFStructure.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -885,6 +902,10 @@
 				B11D0051AB10C0DE0051AB10 /* StudioVoiceInstaller.swift in Sources */,
 				B11D0061AB10C0DE0061AB10 /* ClipPlayer.swift in Sources */,
 				B11D0071AB10C0DE0071AB10 /* StudioVoicePreviewer.swift in Sources */,
+				B11D0081AB10C0DE0081AB10 /* PDFStructure.swift in Sources */,
+				B11D0083AB10C0DE0083AB10 /* PDFStore.swift in Sources */,
+				B11D0085AB10C0DE0085AB10 /* PDFPageReaderView.swift in Sources */,
+				B11D0087AB10C0DE0087AB10 /* ChapterListView.swift in Sources */,
 				B11D0053AB10C0DE0053AB10 /* StudioVoiceLabView.swift in Sources */,
 				B11D0023AB10C0DE0023AB10 /* SystemSpeechEngine.swift in Sources */,
 				B11D0025AB10C0DE0025AB10 /* RenderAheadBuffer.swift in Sources */,
@@ -919,6 +940,7 @@
 				B11D0027AB10C0DE0027AB10 /* SpeechEngineTests.swift in Sources */,
 				B11D0045AB10C0DE0045AB10 /* StudioVoiceTests.swift in Sources */,
 				B11D0063AB10C0DE0063AB10 /* ClipPlayerTests.swift in Sources */,
+				B11D0089AB10C0DE0089AB10 /* PDFStructureTests.swift in Sources */,
 				AABBCC001122334400556677 /* SpeakEasyTests.swift in Sources */,
 				AABBCC021122334400556677 /* SpeechesManagerTests.swift in Sources */,
 				AABBCC031122334400556677 /* ADadtaTests.swift in Sources */,

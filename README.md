@@ -64,6 +64,9 @@ library and reading position across devices via iCloud.
 | `KokoroSpeechEngine` / `StudioVoice` | Kokoro-82M neural voices (Premium, on device, 28 English voices) |
 | `StudioVoiceInstaller` | On-demand download of the ~310 MB model and the voice packs |
 | `ClipPlayer` | Plays pre-rendered clips and drives the same reader state the live path does |
+| `PDFStructure` / `PDFImporter` | Per-page character ranges + chapters (outline, or detected headings) |
+| `PDFStore` | Keeps imported PDFs so a speech can be shown on its original page |
+| `PDFPageReaderView` | The real page with the spoken word highlighted in place |
 | `VoicePreviewer` | "Hi, I'm <name>." voice previews on a private audio session |
 | `ProgressSyncStore` | Cross-device progress (LWW over iCloud KVS) |
 | `SpeechCloudStore` | CloudKit private-DB mirror of speech text for the watch |
