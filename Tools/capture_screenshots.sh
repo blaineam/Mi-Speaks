@@ -88,6 +88,27 @@ verify_statusbar_strict() { # <png> <label>
   return 1
 }
 
+# The watch scenes, in listing order (see WatchScreenshotMode).
+WATCH_SCENES=("player|01-player.png" "list|02-list.png")
+
+# watch_shoot <udid> <scene> <dest png> <label> [extra launch args…]
+# The watch equivalent of shoot(). Kept separate: watchOS needs no status-bar
+# override and no blank-frame retry loop, and a failure here is reported rather
+# than fatal, which is how the watch flow already behaved.
+watch_shoot() {
+  local udid="$1" scene="$2" dest="$3" label="$4"; shift 4
+  local tmp="${TMPDIR:-/tmp}/.mispeaks-watch-$$.png"
+  mkdir -p "$(dirname "$dest")"
+  xcrun simctl terminate "$udid" "$WATCH_BUNDLE" 2>/dev/null
+  xcrun simctl launch "$udid" "$WATCH_BUNDLE" -MiSpeaksScreenshotScene "$scene" "$@" >/dev/null 2>&1
+  sleep 4
+  if xcrun simctl io "$udid" screenshot "$tmp" 2>/dev/null; then
+    mv -f "$tmp" "$dest"; echo "  ✓ $label"
+  else
+    echo "  ✗ $label — simctl screenshot failed" >&2
+  fi
+}
+
 # A blank frame is this rig's worst failure mode: the app launches, draws
 # nothing but its white launch placeholder, and the result still looks like a
 # screenshot — during the 2.0 capture a cold-booted simulator produced four of
@@ -210,17 +231,36 @@ cap_watch() {
   # Warm-up: first post-install launch can lose the launch-arg routing race.
   xcrun simctl launch "$udid" "$WATCH_BUNDLE" >/dev/null 2>&1
   sleep 3
-  local scene file
-  for entry in "player|01-player.png" "list|02-list.png"; do
-    scene="${entry%%|*}"; file="${entry#*|}"
-    xcrun simctl terminate "$udid" "$WATCH_BUNDLE" 2>/dev/null
-    xcrun simctl launch "$udid" "$WATCH_BUNDLE" -MiSpeaksScreenshotScene "$scene" >/dev/null 2>&1
-    sleep 4
-    tmp="${TMPDIR:-/tmp}/.mispeaks-watch-$$.png"
-    xcrun simctl io "$udid" screenshot "$tmp" 2>/dev/null \
-      && mv -f "$tmp" "$SHOTS/watch-46mm/$file" && echo "  ✓ watch-46mm/$file" \
-      || echo "  ✗ watch-46mm/$file — simctl screenshot failed" >&2
+  for entry in "${WATCH_SCENES[@]}"; do
+    watch_shoot "$udid" "${entry%%|*}" "$SHOTS/watch-46mm/${entry#*|}" "watch-46mm/${entry#*|}"
   done
+
+  # Localized watch captures (CAP_LOCALES) → watch-46mm/<locale>/
+  #
+  # GUARDED: the watch app is a separate bundle and carries its own
+  # localizations. If it has no .lproj, every locale renders the SAME English
+  # screen — and because update-screenshots.sh uploads a locale directory as
+  # that locale's COMPLETE set (asc-screenshots.mjs deletes first), writing
+  # those would replace 8 locales' watch sets with duplicate English frames.
+  # Pointless ASC churn that LOOKS localized. Skip loudly instead: the base
+  # watch shots already reach every locale via the un-suffixed upload.
+  if [ -n "$(cap_locales)" ]; then
+    if [ "$(find "$app" -maxdepth 2 -name "*.lproj" | wc -l | tr -d ' ')" -eq 0 ]; then
+      echo "  ⚠ watch app has no .lproj — skipping localized watch captures" >&2
+      echo "    (localize the Mi Speaks Watch target first; English shots in a" >&2
+      echo "     locale dir would overwrite that locale's whole watch set)" >&2
+    else
+      for LOCALE in $(cap_locales); do
+        echo "  — locale $LOCALE"
+        mkdir -p "$SHOTS/watch-46mm/$LOCALE"
+        for entry in "${WATCH_SCENES[@]}"; do
+          # shellcheck disable=SC2046
+          watch_shoot "$udid" "${entry%%|*}" "$SHOTS/watch-46mm/$LOCALE/${entry#*|}" \
+            "watch-46mm $LOCALE/${entry#*|}" $(cap_locale_args "$LOCALE")
+        done
+      done
+    fi
+  fi
   xcrun simctl terminate "$udid" "$WATCH_BUNDLE" 2>/dev/null
   mute_off
 }
