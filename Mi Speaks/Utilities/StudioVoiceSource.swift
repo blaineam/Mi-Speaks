@@ -51,8 +51,14 @@ enum StudioVoiceSource {
     /// True when this build actually carries the asset pack. Cheap check:
     /// asking for the tag conditionally does not start a download.
     static func isODRAvailable() async -> Bool {
-        let request = NSBundleResourceRequest(tags: [odrTag])
-        return await withCheckedContinuation { continuation in
+        await withCheckedContinuation { continuation in
+            // `nonisolated(unsafe)` because `NSBundleResourceRequest` predates
+            // Sendable and its completion handler is @Sendable, so there is no
+            // way to both end the access and satisfy the checker. The assertion
+            // is narrow and true: this request is created here, touched only
+            // from inside its own handler — which UIKit does not call
+            // concurrently — and released immediately after.
+            nonisolated(unsafe) let request = NSBundleResourceRequest(tags: [odrTag])
             request.conditionallyBeginAccessingResources { available in
                 request.endAccessingResources()
                 continuation.resume(returning: available)

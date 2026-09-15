@@ -47,7 +47,7 @@ final class StudioVoicePreviewer: ObservableObject {
         output.stop()
         busyVoice = voice.id
 
-        let sentence = String(localized: "Hi, I'm \(voice.displayName).")
+        let sentence = String(localized: "Hi, I'm \(voice.spokenName).")
         let url = FileManager.default.temporaryDirectory
             .appendingPathComponent("studio-preview-\(voice.id).wav")
         let engine = self.engine

@@ -99,6 +99,28 @@ extension StudioVoice {
             .compactMap(voice(id:))
     }
 
+    /// Phonemes for names that neither Misaki's lexicon nor the CMUdict
+    /// supplement knows. Without these the preview says "Hi, I'm ." — the name
+    /// is not mispronounced, it is DELETED, because the G2P drops what it
+    /// cannot resolve. Kokoro named two of its voices after a Muse and a Norse
+    /// wolf; everything else in the set is either an English word or a name
+    /// CMUdict carries.
+    var pronunciation: String? {
+        switch id {
+        case "af_aoede": return "Aˈidi"      // ay-EE-dee
+        case "am_fenrir": return "fˈɛnɹiɹ"   // FEN-reer
+        default: return nil
+        }
+    }
+
+    /// The name written the way the engine should read it — Misaki's own
+    /// inline-phoneme markup when we have to spell it out, the plain name
+    /// otherwise.
+    var spokenName: String {
+        guard let pronunciation else { return displayName }
+        return "[\(displayName)](/\(pronunciation)/)"
+    }
+
     /// A blend inherits its accent from the first component, since that is
     /// what decides which lexicon phonemizes the text.
     static func accent(of id: String) -> Accent {

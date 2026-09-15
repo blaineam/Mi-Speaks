@@ -136,14 +136,15 @@ public final class G2P {
         return PreprocessResult(text: result, featureSpans: featureSpans)
     }
 
+    /// One tagged span of the source text.
+    fileprivate struct Slice {
+        let range: Range<String.Index>
+        let tag: String
+    }
+
     func tokenize(_ text: String, featureSpans: [FeatureSpan] = []) -> [MToken] {
         let tagger = NLTagger(tagSchemes: [.nameTypeOrLexicalClass, .lexicalClass, .nameType])
         tagger.string = text
-
-        struct Slice {
-            let range: Range<String.Index>
-            let tag: String
-        }
 
         var slices: [Slice] = []
         let options: NLTagger.Options = [.omitWhitespace]
@@ -152,6 +153,21 @@ public final class G2P {
             slices.append(Slice(range: range, tag: Self.mapTag(tokenText: tokenText, tag: tag)))
             return true
         }
+
+        // NLTagger splits a word at its apostrophe: "I'm" arrives as I + ' + m,
+        // "don't" as do + n't, "Bennet's" as Bennet + ' + s. Each fragment is
+        // then looked up on its own, and a bare "m" or "s" resolves to the
+        // LETTER — so the engine said "eye EM" for I'm and "ESS house" for
+        // Bennet's house, while "don't" lost its negation entirely and came out
+        // as "do". Contractions and possessives are pervasive in real prose, so
+        // this was not a corner case.
+        //
+        // Re-join them before anything is looked up, so the whole word gets its
+        // chance at the lexicon (which has "don't") and, failing that, reaches
+        // the OOV supplement (which has "i'm", "i've", "i'll"). Only apostrophes
+        // written TIGHT against a preceding word are joined — the opening quote
+        // in `rock 'n' roll` is preceded by a space and stays a quote.
+        slices = Self.joinApostrophes(slices, in: text)
 
         // Past participles of verbs whose past form is spelled exactly like the
         // base form. `mapTag` cannot see these — it infers VBD from an "-ed"
@@ -508,6 +524,45 @@ public final class G2P {
         let nsWord = word as NSString
         let matches = subtokenRegex.matches(in: word, range: NSRange(location: 0, length: nsWord.length))
         return matches.map { nsWord.substring(with: $0.range) }
+    }
+
+    /// Merge `word` + `'` + `suffix` runs that are written without spaces into
+    /// one token. Adjacency is checked against the source string, not assumed
+    /// from ordering, because a quote elsewhere in the sentence must not be
+    /// glued to whatever happens to precede it.
+    private static func joinApostrophes(_ slices: [Slice], in text: String) -> [Slice] {
+        guard slices.count > 1 else { return slices }
+
+        func isWordish(_ range: Range<String.Index>) -> Bool {
+            text[range].allSatisfy { $0.isLetter || $0 == "'" || $0 == "\u{2019}" }
+        }
+        func hasApostrophe(_ range: Range<String.Index>) -> Bool {
+            text[range].contains { $0 == "'" || $0 == "\u{2019}" }
+        }
+
+        var result: [Slice] = []
+        for slice in slices {
+            guard let previous = result.last,
+                  // Adjacent in the SOURCE — no whitespace between them. This is
+                  // what keeps the opening quote in `rock 'n' roll` from being
+                  // glued to the word before it.
+                  previous.range.upperBound == slice.range.lowerBound,
+                  isWordish(previous.range), isWordish(slice.range),
+                  // And an apostrophe is what is being healed, not two ordinary
+                  // words that happen to touch.
+                  hasApostrophe(previous.range) || hasApostrophe(slice.range)
+            else {
+                result.append(slice)
+                continue
+            }
+            // Keep the first fragment's tag: "do" in "don't" is the verb, and
+            // the tag drives the lexicon's part-of-speech variants.
+            result[result.count - 1] = Slice(
+                range: previous.range.lowerBound..<slice.range.upperBound,
+                tag: previous.tag
+            )
+        }
+        return result
     }
 
     /// Words spelled the same in the base form and the past participle, whose
