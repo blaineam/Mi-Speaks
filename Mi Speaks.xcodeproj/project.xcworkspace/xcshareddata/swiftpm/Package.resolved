@@ -1,5 +1,5 @@
 {
-  "originHash" : "38ba1fabdd4275deabe2fa259dcdaa6c86c65b1f17eea1a5a4323082ae764960",
+  "originHash" : "edd709d708c7b1e6fb74a964192c9efec45c20836232899814906004ea6f22ee",
   "pins" : [
     {
       "identity" : "millerkit",
@@ -8,6 +8,24 @@
       "state" : {
         "revision" : "d21d5744e3cabba1a21bc65be8c8fa0c50e78c1a",
         "version" : "1.1.0"
+      }
+    },
+    {
+      "identity" : "mlx-swift",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/ml-explore/mlx-swift.git",
+      "state" : {
+        "revision" : "61b9e011e09a62b489f6bd647958f1555bdf2896",
+        "version" : "0.31.3"
+      }
+    },
+    {
+      "identity" : "swift-numerics",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/apple/swift-numerics",
+      "state" : {
+        "revision" : "0c0290ff6b24942dadb83a929ffaaa1481df04a2",
+        "version" : "1.1.1"
       }
     }
   ],
