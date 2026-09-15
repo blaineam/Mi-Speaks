@@ -119,3 +119,62 @@ final class EntitlementManagerTests: XCTestCase {
         XCTAssertFalse(entitlementManager.hasPremium)
     }
 }
+
+// MARK: - Free tier
+
+/// The free tier used to be a 255-character cap, which meant an imported book
+/// arrived as two sentences. These cover what replaced it: unlimited length,
+/// a small saved library.
+final class FreeTierTests: XCTestCase {
+
+    func testPremiumSavesWithoutLimit() {
+        XCTAssertTrue(FreeTier.canSaveSpeech(currentCount: 0, hasPremium: true))
+        XCTAssertTrue(FreeTier.canSaveSpeech(currentCount: 5_000, hasPremium: true))
+        XCTAssertNil(
+            FreeTier.remainingSpeechSlots(currentCount: 5_000, hasPremium: true),
+            "premium has no slot counter to show"
+        )
+    }
+
+    func testFreeSavesUpToTheLimitThenStops() {
+        for count in 0..<FreeTier.savedSpeechLimit {
+            XCTAssertTrue(
+                FreeTier.canSaveSpeech(currentCount: count, hasPremium: false),
+                "free should still have room at \(count)"
+            )
+        }
+        XCTAssertFalse(
+            FreeTier.canSaveSpeech(
+                currentCount: FreeTier.savedSpeechLimit, hasPremium: false
+            ),
+            "the limit is exclusive — a full library cannot take another"
+        )
+    }
+
+    func testRemainingSlotsCountsDownAndFloorsAtZero() {
+        XCTAssertEqual(
+            FreeTier.remainingSpeechSlots(currentCount: 0, hasPremium: false),
+            FreeTier.savedSpeechLimit
+        )
+        XCTAssertEqual(
+            FreeTier.remainingSpeechSlots(
+                currentCount: FreeTier.savedSpeechLimit, hasPremium: false
+            ),
+            0
+        )
+        XCTAssertEqual(
+            FreeTier.remainingSpeechSlots(
+                currentCount: FreeTier.savedSpeechLimit + 9, hasPremium: false
+            ),
+            0,
+            "a library that shrank its limit must never report negative slots"
+        )
+    }
+
+    func testFreeTierLimitLeavesRoomToActuallyLiveInTheApp() {
+        XCTAssertGreaterThanOrEqual(
+            FreeTier.savedSpeechLimit, 3,
+            "fewer than a book plus a couple of articles is not a trial, it is a wall"
+        )
+    }
+}

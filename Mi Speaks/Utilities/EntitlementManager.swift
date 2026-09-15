@@ -32,3 +32,32 @@ class EntitlementManager: ObservableObject {
         }
     }
 }
+
+/// What a non-subscriber gets. One place, so the paywall copy, the gates and
+/// the tests can never drift apart.
+///
+/// History worth keeping: free used to be capped at **255 characters** of
+/// text, applied by truncating imports and pastes on the way in. It converted
+/// nobody — a 255-character cap means a PDF book arrives as two sentences and
+/// the paywall fires before the app has demonstrated anything at all. Free is
+/// now unlimited in length; Premium sells the library, export and speed
+/// instead of selling the ability to read a document at all.
+enum FreeTier {
+
+    /// Saved speeches a non-subscriber may keep, each with its own resume
+    /// position. Enough to live in the app — a book, an article, a document —
+    /// and few enough that a real library is worth paying for.
+    static let savedSpeechLimit = 3
+
+    /// Whether another speech can be saved. Premium is unlimited.
+    static func canSaveSpeech(currentCount: Int, hasPremium: Bool) -> Bool {
+        if hasPremium { return true }
+        return currentCount < savedSpeechLimit
+    }
+
+    /// Remaining free slots, for the "2 of 3 saved" footer. Zero once full.
+    static func remainingSpeechSlots(currentCount: Int, hasPremium: Bool) -> Int? {
+        if hasPremium { return nil }
+        return max(0, savedSpeechLimit - currentCount)
+    }
+}

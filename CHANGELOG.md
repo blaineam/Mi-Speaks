@@ -14,6 +14,83 @@ across the Big 8.
 
 ## Unreleased
 
+### Free tier, pricing and voice quality (unreleased)
+
+The app had **no subscribers at all**. Two causes, both addressed here.
+
+**1. The free tier proved nothing.** Free was capped at **255 characters** —
+imports and pastes were truncated to 254 on the way in and the paywall fired
+0.3s later. A PDF book arrived as two sentences. Nobody could evaluate the
+app before being asked to pay for it.
+
+- **The character cap is gone.** Free reads documents of any length: paste,
+  PDF import, Vision OCR and the share extension all land in full.
+- **Free gets a real library**: up to `FreeTier.savedSpeechLimit` (3) saved
+  speeches, each with its own resume position, its widget snapshot and its
+  launch restore. Premium is the *unlimited* library.
+- Progress saving, the Resume Reading widget feed and launch restore are now
+  gated on **library membership** rather than the entitlement — the correct
+  condition, since free users have a library now. `update(id:speech:)` ADDS
+  when the id is unknown, so every call site that could reach it is gated;
+  calling it unconditionally would grow a free library without limit.
+- The library sheet shows remaining free slots and presents the paywall
+  **itself** rather than dismissing and asking `ContentView` to open it (see
+  the sheet trap below).
+
+**2. Premium sold nothing anybody wanted, and the voice — the only thing
+users actually pay a TTS app for — was identical free and paid.**
+
+- **Voice quality is finally visible.** `VoiceCatalog` now reads
+  `AVSpeechSynthesisVoice.quality`, ranks pickers **Premium → Enhanced →
+  Compact** within each language group, and badges every row. iOS preinstalls
+  only Compact voices, so a fresh device made the app sound its worst while
+  the picker presented that voice as equal to the best one. Language match
+  still outranks quality — a Compact voice in the user's own language beats a
+  foreign Premium one.
+- **A "Mi Speaks can sound better" banner** appears while the device has
+  nothing but Compact voices in the user's language, linking to a step-by-step
+  guide to Apple's free Enhanced/Premium downloads. It disappears by itself
+  the moment a better voice finishes installing, and it can be dismissed for
+  good.
+- **`PremiumView` rebuilt on `SubscriptionStoreView`.** The hand-rolled
+  product list rendered a bare `displayName` + `displayPrice`, which meant the
+  free trial was invisible, no plan was recommended, no per-month equivalent
+  was shown, and none of the renewal disclosures Apple requires near a
+  subscribe button were present. StoreKit's own view supplies all of it.
+  Lifetime is a non-consumable so it cannot live inside that view — it gets
+  its own `ProductView` underneath, deliberately kept as the "I don't want
+  another subscription" option.
+
+**App Store Connect (applied, live):**
+
+- **7-day free trial** introductory offers created on Premium-Monthly and
+  Premium-Yearly across **all 175 priced territories**. There were previously
+  **no introductory offers of any kind** — no trial anywhere, while every
+  competitor has one.
+- **Subscription group levels were inverted** (Monthly level 1, Yearly level
+  2). Level 1 is the *highest* service tier, so switching monthly → yearly was
+  treated as a downgrade and deferred to renewal. Now Yearly 1, Monthly 2.
+- The local `Mi Speaks.storekit` fixture gained the matching trials, and the
+  shared scheme now references it so the paywall is testable in the simulator
+  at all.
+
+### Fixed
+
+- **Blank white app on launch.** The first cut of the voice-quality nudge
+  auto-presented the guide as a sheet from a timer inside `onAppear`, next to
+  `ContentView`'s five other sheet modifiers — SwiftUI answered with a blank
+  window-locking sheet and the whole app rendered white. Caught in the
+  simulator, not by the unit suite. The nudge is an inline banner now, the
+  voice picker **pushes** the guide inside its own navigation stack instead of
+  dismissing and handing a second sheet to its parent, and
+  `VoiceQualityUITests` guards the regression.
+
+### Changed
+
+- The speech editor's `UITextView` carries an `accessibilityIdentifier`
+  (`SpeechEditor`) — a bare `UIViewRepresentable` text view is not otherwise
+  addressable by UI tests or reachable by name for VoiceOver.
+
 ### Watch audio (build 32) — the real root cause, and a self-diagnosing status
 
 - **Watch TTS now synthesizes each sentence to a file and plays it with

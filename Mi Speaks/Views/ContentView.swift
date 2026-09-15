@@ -8,6 +8,7 @@
 import SwiftUI
 import PhotosUI
 import Combine
+import AVFoundation
 
 struct ContentView: View {
     @Environment(\.scenePhase) var scenePhase
@@ -42,6 +43,12 @@ struct ContentView: View {
     @State private var uiTextView: UITextView?
     @State private var cachedVoiceNames: [String] = []
     @State private var showVoicePicker = false
+    @State private var showVoiceGuide = false
+    /// True while this device has nothing but Compact voices in the user's
+    /// language — the state in which the app sounds its worst.
+    @State private var needsBetterVoice = false
+    /// Lets the banner be dismissed for good without installing anything.
+    @AppStorage("MiSpeaks.didDismissVoiceQualityBanner") private var didDismissVoiceBanner = false
     @AppStorage(SpeakEasy.selectedVoiceDefaultsKey) private var selectedVoiceName: String = ""
     @SceneStorage("ContentView.playbackPosition") private var savedPlaybackPosition: Int = 0
     @SceneStorage("ContentView.currentSpeechId") private var savedSpeechId: String = ""
@@ -59,12 +66,12 @@ struct ContentView: View {
             HStack {
                 Spacer()
                 Button {
-                    if !entitlementManager.hasPremium {
-                        showPremium = true
-                        return
-                    }
-                    // Save current speech before opening manager to prevent data loss
-                    if entitlementManager.hasPremium && !spek.speech.isEmpty {
+                    // The library is open to everyone — free keeps up to
+                    // FreeTier.savedSpeechLimit speeches. Only flush the
+                    // in-progress text when it is ALREADY a library entry;
+                    // update(id:speech:) adds when the id is unknown, which
+                    // would let a free user past the limit through the back door.
+                    if !spek.speech.isEmpty && currentSpeechIsSaved {
                         speechesManager.update(id: spek.speechId, speech: spek.speech)
                     }
                     self.speechesView.toggle()
@@ -126,6 +133,9 @@ struct ContentView: View {
                 Spacer()
             }
             .font(.title)
+            if needsBetterVoice && !didDismissVoiceBanner {
+                betterVoicesBanner
+            }
             if !self.editText && !spek.speech.isEmpty {
                 VStack(spacing: 10) {
                     GeometryReader { geometry in
@@ -373,6 +383,15 @@ struct ContentView: View {
             // Fetch voices only on appear, not continuously
             spek.fetchPersonalVoices()
 
+            // A device with nothing but Compact voices makes the app sound
+            // its worst on the one run that decides whether the user stays.
+            // Surfaced as an inline banner rather than an auto-presented
+            // sheet: presenting a sheet from a timer during onAppear, next to
+            // this view's other five sheet modifiers, wedges SwiftUI on a
+            // blank window-locking sheet. The banner also keeps nudging until
+            // it is acted on, instead of firing once into a first run.
+            refreshVoiceQualityBanner()
+
             // Cache voice names once to prevent picker from scrolling during updates
             // Wait a moment for voices to load
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
@@ -388,6 +407,7 @@ struct ContentView: View {
             if !newVoices.isEmpty {
                 cachedVoiceNames = newVoices
             }
+            refreshVoiceQualityBanner()
         }
         .onChange(of: selectedVoiceName) { _, newName in
             // Instant: mid-speech, the current sentence restarts in the new
@@ -404,48 +424,36 @@ struct ContentView: View {
 
                 let queuedSpeeches = spek.processSpeechQueue()
                 if !queuedSpeeches.isEmpty {
-                    if entitlementManager.hasPremium {
-                        // Create a speech for each queued item
-                        var lastSpeech: Speech? = nil
-                        for speech in queuedSpeeches {
-                            lastSpeech = self.speechesManager.add(speech: speech)
-                        }
-
-                        // Show the most recently added speech
-                        if let lastSpeech = lastSpeech {
-                            self.speechesManager.selectedSpeach = self.speechesManager.find(id: lastSpeech.id)
-                            spek.speech = queuedSpeeches.last!
-                            spek.playbackPosition = lastSpeech.playbackPosition
-                            spek.speechId = lastSpeech.id
-                            // Update cursor position to match playback position
-                            cursorPosition = lastSpeech.playbackPosition
-                            // Force refresh reader view with imported speech
-                            spek.setup()
-                            spek.stop()
-                            // Ensure we're in reader mode for imported speech
-                            self.editText = false
-                        }
-                    } else {
-                        // For non-premium users, truncate BEFORE setting to prevent showing full text
-                        var importedSpeech = queuedSpeeches.last!
-                        if importedSpeech.count > 255 {
-                            importedSpeech = String(importedSpeech.prefix(254))
-                            // Show premium prompt after a brief delay
-                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
-                                self.showPremium = true
-                            }
-                        }
-                        spek.speech = importedSpeech
-                        // Reset position for non-premium users
-                        spek.playbackPosition = 0
-                        cursorPosition = 0
-                        // Force refresh reader view with imported speech
-                        spek.setup()
-                        spek.stop()
-                        // Start in editor mode so user can see/edit the truncated text
-                        self.editText = true
-                        self.focused = true
+                    // Every queued item is saved while there is room; the
+                    // last one opens in the reader at full length. Free users
+                    // get the whole document — the old path truncated it to
+                    // 254 characters and opened the paywall instead.
+                    var lastSpeech: Speech? = nil
+                    for speech in queuedSpeeches {
+                        guard FreeTier.canSaveSpeech(
+                            currentCount: speechesManager.speeches.count,
+                            hasPremium: entitlementManager.hasPremium
+                        ) else { break }
+                        lastSpeech = self.speechesManager.add(speech: speech)
                     }
+
+                    spek.speech = queuedSpeeches.last!
+                    if let lastSpeech {
+                        self.speechesManager.selectedSpeach = self.speechesManager.find(id: lastSpeech.id)
+                        spek.playbackPosition = lastSpeech.playbackPosition
+                        spek.speechId = lastSpeech.id
+                    } else {
+                        // Library full on the free tier: still read it, just
+                        // unsaved. Nudge toward Premium for the library.
+                        spek.playbackPosition = 0
+                        presentLibraryFullPaywall()
+                    }
+                    cursorPosition = spek.playbackPosition
+                    // Force refresh reader view with imported speech
+                    spek.setup()
+                    spek.stop()
+                    // Ensure we're in reader mode for imported speech
+                    self.editText = false
                 } else if spek.playbackPosition > 0 && editText {
                     // If returning to editor mode with existing progress, ensure cursor is at correct position
                     cursorPosition = spek.playbackPosition
@@ -458,7 +466,10 @@ struct ContentView: View {
             PremiumView().environmentObject(self.entitlementManager).environmentObject(self.purchaseManager)
         })
         .sheet(isPresented: $speechesView, content: {
-            SpeechesView(spek: spek, speechSelected: $speechSelected, editText: $editText).environmentObject(self.speechesManager)
+            SpeechesView(spek: spek, speechSelected: $speechSelected, editText: $editText)
+                .environmentObject(self.speechesManager)
+                .environmentObject(self.entitlementManager)
+                .environmentObject(self.purchaseManager)
         })
         .onChange(of: speechesView) { _, isShowing in
             // When sheet is dismissed after creating/selecting a speech
@@ -477,6 +488,9 @@ struct ContentView: View {
         .sheet(isPresented: $showHelp, content: {
             HelpView()
         })
+        .sheet(isPresented: $showVoiceGuide) {
+            VoiceQualityGuideView()
+        }
         .sheet(isPresented: $showVoicePicker) {
             VoicePickerView(spek: spek, selectedVoice: $selectedVoiceName)
         }
@@ -495,24 +509,14 @@ struct ContentView: View {
             (result) in
             switch result {
             case .success(let url):
-                var extractedText = prep.pdf(file: url.first!)
-                // Truncate BEFORE setting for non-premium users
-                if !entitlementManager.hasPremium && extractedText.count > 255 {
-                    extractedText = String(extractedText.prefix(254))
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
-                        self.showPremium = true
-                    }
-                }
-                spek.speech = extractedText
+                // Imported at full length for everyone — no truncation.
+                spek.speech = prep.pdf(file: url.first!)
                 spek.playbackPosition = 0
                 cursorPosition = 0
                 spek.setup()
                 editText = true
                 focused = true
-                if entitlementManager.hasPremium {
-                    let newSpeech = speechesManager.add(speech: spek.speech)
-                    spek.speechId = newSpeech.id
-                }
+                saveImportedSpeech(spek.speech)
             case .failure(let error):
                 Swift.print(error)
             }
@@ -535,36 +539,21 @@ struct ContentView: View {
                     }
                 }
 
-                // Truncate BEFORE setting for non-premium users
                 await MainActor.run {
-                    var finalText = accumulatedText
-                    if !entitlementManager.hasPremium && finalText.count > 255 {
-                        finalText = String(finalText.prefix(254))
-                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
-                            self.showPremium = true
-                        }
-                    }
-                    spek.speech = finalText
+                    // Full OCR result, no truncation.
+                    spek.speech = accumulatedText
                     spek.playbackPosition = 0
                     cursorPosition = 0
                     spek.setup()
                     editText = true
                     focused = true
-
-                    if entitlementManager.hasPremium {
-                        let newSpeech = speechesManager.add(speech: spek.speech)
-                        spek.speechId = newSpeech.id
-                    }
+                    saveImportedSpeech(spek.speech)
                 }
             }
         }
         .onChange(of: spek.speech) { _, newSpeech in
             self.speechesView = false
 
-            if !entitlementManager.hasPremium && spek.speech.count > 255 {
-                spek.speech = String(spek.speech.prefix(254))
-                self.showPremium = true
-            }
             if self.speechSelected && !self.editText {
                 // Only switch to reader mode if:
                 // 1. A speech was selected from saved list (speechSelected = true)
@@ -574,8 +563,11 @@ struct ContentView: View {
                 cursorPosition = spek.playbackPosition
                 spek.setup()
                 spek.stop()
-            } else if entitlementManager.hasPremium && !didStartEditing {
-                // Only update saved speech if user is not actively typing
+            } else if currentSpeechIsSaved && !didStartEditing {
+                // Only update saved speech if user is not actively typing.
+                // Gated on library membership rather than the entitlement:
+                // update(id:speech:) ADDS when the id is unknown, so calling
+                // it unconditionally would grow a free library without limit.
                 speechesManager.update(id: spek.speechId, speech: newSpeech)
             }
 
@@ -601,8 +593,8 @@ struct ContentView: View {
         .onReceive(spek.$playbackPosition
             .debounce(for: .milliseconds(500), scheduler: RunLoop.main)
             .removeDuplicates()) { newPosition in
-            // Save position for premium users
-            if entitlementManager.hasPremium {
+            // Resume position belongs to any saved speech, free or not.
+            if currentSpeechIsSaved {
                 speechesManager.update(id: spek.speechId, playbackPosition: newPosition)
                 // Save current speech ID for restoration
                 savedSpeechId = spek.speechId.uuidString
@@ -616,7 +608,7 @@ struct ContentView: View {
             // Transport edges (play/pause/stop) must flip the widget between
             // its read-along and resume faces immediately — position events
             // alone would leave a stale "Now Reading" sentence after a stop.
-            if entitlementManager.hasPremium {
+            if currentSpeechIsSaved {
                 pushResumeWidgetSnapshot()
             }
         }
@@ -627,7 +619,7 @@ struct ContentView: View {
             // speaking. Throttled to ~2.5/s — close to speech cadence without
             // hammering the timeline; WidgetBridge dedupes no-op pushes, and
             // foreground reloads are budget-exempt.
-            if entitlementManager.hasPremium, spek.isSpeaking, !spek.isPaused {
+            if currentSpeechIsSaved, spek.isSpeaking, !spek.isPaused {
                 pushResumeWidgetSnapshot()
             }
         }
@@ -651,6 +643,96 @@ struct ContentView: View {
         }
     }
     
+    /// The nudge toward Apple's free Enhanced/Premium voice downloads, shown
+    /// only while the device has nothing but Compact voices in the user's
+    /// language. Inline rather than modal — see `refreshVoiceQualityBanner`.
+    private var betterVoicesBanner: some View {
+        Button {
+            showVoiceGuide = true
+        } label: {
+            HStack(spacing: 12) {
+                Image(systemName: "waveform.badge.exclamationmark")
+                    .font(.title3)
+                    .foregroundStyle(Color.accentColor)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Mi Speaks can sound better")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(.primary)
+                    Text("Your device only has Compact voices. Tap for the free upgrade.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                Spacer(minLength: 4)
+                Button {
+                    didDismissVoiceBanner = true
+                } label: {
+                    Image(systemName: "xmark")
+                        .font(.caption.weight(.bold))
+                        .foregroundStyle(.secondary)
+                        .padding(6)
+                }
+                .buttonStyle(.borderless)
+                .accessibilityLabel("Dismiss")
+            }
+            .multilineTextAlignment(.leading)
+            .padding(12)
+            .background(
+                RoundedRectangle(cornerRadius: 14)
+                    .fill(Color.accentColor.opacity(0.10))
+            )
+        }
+        .buttonStyle(.plain)
+        .padding(.horizontal, 2)
+        .padding(.bottom, 4)
+    }
+
+    /// Recompute whether the "better voices" banner should show. Cheap, and
+    /// re-run when the installed voice list changes so the banner disappears
+    /// the moment a Premium voice finishes downloading.
+    private func refreshVoiceQualityBanner() {
+        let installed = AVSpeechSynthesisVoice.speechVoices()
+        guard !installed.isEmpty else { return }
+        needsBetterVoice = !VoiceCatalog.hasHighQualityVoice(
+            in: installed,
+            localeIdentifier: VoiceCatalog.preferredLanguageIdentifier(),
+            personalVoicesAllowed: VoiceCatalog.personalVoicesAuthorized
+        )
+    }
+
+    /// Whether the speech on screen is already a library entry. This — not
+    /// the subscription — is the right gate for saving progress, feeding the
+    /// widget and restoring on launch, because free users now keep a small
+    /// library of their own.
+    private var currentSpeechIsSaved: Bool {
+        speechesManager.getSpeech(id: spek.speechId) != nil
+    }
+
+    /// Save a freshly imported document into the library when there is room,
+    /// pointing `spek.speechId` at it. A full free library still reads the
+    /// document — it just doesn't persist — and surfaces the paywall.
+    @discardableResult
+    private func saveImportedSpeech(_ text: String) -> Bool {
+        guard FreeTier.canSaveSpeech(
+            currentCount: speechesManager.speeches.count,
+            hasPremium: entitlementManager.hasPremium
+        ) else {
+            presentLibraryFullPaywall()
+            return false
+        }
+        let newSpeech = speechesManager.add(speech: text)
+        spek.speechId = newSpeech.id
+        return true
+    }
+
+    /// The one paywall trigger left on the import path: the free library is
+    /// full. Delayed so the document is on screen behind it — the user sees
+    /// what they'd be keeping before being asked to pay for it.
+    private func presentLibraryFullPaywall() {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
+            self.showPremium = true
+        }
+    }
+
     /// Feed the Resume Reading widget: title + progress always, plus the
     /// playback state, current sentence, and current word range that drive
     /// the medium/large families' read-along face while speech is playing.
@@ -669,42 +751,41 @@ struct ContentView: View {
     }
 
     private func restorePlaybackPosition() {
-        // Restore the correct speech and playback position for premium users
-        if entitlementManager.hasPremium {
-            if let savedUUID = UUID(uuidString: savedSpeechId), let speech = speechesManager.getSpeech(id: savedUUID) {
-                // Load the speech content for this ID
-                if let speechText = ADadta.shared.string("Mi-Speaks-Speech-" + savedUUID.uuidString) {
-                    spek.speech = speechText
-                }
-                // Set the speech ID and position from saved speech
-                spek.speechId = savedUUID
-                spek.playbackPosition = speech.playbackPosition
-            } else if let selectedSpeech = speechesManager.selectedSpeach,
-                      selectedSpeech < speechesManager.speeches.count {
-                // Use the selected speech if no saved ID
-                let speech = speechesManager.speeches[selectedSpeech]
-                if let speechText = ADadta.shared.string("Mi-Speaks-Speech-" + speech.id.uuidString) {
-                    spek.speech = speechText
-                }
-                spek.speechId = speech.id
-                spek.playbackPosition = speech.playbackPosition
-                savedSpeechId = speech.id.uuidString
-            } else if !speechesManager.speeches.isEmpty {
-                // Fallback to first available speech if nothing else works
-                let speech = speechesManager.speeches[0]
-                if let speechText = ADadta.shared.string("Mi-Speaks-Speech-" + speech.id.uuidString) {
-                    spek.speech = speechText
-                }
-                spek.speechId = speech.id
-                spek.playbackPosition = speech.playbackPosition
-                savedSpeechId = speech.id.uuidString
-                speechesManager.selectedSpeach = 0
+        // Restore the last speech and its position. Library-backed, so it
+        // works on the free tier too — the whole point of giving free users
+        // a small library is that they can come back to a book tomorrow.
+        if let savedUUID = UUID(uuidString: savedSpeechId), let speech = speechesManager.getSpeech(id: savedUUID) {
+            // Load the speech content for this ID
+            if let speechText = ADadta.shared.string("Mi-Speaks-Speech-" + savedUUID.uuidString) {
+                spek.speech = speechText
             }
-        } else {
-            // For non-premium users, restore from SceneStorage  
-            if savedPlaybackPosition > 0 && spek.playbackPosition == 0 {
-                spek.playbackPosition = savedPlaybackPosition
+            // Set the speech ID and position from saved speech
+            spek.speechId = savedUUID
+            spek.playbackPosition = speech.playbackPosition
+        } else if let selectedSpeech = speechesManager.selectedSpeach,
+                  selectedSpeech < speechesManager.speeches.count {
+            // Use the selected speech if no saved ID
+            let speech = speechesManager.speeches[selectedSpeech]
+            if let speechText = ADadta.shared.string("Mi-Speaks-Speech-" + speech.id.uuidString) {
+                spek.speech = speechText
             }
+            spek.speechId = speech.id
+            spek.playbackPosition = speech.playbackPosition
+            savedSpeechId = speech.id.uuidString
+        } else if !speechesManager.speeches.isEmpty {
+            // Fallback to first available speech if nothing else works
+            let speech = speechesManager.speeches[0]
+            if let speechText = ADadta.shared.string("Mi-Speaks-Speech-" + speech.id.uuidString) {
+                spek.speech = speechText
+            }
+            spek.speechId = speech.id
+            spek.playbackPosition = speech.playbackPosition
+            savedSpeechId = speech.id.uuidString
+            speechesManager.selectedSpeach = 0
+        } else if savedPlaybackPosition > 0 && spek.playbackPosition == 0 {
+            // Nothing in the library to restore — fall back to this scene's
+            // own last position (an unsaved paste).
+            spek.playbackPosition = savedPlaybackPosition
         }
     }
     
@@ -766,6 +847,9 @@ struct SpeechEditor: UIViewRepresentable {
     func makeUIView(context: Context) -> UITextView {
         let textView = context.coordinator.textView
         textView.text = text
+        // Named so UI tests (and VoiceOver) can find the editor; a bare
+        // UIViewRepresentable UITextView is not otherwise addressable.
+        textView.accessibilityIdentifier = "SpeechEditor"
         
         // Always use the initial position on first creation
         let targetPosition = initialPosition > 0 ? initialPosition : cursorPosition
@@ -1067,8 +1151,11 @@ struct VoicePickerView: View {
                                 }) {
                                     HStack {
                                         VStack(alignment: .leading, spacing: 2) {
-                                            Text(voice.name)
-                                                .foregroundColor(.primary)
+                                            HStack(spacing: 6) {
+                                                Text(voice.name)
+                                                    .foregroundColor(.primary)
+                                                VoiceQualityBadge(voice: voice)
+                                            }
                                             if showAllLanguages {
                                                 Text(voice.language)
                                                     .font(.caption)
@@ -1096,6 +1183,27 @@ struct VoicePickerView: View {
                     }
                 }
             }
+            .safeAreaInset(edge: .bottom) {
+                // Pushed, not presented: handing a second sheet back to
+                // ContentView across this sheet's dismissal is the pattern
+                // that leaves SwiftUI on a blank window-locking sheet.
+                NavigationLink {
+                    VoiceQualityGuideContent()
+                        .navigationTitle("Better Voices")
+                        .navigationBarTitleDisplayMode(.inline)
+                } label: {
+                    Label("Get Better Voices", systemImage: "arrow.down.circle")
+                        .font(.body.weight(.semibold))
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 12)
+                        .background(
+                            RoundedRectangle(cornerRadius: 12)
+                                .fill(Color.accentColor.opacity(0.15))
+                        )
+                }
+                .padding(.horizontal)
+                .padding(.bottom, 8)
+            }
             .navigationTitle("Select Voice")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -1111,6 +1219,127 @@ struct VoicePickerView: View {
             .onDisappear {
                 previewer.stop()
             }
+        }
+    }
+}
+
+
+/// "Premium" / "Enhanced" / "Compact" next to a voice name. Apple installs
+/// only Compact voices with the OS, so without this the picker presents the
+/// worst voice on the device as though it were equal to the best one.
+struct VoiceQualityBadge: View {
+    let voice: AVSpeechSynthesisVoice
+
+    private var isHighQuality: Bool {
+        VoiceCatalog.qualityRank(voice.voiceQuality) > 0
+    }
+
+    var body: some View {
+        Text(VoiceCatalog.qualityLabel(for: voice.voiceQuality))
+            .font(.caption2.weight(.semibold))
+            .padding(.horizontal, 6)
+            .padding(.vertical, 2)
+            .background(
+                Capsule().fill(
+                    isHighQuality
+                        ? Color.accentColor.opacity(0.18)
+                        : Color.secondary.opacity(0.14)
+                )
+            )
+            .foregroundStyle(isHighQuality ? Color.accentColor : Color.secondary)
+            .accessibilityLabel(
+                Text("\(VoiceCatalog.qualityLabel(for: voice.voiceQuality)) quality")
+            )
+    }
+}
+
+/// How to install Apple's Enhanced and Premium voices.
+///
+/// These are free downloads that transform how the app sounds, and almost
+/// nobody knows they exist. The steps are spelled out because there is no
+/// public API that deep-links into the Voices pane; the `App-Prefs:` link
+/// below is the same one Help already ships and, on current iOS, usually
+/// lands on Settings' root rather than Accessibility — hence the written
+/// steps rather than relying on it.
+struct VoiceQualityGuideView: View {
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationView {
+            VoiceQualityGuideContent()
+                .navigationTitle("Better Voices")
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .navigationBarTrailing) {
+                        Button("Done") { dismiss() }
+                    }
+                }
+        }
+    }
+}
+
+/// The guide's body, usable either pushed (from the voice picker) or
+/// presented as a sheet (from the banner).
+struct VoiceQualityGuideContent: View {
+
+    private struct Step: Identifiable {
+        let id = UUID()
+        let icon: String
+        let text: LocalizedStringKey
+    }
+
+    private let steps: [Step] = [
+        Step(icon: "gear", text: "Open the **Settings** app"),
+        Step(icon: "accessibility", text: "Tap **Accessibility**"),
+        Step(icon: "speaker.wave.2", text: "Tap **Spoken Content**, then **Voices**"),
+        Step(icon: "character.bubble", text: "Pick your language"),
+        Step(icon: "arrow.down.circle", text: "Download a voice marked **Premium** — or **Enhanced** if there isn't one"),
+        Step(icon: "checkmark.circle", text: "Come back to Mi Speaks and pick it in the voice list"),
+    ]
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 18) {
+                Text("Mi Speaks can sound a lot better")
+                    .font(.title2.weight(.bold))
+
+                Text("Your iPhone ships with **Compact** voices — the smallest and most robotic ones Apple makes. **Enhanced** and **Premium** voices are free downloads that sound dramatically more natural, and Mi Speaks will use them automatically once they're installed.")
+                    .foregroundStyle(.secondary)
+
+                ForEach(steps.indices, id: \.self) { index in
+                    let step = steps[index]
+                    HStack(alignment: .firstTextBaseline, spacing: 14) {
+                        Image(systemName: step.icon)
+                            .font(.title3)
+                            .foregroundStyle(Color.accentColor)
+                            .frame(width: 28)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Step \(index + 1)")
+                                .font(.caption2.weight(.semibold))
+                                .foregroundStyle(.secondary)
+                            Text(step.text)
+                        }
+                    }
+                }
+
+                if let url = URL(string: "App-Prefs:root=ACCESSIBILITY") {
+                    Link(destination: url) {
+                        Label("Open Settings", systemImage: "gear")
+                            .font(.body.weight(.semibold))
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 12)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .padding(.top, 4)
+                }
+
+                Text("Premium voices are 100–300 MB each, so download them on Wi-Fi. Nothing leaves your device either way — Mi Speaks always speaks offline.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .padding(.top, 4)
+            }
+            .padding(20)
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 }

@@ -11,10 +11,17 @@ library and reading position across devices via iCloud.
   on iPhone/iPad (per-device authorization; watchOS can't synthesize
   personal voices, so the watch never lists them)
 - Voice pickers filtered to your language (with a Show All Languages
-  toggle) and per-voice spoken previews; voice changes apply mid-sentence
+  toggle) and per-voice spoken previews; voice changes apply mid-sentence.
+  Rows are badged and ranked by quality (**Premium → Enhanced → Compact**)
+  within each language group — iOS preinstalls only Compact voices, so a
+  fresh device otherwise presents its worst voice as equal to its best. A
+  dismissible banner offers Apple's free Enhanced/Premium downloads while
+  the device has nothing better in the user's language
 - Sentence-focused reader with live word highlighting
 - Import from text, PDF (PDFKit), images (Vision OCR), and the share sheet
-- Saved speeches library with cross-device iCloud sync (Premium)
+- Saved speeches library with cross-device iCloud sync — free keeps
+  `FreeTier.savedSpeechLimit` (3) speeches with their resume positions,
+  Premium is unlimited
 - Playback speeds 0.5×–2× + Turbo (Premium)
 - Export speeches to audio files, fully offline (Premium)
 - Spotlight search of speech content with jump-back-in deep links
@@ -49,7 +56,8 @@ library and reading position across devices via iCloud.
 | `SpeechIndexer` | Core Spotlight indexing with `shouldIndex` privacy gate |
 | `SentenceParser` | Single source of truth for sentence splitting (reader, intents, watch) |
 | `TTSRenderer` | Mockable offline TTS→audio-file rendering used by intents |
-| `VoiceCatalog` | Shared voice-list policy (locale filter, Personal Voice gating) |
+| `VoiceCatalog` | Shared voice-list policy (locale filter, quality ranking, Personal Voice gating) |
+| `FreeTier` | What a non-subscriber gets (in `EntitlementManager.swift`) |
 | `VoicePreviewer` | "Hi, I'm <name>." voice previews on a private audio session |
 | `ProgressSyncStore` | Cross-device progress (LWW over iCloud KVS) |
 | `SpeechCloudStore` | CloudKit private-DB mirror of speech text for the watch |
@@ -57,6 +65,33 @@ library and reading position across devices via iCloud.
 | `WidgetBridge` / `LastReadStore` | App→widget feed (app-group snapshot, timeline reloads, Smart Stack relevance) |
 | `Mi Speaks Watch` | watchOS app (list + player + reader animation) |
 | `Mi Speaks Share` | Share extension (text/HTML → speech queue) |
+
+## Free vs Premium
+
+Reading is free and unlimited in length. Free used to be capped at **255
+characters**, which meant an imported PDF book arrived as two sentences and
+the paywall fired before the app had demonstrated anything — it converted
+nobody. Premium now sells the library, export and speed instead of selling
+the ability to read a document at all.
+
+| | Free | Premium |
+| --- | --- | --- |
+| Document length | unlimited | unlimited |
+| Import (PDF, OCR, share sheet) | ✓ | ✓ |
+| Word highlighting, reader, widget | ✓ | ✓ |
+| Saved library | 3 speeches | unlimited |
+| Playback speed / Turbo | 1× | 0.5×–2× + Turbo |
+| Audio export | — | ✓ |
+
+Both subscriptions carry a **7-day free trial** (introductory offers, all 175
+priced territories). Lifetime is a non-consumable kept deliberately as the
+"I don't want another subscription" option.
+
+Saving progress, the Resume Reading widget feed and launch restore are gated
+on **library membership**, not on the entitlement — free users have a library
+now. Note that `SpeechesManager.update(id:speech:)` *adds* when the id is
+unknown, so every call site that can reach it must be gated or a free library
+grows without limit.
 
 ## Targets
 

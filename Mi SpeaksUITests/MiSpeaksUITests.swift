@@ -321,3 +321,79 @@ final class MiSpeaksUITests: XCTestCase {
         }
     }
 }
+
+// MARK: - Voice quality + free tier
+
+/// Covers the surfaces added when the 255-character free cap was removed.
+///
+/// The voice-guide case exists because the first cut of this feature
+/// auto-presented the guide as a sheet from a timer during `onAppear`, next
+/// to ContentView's five other sheet modifiers, and SwiftUI answered with a
+/// blank window-locking sheet — the whole app rendered white. Anything that
+/// opens the guide must therefore be driven from a real interaction and must
+/// leave the app interactive afterwards.
+final class VoiceQualityUITests: XCTestCase {
+
+    private var app: XCUIApplication!
+
+    override func setUpWithError() throws {
+        continueAfterFailure = false
+        app = XCUIApplication()
+        app.launch()
+    }
+
+    override func tearDownWithError() throws {
+        app = nil
+    }
+
+    /// The regression guard for the blank-white-screen bug: after launch the
+    /// app must be showing its own UI, not a wedged empty sheet.
+    func testAppIsInteractiveAfterLaunchWithNoModalWedge() throws {
+        XCTAssertTrue(
+            app.staticTexts["Mi Speaks"].waitForExistence(timeout: 10),
+            "the title is missing — the app launched into a blank sheet"
+        )
+        XCTAssertGreaterThan(
+            app.buttons.count, 0,
+            "no buttons are hit-testable, so something modal is covering the app"
+        )
+    }
+
+    /// The banner must be an inline control in the view, not a presented
+    /// sheet. Its presence here is what proves the wedge is gone: a
+    /// window-locking sheet would leave nothing else hit-testable.
+    func testBetterVoicesNudgeIsInlineAndDismissible() throws {
+        let banner = app.buttons.containing(
+            NSPredicate(format: "label CONTAINS %@", "Mi Speaks can sound better")
+        ).firstMatch
+        guard banner.waitForExistence(timeout: 10) else {
+            throw XCTSkip("this device already has an Enhanced or Premium voice installed")
+        }
+        XCTAssertTrue(
+            app.buttons["play"].isHittable,
+            "the transport is unreachable, so something modal is covering the app"
+        )
+        app.buttons["Dismiss"].tap()
+        XCTAssertFalse(
+            banner.waitForExistence(timeout: 2),
+            "the banner should stay dismissed once the user closes it"
+        )
+    }
+
+    /// The library button used to open the paywall for anyone without a
+    /// subscription. It must open the library itself now, and say how much
+    /// free room is left.
+    func testLibraryOpensForFreeUsersAndShowsRemainingSlots() throws {
+        let libraryButton = app.buttons["list.bullet.rectangle.portrait"]
+        XCTAssertTrue(libraryButton.waitForExistence(timeout: 10))
+        libraryButton.tap()
+
+        let slots = app.staticTexts.containing(
+            NSPredicate(format: "label CONTAINS %@", "free saves left")
+        ).firstMatch
+        XCTAssertTrue(
+            slots.waitForExistence(timeout: 5),
+            "the library did not open with its free-slot footer — a paywall probably opened instead"
+        )
+    }
+}

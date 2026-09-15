@@ -8,12 +8,14 @@
 //
 
 import XCTest
+import AVFoundation
 @testable import Mi_Speaks
 
 private struct StubVoice: VoiceDescribing, Equatable {
     let voiceName: String
     let voiceLanguage: String
     var isPersonal: Bool = false
+    var voiceQuality: AVSpeechSynthesisVoiceQuality = .default
 }
 
 final class VoiceCatalogTests: XCTestCase {
@@ -114,5 +116,113 @@ final class VoiceCatalogTests: XCTestCase {
 
     func testPreferredLanguageIdentifierNeverEmpty() {
         XCTAssertFalse(VoiceCatalog.preferredLanguageIdentifier().isEmpty)
+    }
+}
+
+// MARK: - Voice quality
+
+extension VoiceCatalogTests {
+
+    private var mixedQualityVoices: [StubVoice] {
+        [
+            // Alphabetically first, but the worst-sounding: on a device with
+            // a Premium download this must NOT win the picker.
+            StubVoice(voiceName: "Alex", voiceLanguage: "en-US", voiceQuality: .default),
+            StubVoice(voiceName: "Zoe", voiceLanguage: "en-US", voiceQuality: .premium),
+            StubVoice(voiceName: "Nicky", voiceLanguage: "en-US", voiceQuality: .enhanced),
+            StubVoice(voiceName: "Bella", voiceLanguage: "en-US", voiceQuality: .default),
+        ]
+    }
+
+    func testQualityRankOrdersPremiumAboveEnhancedAboveCompact() {
+        XCTAssertGreaterThan(
+            VoiceCatalog.qualityRank(.premium), VoiceCatalog.qualityRank(.enhanced)
+        )
+        XCTAssertGreaterThan(
+            VoiceCatalog.qualityRank(.enhanced), VoiceCatalog.qualityRank(.default)
+        )
+    }
+
+    func testQualityLabelsEveryTierIncludingCompact() {
+        XCTAssertEqual(VoiceCatalog.qualityLabel(for: .premium), "Premium")
+        XCTAssertEqual(VoiceCatalog.qualityLabel(for: .enhanced), "Enhanced")
+        XCTAssertEqual(
+            VoiceCatalog.qualityLabel(for: .default), "Compact",
+            "the baseline tier is labelled too — an unbadged row reads as 'fine'"
+        )
+    }
+
+    func testBetterVoicesSortAheadOfAlphabeticallyLuckierCompactVoices() {
+        let result = VoiceCatalog.displayVoices(
+            from: mixedQualityVoices, localeIdentifier: "en-US",
+            showAllLanguages: false, personalVoicesAllowed: true
+        )
+        XCTAssertEqual(
+            result.map(\.voiceName),
+            ["Zoe", "Nicky", "Alex", "Bella"],
+            "Premium then Enhanced then Compact; name breaks ties within a tier"
+        )
+    }
+
+    func testQualitySortNeverOutranksTheUsersOwnLanguage() {
+        let voices = [
+            StubVoice(voiceName: "Zoe", voiceLanguage: "en-US", voiceQuality: .premium),
+            StubVoice(voiceName: "Anna", voiceLanguage: "de-DE", voiceQuality: .default),
+        ]
+        let result = VoiceCatalog.displayVoices(
+            from: voices, localeIdentifier: "de-DE",
+            showAllLanguages: true, personalVoicesAllowed: true
+        )
+        XCTAssertEqual(
+            result.map(\.voiceName), ["Anna", "Zoe"],
+            "a Compact voice in the user's language still beats a foreign Premium one"
+        )
+    }
+
+    func testHasHighQualityVoiceIsFalseOnAFreshCompactOnlyDevice() {
+        let compactOnly = [
+            StubVoice(voiceName: "Samantha", voiceLanguage: "en-US", voiceQuality: .default),
+            StubVoice(voiceName: "Daniel", voiceLanguage: "en-GB", voiceQuality: .default),
+        ]
+        XCTAssertFalse(
+            VoiceCatalog.hasHighQualityVoice(
+                in: compactOnly, localeIdentifier: "en-US", personalVoicesAllowed: false
+            ),
+            "this is the out-of-the-box state that makes the app sound its worst"
+        )
+    }
+
+    func testHasHighQualityVoiceCountsEnhancedAndPremiumAndPersonalVoices() {
+        let enhanced = [StubVoice(voiceName: "Nicky", voiceLanguage: "en-US", voiceQuality: .enhanced)]
+        XCTAssertTrue(VoiceCatalog.hasHighQualityVoice(
+            in: enhanced, localeIdentifier: "en-US", personalVoicesAllowed: false
+        ))
+
+        let personal = [StubVoice(voiceName: "Blaine", voiceLanguage: "en-US", isPersonal: true)]
+        XCTAssertTrue(
+            VoiceCatalog.hasHighQualityVoice(
+                in: personal, localeIdentifier: "en-US", personalVoicesAllowed: true
+            ),
+            "an authorized Personal Voice is already a good voice"
+        )
+        XCTAssertFalse(
+            VoiceCatalog.hasHighQualityVoice(
+                in: personal, localeIdentifier: "en-US", personalVoicesAllowed: false
+            ),
+            "an unauthorized personal voice cannot speak, so it does not count"
+        )
+    }
+
+    func testHasHighQualityVoiceIgnoresOtherLanguages() {
+        let foreignPremium = [
+            StubVoice(voiceName: "Zoe", voiceLanguage: "en-US", voiceQuality: .premium),
+            StubVoice(voiceName: "Anna", voiceLanguage: "de-DE", voiceQuality: .default),
+        ]
+        XCTAssertFalse(
+            VoiceCatalog.hasHighQualityVoice(
+                in: foreignPremium, localeIdentifier: "de-DE", personalVoicesAllowed: false
+            ),
+            "a German user is not helped by an English Premium voice"
+        )
     }
 }

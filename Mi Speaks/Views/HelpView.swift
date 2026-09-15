@@ -57,6 +57,7 @@ struct HelpView: View {
                     Text("• Enhanced: Medium size, good quality, natural sounding")
                     Text("• Premium: Largest size, highest quality, most natural speech patterns and prosody")
                     Text("Note: Enhanced and Premium voices require more storage (50-300 MB each) but provide significantly better audio quality.")
+                    Text("Mi Speaks labels each voice with its quality and lists the best ones first, so you can always see which voice you are actually using. Tap Get Better Voices in the voice list for these steps again.")
                     Spacer(minLength: 20)
                     Text("Button Guide")
                         .font(.title)
@@ -222,8 +223,8 @@ struct HelpView: View {
                     Spacer(minLength: 10)
                     Text("Free vs Premium:")
                         .bold()
-                    Text("• Free: 255 character limit, basic playback, single session")
-                    Text("• Premium: Unlimited text, save speeches, variable playback speeds, turbo mode, audio export, iCloud sync")
+                    Text("• Free: read documents of any length, with up to \(FreeTier.savedSpeechLimit) saved in your library")
+                    Text("• Premium: unlimited library, every playback speed plus Turbo, audio export, and iCloud sync across iPhone, iPad and Apple Watch")
                 }
                 Group {
                     Spacer(minLength: 24)
