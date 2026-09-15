@@ -22,36 +22,57 @@ something to point at, where 1.7 would not.
       there beyond confirming it lands above the current 34.
 - [ ] CHANGELOG gets a `## [2.0.0]` heading when the version bumps.
 
-## 0.5 SHIP BLOCKER: we do not host the voice model
+## 0.5 Hosting the voice model — decided: ODR first, our GitHub Release second
 
-The 310 MB model and the 28 voice packs are downloaded from
-`huggingface.co/mweinbach/Kokoro-82M-Swift` — **one individual's account, a few
-hundred downloads, no institutional backing.** If it is renamed, emptied or
-rate-limited, every NEW install of Mi Speaks loses the ability to get voices.
-Existing installs keep working, which makes it the kind of failure that is
-invisible until it is widespread.
+**Decision (owner, 2026-09-15): on-demand resources primary, a GitHub Release
+asset as the fallback.** The code for both is in; what remains is one build
+configuration step and one upload.
 
-The weights are Apache-2.0, so redistributing them ourselves is permitted with
-attribution. Three options, best first:
+Why it mattered: the model came only from
+`huggingface.co/mweinbach/Kokoro-82M-Swift` — one individual's account, a few
+hundred downloads. If it is renamed or emptied, every NEW install loses the
+ability to get voices while existing installs carry on, which is the kind of
+failure that stays invisible until it is widespread.
 
-- [ ] **On-demand resources (ODR).** Apple hosts the files, up to 2 GB per tag,
-      no bandwidth cost, no third party, and it is the mechanism iOS provides
-      for exactly this. Adds build-time asset-pack configuration and
-      `NSBundleResourceRequest` plumbing. Correct answer for an App Store app.
-- [ ] **Our own hosting** — a GitHub Release asset (free, 2 GB per file, and
-      the pattern the Haven site already uses) or R2/S3 behind wemiller.com.
-      Simplest change: it is one entry at the front of
-      `StudioVoiceInstaller.baseURLs`, which is already a fallback list.
-- [ ] Leave HuggingFace first and ours as fallback. Cheapest, and still leaves
-      first-run reliability in someone else's hands.
+### Done
 
-Done already: the installer verifies the model and config against pinned
-**SHA-256** digests and deletes anything that does not match, so a corrupted
-or altered download cannot be left behind looking installed. `baseURLs` is a
-list tried in order, so adding a mirror is a one-line change.
+- `StudioVoiceSource` prefers the Apple-hosted asset pack and falls back to a
+  mirror list. Absence of the asset tag is a normal "not in this build" path,
+  not an error anyone sees.
+- The installer copies files OUT of the asset pack into Application Support
+  and ends the request immediately — ODR content is purgeable, and a 310 MB
+  model the user waited for should not evaporate because the system wanted the
+  space back.
+- SHA-256 verification applies to both paths.
+- `scripts/fetch-studio-voices.sh` stages the ~325 MB into a gitignored
+  `Resources/StudioVoices/`, checksum-verified and idempotent.
+- `ci_scripts/ci_post_clone.sh` runs it, but only once the asset tag actually
+  exists in the project — so it is a no-op until then.
 
-- [ ] Pin voice-pack hashes too, or decide deliberately not to (a wrong pack
-      sounds wrong rather than breaking).
+### Remaining
+
+- [ ] **Add the staged files to the app target with the resource tag
+      `studio-voices`.** In Xcode: run `scripts/fetch-studio-voices.sh`, drag
+      `Resources/StudioVoices` in (Create folder references OFF, add to the
+      Mi Speaks target), then in the File Inspector set the On Demand Resource
+      Tag to `studio-voices` for all 30 files. Nothing in the app changes;
+      `isODRAvailable()` starts answering true.
+- [ ] **Upload the same files as a GitHub Release asset** and put its base URL
+      first in `StudioVoiceSource.mirrors`. This is the fallback for devices
+      that cannot get the asset pack, and the belt to ODR's braces.
+- [ ] Decide whether to keep the HuggingFace URL as a last resort or drop it.
+
+### The cost of ODR, stated plainly
+
+ODR content must be present at BUILD time, so ~325 MB is fetched into the
+working copy before every archive — including every Xcode Cloud run — and
+uploaded to Apple with the app. The fetch script caches by checksum so a
+warm machine pays nothing, but a cold Xcode Cloud runner pays the download
+every time, and App Store Connect uploads get correspondingly larger.
+
+If that proves annoying, the GitHub Release path alone removes the original
+risk: the third party stops being in the critical path the moment our mirror
+is first in the list. ODR is the nicer end state, not a prerequisite.
 
 ## 1. App Store Connect
 

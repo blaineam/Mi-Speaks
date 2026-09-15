@@ -48,9 +48,9 @@ final class StudioVoiceInstaller: ObservableObject {
     /// downloads; if it is renamed or deleted, every new install loses the
     /// ability to get voices. The weights are Apache-2.0, so redistribution is
     /// permitted with attribution — see `docs/studio-voices-launch.md`.
-    nonisolated static let baseURLs = [
-        "https://huggingface.co/mweinbach/Kokoro-82M-Swift/resolve/main/MLX_GPU",
-    ]
+    /// Owned by `StudioVoiceSource` so the ODR path and the URL path share
+    /// one list.
+    nonisolated static var baseURLs: [String] { StudioVoiceSource.mirrors }
 
     /// SHA-256 of the files that must be exactly right.
     ///
@@ -99,6 +99,21 @@ final class StudioVoiceInstaller: ObservableObject {
             guard let self else { return }
             do {
                 try StudioVoiceStore.prepareDirectories()
+
+                // Apple-hosted asset pack first when this build carries one:
+                // no bandwidth cost, and nothing a third party can take down.
+                if await StudioVoiceSource.isODRAvailable(),
+                   try await self.installFromODR() {
+                    self.phase = .verifying
+                    guard StudioVoiceStore.isModelInstalled else {
+                        throw SpeechEngineError.renderFailed(
+                            String(localized: "The bundled voice model is incomplete.")
+                        )
+                    }
+                    self.refresh()
+                    return
+                }
+
                 try await self.fetch("config.json", to: StudioVoiceStore.configURL)
                 try await self.fetch(
                     "kokoro-v1_0.safetensors", to: StudioVoiceStore.weightsURL
@@ -167,6 +182,44 @@ final class StudioVoiceInstaller: ObservableObject {
         cancel()
         try? StudioVoiceStore.removeAll()
         refresh()
+    }
+
+    /// Copy the model and every voice out of the on-demand asset pack.
+    ///
+    /// Copied rather than read in place because ODR content is purgeable: a
+    /// 310 MB model the user deliberately installed should not vanish because
+    /// the system wanted the space back.
+    private func installFromODR() async throws -> Bool {
+        let assets: StudioVoiceSource.ODRAssets
+        do {
+            assets = try await StudioVoiceSource.fetchFromODR { [weak self] done, total in
+                Task { @MainActor in
+                    self?.phase = .downloading(completed: done, total: total)
+                }
+            }
+        } catch {
+            // No such tag in this build: fall through to the mirrors rather
+            // than surfacing an error nobody can act on.
+            return false
+        }
+        defer { assets.finish() }
+
+        func copy(_ name: String, to destination: URL) throws {
+            guard let source = assets.url(forResource: name) else {
+                throw SpeechEngineError.renderFailed("\(name) missing from the asset pack")
+            }
+            try? FileManager.default.removeItem(at: destination)
+            try FileManager.default.copyItem(at: source, to: destination)
+        }
+
+        try copy("config.json", to: StudioVoiceStore.configURL)
+        try copy("kokoro-v1_0.safetensors", to: StudioVoiceStore.weightsURL)
+        try Self.verify(StudioVoiceStore.weightsURL, named: "kokoro-v1_0.safetensors")
+        try Self.verify(StudioVoiceStore.configURL, named: "config.json")
+        for voice in StudioVoice.all.map(\.id) {
+            try? copy("\(voice).npy", to: StudioVoiceStore.voiceURL(for: voice))
+        }
+        return true
     }
 
     private func fetch(_ remote: String, to destination: URL) async throws {

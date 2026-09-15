@@ -30,4 +30,16 @@ if ( cd "$__REPO" && git rev-parse HEAD~1 >/dev/null 2>&1 ); then
     fi
 fi
 # ---- end docs-only guard --------------------------------------------------
+# ---- Studio Voices on-demand resources ------------------------------------
+# The ODR asset pack must exist at build time, but ~325MB does not belong in
+# git. Fetch it here. Only needed once the asset pack is actually configured
+# in the project; until then this is a no-op that costs one directory check.
+if grep -q "studio-voices" "$__REPO/Mi Speaks.xcodeproj/project.pbxproj" 2>/dev/null; then
+    echo "=== Mi Speaks: fetching Studio Voices ODR assets ==="
+    "$__REPO/scripts/fetch-studio-voices.sh"
+else
+    echo "=== Mi Speaks: no studio-voices asset tag in the project, skipping ODR fetch ==="
+fi
+# ---- end Studio Voices ----------------------------------------------------
+
 echo "=== Mi Speaks: post-clone complete (build-relevant changes present) ==="

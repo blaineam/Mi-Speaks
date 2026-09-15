@@ -22,6 +22,7 @@
 		B11D0061AB10C0DE0061AB10 /* ClipPlayer.swift in Sources */ = {isa = PBXBuildFile; fileRef = B11D0060AB10C0DE0060AB10 /* ClipPlayer.swift */; };
 		B11D0071AB10C0DE0071AB10 /* StudioVoicePreviewer.swift in Sources */ = {isa = PBXBuildFile; fileRef = B11D0070AB10C0DE0070AB10 /* StudioVoicePreviewer.swift */; };
 		B11D0081AB10C0DE0081AB10 /* PDFStructure.swift in Sources */ = {isa = PBXBuildFile; fileRef = B11D0080AB10C0DE0080AB10 /* PDFStructure.swift */; };
+		B11D0091AB10C0DE0091AB10 /* StudioVoiceSource.swift in Sources */ = {isa = PBXBuildFile; fileRef = B11D0090AB10C0DE0090AB10 /* StudioVoiceSource.swift */; };
 		B11D008AAB10C0DE008AAB10 /* PDFStructure.swift in Sources */ = {isa = PBXBuildFile; fileRef = B11D0080AB10C0DE0080AB10 /* PDFStructure.swift */; };
 		B11D0083AB10C0DE0083AB10 /* PDFStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = B11D0082AB10C0DE0082AB10 /* PDFStore.swift */; };
 		B11D0085AB10C0DE0085AB10 /* PDFPageReaderView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B11D0084AB10C0DE0084AB10 /* PDFPageReaderView.swift */; };
@@ -214,6 +215,7 @@
 		B11D0060AB10C0DE0060AB10 /* ClipPlayer.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ClipPlayer.swift; sourceTree = "<group>"; };
 		B11D0070AB10C0DE0070AB10 /* StudioVoicePreviewer.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = StudioVoicePreviewer.swift; sourceTree = "<group>"; };
 		B11D0080AB10C0DE0080AB10 /* PDFStructure.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PDFStructure.swift; sourceTree = "<group>"; };
+		B11D0090AB10C0DE0090AB10 /* StudioVoiceSource.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = StudioVoiceSource.swift; sourceTree = "<group>"; };
 		B11D0082AB10C0DE0082AB10 /* PDFStore.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PDFStore.swift; sourceTree = "<group>"; };
 		B11D0084AB10C0DE0084AB10 /* PDFPageReaderView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PDFPageReaderView.swift; sourceTree = "<group>"; };
 		B11D0086AB10C0DE0086AB10 /* ChapterListView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ChapterListView.swift; sourceTree = "<group>"; };
@@ -447,6 +449,7 @@
 				B11D0060AB10C0DE0060AB10 /* ClipPlayer.swift */,
 				B11D0070AB10C0DE0070AB10 /* StudioVoicePreviewer.swift */,
 				B11D0080AB10C0DE0080AB10 /* PDFStructure.swift */,
+				B11D0090AB10C0DE0090AB10 /* StudioVoiceSource.swift */,
 				B11D0082AB10C0DE0082AB10 /* PDFStore.swift */,
 				B11D0022AB10C0DE0022AB10 /* SystemSpeechEngine.swift */,
 				B11D0024AB10C0DE0024AB10 /* RenderAheadBuffer.swift */,
@@ -903,6 +906,7 @@
 				B11D0061AB10C0DE0061AB10 /* ClipPlayer.swift in Sources */,
 				B11D0071AB10C0DE0071AB10 /* StudioVoicePreviewer.swift in Sources */,
 				B11D0081AB10C0DE0081AB10 /* PDFStructure.swift in Sources */,
+				B11D0091AB10C0DE0091AB10 /* StudioVoiceSource.swift in Sources */,
 				B11D0083AB10C0DE0083AB10 /* PDFStore.swift in Sources */,
 				B11D0085AB10C0DE0085AB10 /* PDFPageReaderView.swift in Sources */,
 				B11D0087AB10C0DE0087AB10 /* ChapterListView.swift in Sources */,

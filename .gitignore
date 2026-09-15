@@ -9,3 +9,7 @@ xcuserdata/
 screenshots/
 .build-ios-shots/
 .build-watch-shots/
+
+# On-demand-resource staging: ~325MB of model weights fetched by
+# scripts/fetch-studio-voices.sh, never committed.
+Resources/StudioVoices/
