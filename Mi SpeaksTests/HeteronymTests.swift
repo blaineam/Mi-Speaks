@@ -19,6 +19,7 @@
 
 import Misaki
 import XCTest
+@testable import Mi_Speaks
 
 final class HeteronymTests: XCTestCase {
 
@@ -69,6 +70,16 @@ final class HeteronymTests: XCTestCase {
             try saysRed("She read the book yesterday."),
             "bare simple past is not disambiguated; see EnglishG2P.contextualPastForms"
         )
+    }
+
+    /// The passage the website's voice samples actually speak. It was
+    /// re-rendered because of this exact word, so pin the text itself rather
+    /// than a paraphrase of it — a future edit to the passage that reintroduces
+    /// an undisambiguated "read" should fail here, not on the website.
+    func testTheWebsiteSamplePassageSaysRed() throws {
+        let spoken = try phonemes(WebsiteSampleRenderer.passage)
+        XCTAssertTrue(spoken.contains("ɹˈɛd"), "\"have read\" must be the past participle")
+        XCTAssertFalse(spoken.contains("ɹˈid"), "nothing in the passage should say \"reed\"")
     }
 
     func testBritishLexiconGetsTheSameTreatment() throws {

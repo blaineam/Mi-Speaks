@@ -157,7 +157,11 @@ final class StudioVoiceInstaller: ObservableObject {
         }
     }
 
-    private func fetchVoice(_ id: String) async throws {
+    /// Fetch a single voice pack, awaited rather than fire-and-forget.
+    /// `installVoicePack` wraps this for the UI; callers that need to know it
+    /// finished — the website-sample renderer, which cannot substitute a
+    /// different voice — await this directly.
+    func fetchVoice(_ id: String) async throws {
         for component in id.split(separator: ",").map({ $0.trimmingCharacters(in: .whitespaces) }) {
             guard StudioVoice.voice(id: component) != nil,
                   !StudioVoiceStore.isVoiceInstalled(component)

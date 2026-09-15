@@ -49,17 +49,43 @@ enum WebsiteSampleRenderer {
     /// GPU and so needs the foreground, which is why the idle timer is pinned
     /// for the duration — a screen lock mid-render gets the work aborted.
     static func runIfRequested() {
-        guard ProcessInfo.processInfo.arguments.contains("-MiSpeaksRenderWebsiteSamples"),
-              StudioEngine.isAvailable, StudioVoiceStore.isModelInstalled
-        else { return }
+        guard ProcessInfo.processInfo.arguments.contains("-MiSpeaksRenderWebsiteSamples") else {
+            return
+        }
+        // Say WHY when it declines. A silent bail here reads as "the render
+        // ran and produced nothing", which is the one thing it must not be
+        // mistaken for.
+        guard StudioEngine.isAvailable else {
+            Swift.print("WEBSITE-SAMPLES FAILED: no Studio engine on this build")
+            return
+        }
+        guard StudioVoiceStore.isModelInstalled else {
+            Swift.print("WEBSITE-SAMPLES FAILED: voice model not installed at \(StudioVoiceStore.root.path)")
+            return
+        }
         let engine = StudioEngine.make()
         ForegroundState.shared.set(active: true)
         UIApplication.shared.isIdleTimerDisabled = true
-        DispatchQueue.global(qos: .userInitiated).async {
-            PhonemeSupplement.prepare()
-            _ = try? engine.warmUp()
-            renderAll(engine: engine) { Swift.print("WEBSITE-SAMPLES \($0)") }
-            DispatchQueue.main.async { UIApplication.shared.isIdleTimerDisabled = false }
+        Task { @MainActor in
+            // Fetch any pack this device is missing first. These five voices
+            // are the ones the page publishes, so a missing pack is a reason
+            // to go and get it, not a reason to render a different voice.
+            let installer = StudioVoiceInstaller()
+            for voice in voices where !StudioVoiceStore.isVoiceInstalled(voice) {
+                Swift.print("WEBSITE-SAMPLES fetching voice pack \(voice)…")
+                do { try await installer.fetchVoice(voice) }
+                catch {
+                    Swift.print("WEBSITE-SAMPLES FAILED: cannot fetch \(voice): \(error)")
+                    UIApplication.shared.isIdleTimerDisabled = false
+                    return
+                }
+            }
+            DispatchQueue.global(qos: .userInitiated).async {
+                PhonemeSupplement.prepare()
+                _ = try? engine.warmUp()
+                renderAll(engine: engine) { Swift.print("WEBSITE-SAMPLES \($0)") }
+                DispatchQueue.main.async { UIApplication.shared.isIdleTimerDisabled = false }
+            }
         }
     }
 
