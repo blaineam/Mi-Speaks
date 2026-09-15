@@ -58,6 +58,15 @@ Adding CMUdict (BSD-2, 77k new entries, 0.5 MB gzipped) takes that to 0.437%,
 and morphology plus compound splitting to 0.157%. Proven end to end through
 Misaki's own `[word](/phonemes/)` override syntax with timings intact.
 
+**Measured on an iPhone 17 Pro Max (iOS 27):** cold load **0.61 s**, RTF
+**0.315** in a burst and **0.366** sustained over six minutes — 3.2× faster
+than playback, thermal never past `fair`. Roughly 4× slower than an M4 Pro and
+comfortably usable. The constraint is memory, not speed: MLX holds 310 MB
+steady but **peaks at 1.4 GB per render**, and with the default buffer cache
+the app was killed after a single sentence — `GPU.set(cacheLimit:)` plus
+`clearCache()` after every render made 175+ consecutive renders run flat.
+Battery is still unmeasured (the run that completed was on a charger).
+
 Also established: **GPU inference cannot run in the background on iPhone.**
 Metal work from a backgrounded app is aborted
 (`kIOGPUCommandBufferCallbackErrorBackgroundExecutionNotPermitted`), and iOS

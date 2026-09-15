@@ -19,14 +19,41 @@ the proper nouns. The fix is proven below and costs about 0.5 MB.
 | Real-time factor, 16 s continuous passage | **0.078** |
 | Aggregate over 26 s of speech | **RTF 0.081 — 12.3× faster than real time** |
 
-**Not yet measured: the iPhone.** No physical device was connected when this ran
-(the "iPhone 17 Pro Max" in `devicectl list devices` is a simulator, and an MLX
-number from the simulator is the Mac's GPU, so it would be meaningless). The
-whole stack *does* compile for `arm64-apple-ios` — Kokoro, Misaki, MLX, MLXNN,
-Cmlx (the C++/Metal core) and swift-numerics all produce device objects. Expect
-an iPhone RTF materially worse than 0.08 but still far under 1; that has to be
-confirmed on hardware before committing, along with a battery measurement over
-a sustained read.
+## Measured on device (iPhone 17 Pro Max, iOS 27.0, MLX/Metal)
+
+Run with a throwaway harness installed over the network via `devicectl`.
+
+| | iPhone 17 Pro Max | M4 Pro |
+| --- | --- | --- |
+| Cold load (310 MB fp32 safetensors) | **0.61 s** | 0.48 s |
+| First forward (Metal shader compile) | **4.82 s** on a fresh install, **0.48 s** once cached | 0.29 s |
+| RTF, four-sentence burst | **0.315 — 3.2× real time** | 0.081 |
+| RTF, sustained over 6 minutes | **0.366 — 16.4 min of audio in 6 min** | — |
+| Thermal after 6 minutes flat out | nominal → **fair** (never serious) | — |
+
+Roughly **4× slower than an M4 Pro, and comfortably faster than playback.** A
+10-hour book is about 3.7 hours of compute — an overnight-on-a-charger job, not
+something a user waits for.
+
+**Memory is the constraint, not speed.** MLX holds a steady 310 MB (the
+weights) but **peaks at 1.4 GB per render**, against 2.3–2.9 GB of jetsam
+headroom. With MLX's default buffer cache the app was **killed after a single
+sentence**, twice. `GPU.set(cacheLimit:)` plus `GPU.clearCache()` after every
+render made 175+ consecutive renders run flat at `cache 0MB`. For a
+render-ahead pipeline doing hundreds of these back to back this is
+load-bearing, not housekeeping — and the 1.4 GB transient is what the app must
+survive alongside a PDF and the reader UI.
+
+**Battery: not yet measured.** The one run that completed was on a charger, so
+the 95%→95% reading is void. Needs a repeat on battery.
+
+**The first Metal forward costs 4.82 s on a fresh install** (shader
+compilation, cached afterwards). That would land on a user's first tap of Play
+unless it is warmed during onboarding.
+
+Two harness lessons worth keeping: GPU work must be gated on
+`applicationState == .active` or an auto-lock mid-render kills the process, and
+heavyweight model loading must be off the main actor or the watchdog does.
 
 ## Licensing — clean, and the espeak trap is genuinely avoided
 
