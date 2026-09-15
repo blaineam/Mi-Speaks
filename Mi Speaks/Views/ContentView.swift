@@ -1441,13 +1441,44 @@ struct VoicePickerView: View {
                     }
                 }
             } else {
+                // How many of the 28 are actually here. Without this the only
+                // way to discover a partial download was to tap voices one at a
+                // time and find them silent.
+                if !installer.missingVoices.isEmpty {
+                    HStack(spacing: 10) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("\(installer.installedVoices.count) of \(StudioVoice.all.count) voices downloaded")
+                                .font(.footnote.weight(.medium))
+                            Text("Each one is about 510 KB.")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
+                        Spacer()
+                        if installer.downloadingVoice != nil {
+                            ProgressView().controlSize(.small)
+                        } else {
+                            Button("Get the rest") { installer.installMissingVoices() }
+                                .font(.caption.weight(.semibold))
+                        }
+                    }
+                }
                 ForEach(StudioVoice.all) { studio in
                     HStack {
                         Button {
                             // A voice that is not here yet is a download, not a
-                            // dead row: tapping it fetches the 510 KB pack.
+                            // dead row — and it should end up SELECTED, which is
+                            // what the tap asked for. Choosing a voice whose
+                            // pack is missing used to leave the reader silently
+                            // falling back to a system voice: a different voice
+                            // entirely, with nothing said about it.
                             guard installer.installedVoices.contains(studio.id) else {
-                                installer.installVoicePack(studio.id)
+                                Task {
+                                    await installer.fetchAndRefresh(studio.id)
+                                    if installer.installedVoices.contains(studio.id) {
+                                        selectedVoice = studio.id
+                                        dismiss()
+                                    }
+                                }
                                 return
                             }
                             selectedVoice = studio.id
@@ -1483,11 +1514,25 @@ struct VoicePickerView: View {
                                 }
                             }
                         }
-                        // Same spoken preview the system voices get.
+                        // Same spoken preview the system voices get — and it
+                        // fetches the pack first when there isn't one. Disabling
+                        // it meant a tap did nothing at all, which is how a
+                        // missing 510 KB download presented itself: as a voice
+                        // that simply had no sound.
                         Button {
+                            guard installer.installedVoices.contains(studio.id) else {
+                                Task {
+                                    await installer.fetchAndRefresh(studio.id)
+                                    if installer.installedVoices.contains(studio.id) {
+                                        studioPreviewer.preview(studio)
+                                    }
+                                }
+                                return
+                            }
                             studioPreviewer.preview(studio)
                         } label: {
-                            if studioPreviewer.busyVoice == studio.id {
+                            if studioPreviewer.busyVoice == studio.id
+                                || installer.downloadingVoice == studio.id {
                                 ProgressView().controlSize(.mini)
                             } else {
                                 Image(systemName: "speaker.wave.2.circle.fill")
@@ -1496,7 +1541,6 @@ struct VoicePickerView: View {
                             }
                         }
                         .buttonStyle(.borderless)
-                        .disabled(!installer.installedVoices.contains(studio.id))
                         .accessibilityLabel("Preview \(studio.displayName)")
                     }
                 }

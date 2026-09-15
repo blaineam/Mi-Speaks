@@ -21,8 +21,22 @@ final class ProseTests: XCTestCase {
     /// resolve, let the CMUdict supplement annotate those inline, phonemize
     /// again. Testing only the first pass reports failures the app does not
     /// have; testing neither is how these shipped.
+    /// One G2P per accent, reused. Each construction parses a 12 MB lexicon,
+    /// and building a fresh one per assertion made this class flaky: under that
+    /// much repeated allocation a load can come back short, and both the G2P
+    /// and the supplement degrade SILENTLY to "this word isn't covered" rather
+    /// than failing. The engine caches per accent for the same reason.
+    private static var cache: [Bool: G2P] = [:]
+
+    private func g2p(british: Bool) throws -> G2P {
+        if let existing = Self.cache[british] { return existing }
+        let made = try G2P(british: british, unk: KokoroSpeechEngine.unknownMarker)
+        Self.cache[british] = made
+        return made
+    }
+
     private func spoken(_ text: String, british: Bool = false) throws -> String {
-        let g2p = try G2P(british: british, unk: KokoroSpeechEngine.unknownMarker)
+        let g2p = try g2p(british: british)
         let unresolved = Set(
             g2p(text).tokens
                 .filter {
@@ -59,7 +73,8 @@ final class ProseTests: XCTestCase {
                      "a naïve façade", "his fiancée", "Renée said so"] {
             try assertNothingDropped(text)
         }
-        XCTAssertTrue(try spoken("a café on the corner").contains("kəfˈA"))
+        let cafe = try spoken("a café on the corner")
+        XCTAssertTrue(cafe.contains("kəfˈA"), "got [\(cafe)]")
     }
 
     /// "O'Brien" used to half-resolve — "ˈObˌi" and then nothing — and because
@@ -67,7 +82,8 @@ final class ProseTests: XCTestCase {
     /// unknown marker fixes the detection, and when the tagger hands the name
     /// over whole it now comes out right.
     func testApostropheSurnamesReachTheSupplement() throws {
-        XCTAssertTrue(try spoken("O'Brien and O'Connor arrived").contains("ObɹˈIɪn"))
+        let obrien = try spoken("O'Brien and O'Connor arrived")
+        XCTAssertTrue(obrien.contains("ObɹˈIɪn"), "got [\(obrien)]")
     }
 
     /// The remaining gap, measured rather than assumed: NLTagger sometimes
@@ -119,8 +135,9 @@ final class ProseTests: XCTestCase {
     /// The fix must not have cost anything: a word split by a hyphen, a period
     /// or a quote is still separate, because none of those are letters.
     func testSeparatorsStillSeparate() throws {
-        XCTAssertTrue(try spoken("the U.S. Navy").contains("jˈuˌɛs"))
+        let navy = try spoken("the U.S. Navy")
+        XCTAssertTrue(navy.contains("jˈuˌɛs"), "got [\(navy)]")
         let rock = try spoken("rock 'n' roll")
-        XCTAssertTrue(rock.contains("ɹˈɑk") && rock.contains("ɹˈOl"))
+        XCTAssertTrue(rock.contains("ɹˈɑk") && rock.contains("ɹˈOl"), "got [\(rock)]")
     }
 }

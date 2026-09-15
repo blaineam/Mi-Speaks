@@ -416,3 +416,33 @@ private final class CountingEngine: SpeechEngine {
         return RenderedClip(sentenceIndex: 0, url: url, duration: 1, words: [])
     }
 }
+
+/// A device turned up with 7 of 28 voice packs: the one-shot install had been
+/// interrupted and nothing ever went back for the rest. The user experienced
+/// that as most of the Studio voices simply having no sound — a preview button
+/// that did nothing, and a selected voice that silently read in a system voice
+/// instead.
+final class PartialVoiceInstallTests: XCTestCase {
+
+    @MainActor
+    func testMissingVoicesAreEveryCatalogVoiceNotOnDisk() {
+        let installer = StudioVoiceInstaller()
+        let missing = Set(installer.missingVoices)
+        let installed = installer.installedVoices
+        // The two sets partition the catalog: nothing counted twice, nothing lost.
+        XCTAssertEqual(missing.count + installed.count, StudioVoice.all.count)
+        XCTAssertTrue(missing.isDisjoint(with: installed))
+        for id in missing {
+            XCTAssertFalse(StudioVoiceStore.isVoiceInstalled(id), "\(id) is on disk but reported missing")
+        }
+    }
+
+    /// The catalog is what the picker renders, so a voice missing from it can
+    /// never be recovered by "Get the rest".
+    @MainActor
+    func testEveryCatalogVoiceIsAccountedFor() {
+        let installer = StudioVoiceInstaller()
+        let known = Set(StudioVoice.all.map(\.id))
+        XCTAssertTrue(Set(installer.missingVoices).isSubset(of: known))
+    }
+}

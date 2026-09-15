@@ -146,6 +146,57 @@ final class StudioVoiceInstaller: ObservableObject {
     }
 
     /// Fetch one voice pack (or both halves of a blend).
+    /// Fetch one pack and wait for it. `installVoicePack` is the fire-and-forget
+    /// form for a button that only needs to start something; a caller that must
+    /// act once the voice is actually there — select it, preview it — needs to
+    /// await the result rather than poll `installedVoices`.
+    func fetchAndRefresh(_ id: String) async {
+        guard !isBusy, downloadingVoice == nil else { return }
+        downloadingVoice = id
+        defer { downloadingVoice = nil }
+        do {
+            try await fetchVoice(id)
+            refresh()
+        } catch is CancellationError {
+            refresh()
+        } catch {
+            phase = .failed(Self.describe(error))
+        }
+    }
+
+    /// Every voice the catalog offers that this device does not have. The
+    /// install downloads all 28 up front, but an interrupted one leaves a
+    /// partial set behind and nothing ever went back for the rest — a device
+    /// was found with 7 of 28, which presents to the user as most of the voices
+    /// having no sound.
+    var missingVoices: [String] {
+        StudioVoice.all.map(\.id).filter { !installedVoices.contains($0) }
+    }
+
+    /// Fetch everything still missing, one at a time so a failure stops at the
+    /// first bad pack rather than leaving a scatter of half-written files.
+    func installMissingVoices() {
+        guard !isBusy, downloadingVoice == nil else { return }
+        task = Task { [weak self] in
+            guard let self else { return }
+            for id in self.missingVoices {
+                if Task.isCancelled { break }
+                self.downloadingVoice = id
+                do {
+                    try await self.fetchVoice(id)
+                } catch is CancellationError {
+                    break
+                } catch {
+                    self.phase = .failed(Self.describe(error))
+                    break
+                }
+                self.refresh()
+            }
+            self.downloadingVoice = nil
+            self.refresh()
+        }
+    }
+
     func installVoicePack(_ id: String) {
         guard !isBusy, downloadingVoice == nil else { return }
         downloadingVoice = id

@@ -19,10 +19,18 @@ import XCTest
 
 final class ContractionTests: XCTestCase {
 
+    /// Cached per accent: each construction parses a 12 MB lexicon, and doing
+    /// that once per assertion is both slow and flaky — a load that comes back
+    /// short degrades silently rather than throwing.
+    private static var cache: [Bool: G2P] = [:]
+
     private func phonemes(_ text: String, british: Bool = false) throws -> String {
         // "❓" rather than "" so a deleted word is visible as a failure instead
         // of silently shortening the expectation.
-        try G2P(british: british, unk: "❓")(text).phonemes
+        if Self.cache[british] == nil {
+            Self.cache[british] = try G2P(british: british, unk: "❓")
+        }
+        return Self.cache[british]!(text).phonemes
     }
 
     private func assertSpoken(
@@ -105,7 +113,10 @@ final class ContractionTests: XCTestCase {
     /// reports failures the shipping path does not have — which is exactly the
     /// mistake this helper exists to stop.
     private func enginePhonemes(_ text: String, british: Bool = false) throws -> String {
-        let g2p = try G2P(british: british, unk: "❓")
+        if Self.cache[british] == nil {
+            Self.cache[british] = try G2P(british: british, unk: "❓")
+        }
+        let g2p = Self.cache[british]!
         let unresolved = Set(
             g2p(text).tokens
                 .filter { ($0.phonemes ?? "").isEmpty }
