@@ -43,6 +43,13 @@ struct MiSpeaksApp: App {
                 .task {
                     await purchaseManager.updatePurchasedProducts()
                 }
+                .task {
+                    #if DEBUG
+                    // Gated re-render of the website's voice samples; see
+                    // WebsiteSampleRenderer. No-op without the launch argument.
+                    WebsiteSampleRenderer.runIfRequested()
+                    #endif
+                }
                 .onOpenURL { url in
                     AppRouter.shared.handle(url: url)
                 }

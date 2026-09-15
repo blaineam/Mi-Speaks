@@ -1,0 +1,54 @@
+{
+ "version": 3,
+ "background": {
+  "type": "transparent",
+  "solidColor": "#000000",
+  "gradientCss": null,
+  "gradientName": null,
+  "imageUrl": null
+ },
+ "canvasSize": {
+  "width": 416,
+  "height": 496,
+  "presetName": "Custom"
+ },
+ "padding": 10,
+ "exportConfig": {
+  "scale": 1,
+  "format": "png"
+ },
+ "textOverlay": {},
+ "textBlocks": [],
+ "sceneObjects": [
+  {
+   "id": "obj-1",
+   "deviceId": "apple-watch-series-10-46mm",
+   "deviceColorId": "rose-gold",
+   "screenshotUrl": null,
+   "screenshotFile": null,
+   "extraScreenshots": [],
+   "x": 50,
+   "y": 50,
+   "scale": 1,
+   "rotation": 0,
+   "tiltX": 0,
+   "tiltY": 0,
+   "shadow": {
+    "enabled": true,
+    "color": "rgba(0, 0, 0, 0.45)",
+    "blur": 24,
+    "spread": 0,
+    "offsetX": 0,
+    "offsetY": 6
+   },
+   "frameStyle": "default",
+   "borderRadius": 16,
+   "glow": {
+    "enabled": false,
+    "color": "rgba(255,255,255,0.6)",
+    "blur": 20,
+    "spread": 2
+   }
+  }
+ ]
+}

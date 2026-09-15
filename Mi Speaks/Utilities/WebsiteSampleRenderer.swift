@@ -20,6 +20,7 @@
 
 #if DEBUG
 import Foundation
+import UIKit
 
 enum WebsiteSampleRenderer {
 
@@ -41,6 +42,25 @@ enum WebsiteSampleRenderer {
     static var outputDirectory: URL {
         FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("website-samples", isDirectory: true)
+    }
+
+    /// Launch-argument entry point, so a re-render is one devicectl command
+    /// rather than a tap through Help into the lab screen. Rendering needs the
+    /// GPU and so needs the foreground, which is why the idle timer is pinned
+    /// for the duration — a screen lock mid-render gets the work aborted.
+    static func runIfRequested() {
+        guard ProcessInfo.processInfo.arguments.contains("-MiSpeaksRenderWebsiteSamples"),
+              StudioEngine.isAvailable, StudioVoiceStore.isModelInstalled
+        else { return }
+        let engine = StudioEngine.make()
+        ForegroundState.shared.set(active: true)
+        UIApplication.shared.isIdleTimerDisabled = true
+        DispatchQueue.global(qos: .userInitiated).async {
+            PhonemeSupplement.prepare()
+            _ = try? engine.warmUp()
+            renderAll(engine: engine) { Swift.print("WEBSITE-SAMPLES \($0)") }
+            DispatchQueue.main.async { UIApplication.shared.isIdleTimerDisabled = false }
+        }
     }
 
     /// Render every sample. Blocking; call off the main thread.

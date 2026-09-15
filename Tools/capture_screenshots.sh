@@ -67,21 +67,48 @@ trap mute_off EXIT
 # The scenes captured on phone and iPad, in listing order.
 SCENES=("editor|01-editor.png" "voices|02-voices.png" "page|03-page.png" "chapters|04-chapters.png")
 
+# A blank frame is this rig's worst failure mode: the app launches, draws
+# nothing but its white launch placeholder, and the result still looks like a
+# screenshot — during the 2.0 capture a cold-booted simulator produced four of
+# them and they would have shipped. Reject anything whose body below the status
+# bar is essentially one flat colour.
+blank_frame() { # <png> -> 0 blank, 1 has content
+  python3 - "$1" <<'BLANKCHECK'
+import sys
+from PIL import Image, ImageStat
+image = Image.open(sys.argv[1]).convert("L")
+width, height = image.size
+body = image.crop((0, int(height * 0.12), width, height))
+sys.exit(0 if ImageStat.Stat(body).stddev[0] < 4.0 else 1)
+BLANKCHECK
+}
+
 # Launch one scene and capture it. simctl's screenshot service can't write into
 # ~/Documents (no TCC grant) — capture to TMPDIR and mv from this shell; fail
 # loudly rather than leave a stale frame in place.
 shoot() { # <udid> <scene> <destination png> <label> [extra launch args…]
   local udid="$1" scene="$2" dest="$3" label="$4"; shift 4
-  xcrun simctl terminate "$udid" "$BUNDLE" 2>/dev/null; sleep 1
-  xcrun simctl launch "$udid" "$BUNDLE" -MiSpeaksScreenshotScene "$scene" "$@" >/dev/null 2>&1
-  # The PDF scenes draw a document, import it and stage the reader mid-word;
-  # the voices scene waits on the picker sheet. 9s covers all of them.
-  sleep 9
   local tmp="${TMPDIR:-/tmp}/.mispeaks-shot-$$.png"
-  xcrun simctl io "$udid" screenshot "$tmp" 2>/dev/null \
-    || { echo "  ✗ $label — simctl screenshot failed" >&2; exit 1; }
-  mv -f "$tmp" "$dest"
-  echo "  ✓ $label"
+  local attempt
+  for attempt in 1 2; do
+    xcrun simctl terminate "$udid" "$BUNDLE" 2>/dev/null; sleep 1
+    xcrun simctl launch "$udid" "$BUNDLE" -MiSpeaksScreenshotScene "$scene" "$@" >/dev/null 2>&1
+    # The PDF scenes draw a document, import it and stage the reader mid-word;
+    # the voices scene waits on the picker sheet. 9s covers all of them, and a
+    # second attempt gets 6s more for a simulator that is still waking up.
+    sleep $((9 + (attempt - 1) * 6))
+    xcrun simctl io "$udid" screenshot "$tmp" 2>/dev/null \
+      || { echo "  ✗ $label — simctl screenshot failed" >&2; exit 1; }
+    if blank_frame "$tmp"; then
+      echo "  … $label blank, retrying" >&2
+      continue
+    fi
+    mv -f "$tmp" "$dest"
+    echo "  ✓ $label"
+    return 0
+  done
+  echo "  ✗ $label — blank frame twice; the app drew nothing" >&2
+  exit 1
 }
 
 cap() { # <sim> <rawKey>
@@ -92,6 +119,23 @@ cap() { # <sim> <rawKey>
   cap_clean_statusbar "$udid"
   xcrun simctl install "$udid" "$APP"
   mkdir -p "$SHOTS/$2"
+
+  # Warm-up launch, the same one the watch flow already needs — but WAITED ON
+  # rather than slept through. On a cold-booted simulator the first launch
+  # after an install can draw nothing for the better part of a minute (the
+  # iPad Pro sim was the worst), and a fixed sleep either wastes time or lands
+  # the capture on the white launch placeholder. Poll until the app has
+  # actually painted something.
+  xcrun simctl launch "$udid" "$BUNDLE" >/dev/null 2>&1
+  local warm="${TMPDIR:-/tmp}/.mispeaks-warm-$$.png"
+  local waited=0
+  while [ "$waited" -lt 90 ]; do
+    sleep 5; waited=$((waited + 5))
+    xcrun simctl io "$udid" screenshot "$warm" >/dev/null 2>&1 || continue
+    blank_frame "$warm" || break
+  done
+  rm -f "$warm"
+  echo "  (warm-up: ${waited}s)"
 
   local scene file
   for entry in "${SCENES[@]}"; do
