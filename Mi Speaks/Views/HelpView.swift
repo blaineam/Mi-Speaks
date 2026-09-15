@@ -9,6 +9,9 @@ import SwiftUI
 
 import MillerKit
 struct HelpView: View {
+#if DEBUG
+    @State private var showStudioLab = false
+#endif
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20, content: {
@@ -228,6 +231,24 @@ struct HelpView: View {
                 }
                 Group {
                     Spacer(minLength: 24)
+#if DEBUG
+                    // Developer-only: hear Studio Voices through the real
+                    // engine and render-ahead buffer before they are wired
+                    // into the reader. Compiled out of release builds.
+                    //
+                    // Presented as a sheet FROM HERE rather than handed back
+                    // to ContentView: Help is itself a sheet, and dismissing
+                    // one to ask the parent to open another is what leaves
+                    // SwiftUI on a blank window-locking sheet.
+                    Button {
+                        showStudioLab = true
+                    } label: {
+                        Label("Studio Voices (developer)", systemImage: "waveform.circle")
+                            .font(.body)
+                    }
+                    .padding(.vertical, 8)
+                    Spacer(minLength: 16)
+#endif
                     Text("Feedback & Support")
                         .font(.title)
                         .bold()
@@ -248,5 +269,10 @@ struct HelpView: View {
             })
         }.padding()
             .font(.title)
+#if DEBUG
+            .sheet(isPresented: $showStudioLab) {
+                NavigationStack { StudioVoiceLabView() }
+            }
+#endif
     }
 }

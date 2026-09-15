@@ -17,6 +17,8 @@
 		B11D0021AB10C0DE0021AB10 /* SpeechEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = B11D0020AB10C0DE0020AB10 /* SpeechEngine.swift */; };
 		B11D0041AB10C0DE0041AB10 /* StudioVoice.swift in Sources */ = {isa = PBXBuildFile; fileRef = B11D0040AB10C0DE0040AB10 /* StudioVoice.swift */; };
 		B11D0043AB10C0DE0043AB10 /* KokoroSpeechEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = B11D0042AB10C0DE0042AB10 /* KokoroSpeechEngine.swift */; };
+		B11D0051AB10C0DE0051AB10 /* StudioVoiceInstaller.swift in Sources */ = {isa = PBXBuildFile; fileRef = B11D0050AB10C0DE0050AB10 /* StudioVoiceInstaller.swift */; };
+		B11D0053AB10C0DE0053AB10 /* StudioVoiceLabView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B11D0052AB10C0DE0052AB10 /* StudioVoiceLabView.swift */; };
 		B11D0023AB10C0DE0023AB10 /* SystemSpeechEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = B11D0022AB10C0DE0022AB10 /* SystemSpeechEngine.swift */; };
 		B11D0025AB10C0DE0025AB10 /* RenderAheadBuffer.swift in Sources */ = {isa = PBXBuildFile; fileRef = B11D0024AB10C0DE0024AB10 /* RenderAheadBuffer.swift */; };
 		B11D0027AB10C0DE0027AB10 /* SpeechEngineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B11D0026AB10C0DE0026AB10 /* SpeechEngineTests.swift */; };
@@ -198,6 +200,8 @@
 		B11D0020AB10C0DE0020AB10 /* SpeechEngine.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SpeechEngine.swift; sourceTree = "<group>"; };
 		B11D0040AB10C0DE0040AB10 /* StudioVoice.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = StudioVoice.swift; sourceTree = "<group>"; };
 		B11D0042AB10C0DE0042AB10 /* KokoroSpeechEngine.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = KokoroSpeechEngine.swift; sourceTree = "<group>"; };
+		B11D0050AB10C0DE0050AB10 /* StudioVoiceInstaller.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = StudioVoiceInstaller.swift; sourceTree = "<group>"; };
+		B11D0052AB10C0DE0052AB10 /* StudioVoiceLabView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = StudioVoiceLabView.swift; sourceTree = "<group>"; };
 		B11D0022AB10C0DE0022AB10 /* SystemSpeechEngine.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SystemSpeechEngine.swift; sourceTree = "<group>"; };
 		B11D0024AB10C0DE0024AB10 /* RenderAheadBuffer.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = RenderAheadBuffer.swift; sourceTree = "<group>"; };
 		B11D0026AB10C0DE0026AB10 /* SpeechEngineTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SpeechEngineTests.swift; sourceTree = "<group>"; };
@@ -372,6 +376,7 @@
 				0DC7D7BD2A6355A20065EE97 /* ContentView.swift */,
 				0D2F44DB2A663216006A5C05 /* PremiumView.swift */,
 				0DFC24402A6641D8001AECB8 /* HelpView.swift */,
+				B11D0052AB10C0DE0052AB10 /* StudioVoiceLabView.swift */,
 				BC40D3322A7426E000418728 /* SpeechesView.swift */,
 			);
 			path = Views;
@@ -419,6 +424,7 @@
 				B11D0020AB10C0DE0020AB10 /* SpeechEngine.swift */,
 				B11D0040AB10C0DE0040AB10 /* StudioVoice.swift */,
 				B11D0042AB10C0DE0042AB10 /* KokoroSpeechEngine.swift */,
+				B11D0050AB10C0DE0050AB10 /* StudioVoiceInstaller.swift */,
 				B11D0022AB10C0DE0022AB10 /* SystemSpeechEngine.swift */,
 				B11D0024AB10C0DE0024AB10 /* RenderAheadBuffer.swift */,
 				C0DE0002AB10C0DE0002AB10 /* VoicePreviewer.swift */,
@@ -867,6 +873,8 @@
 				B11D0021AB10C0DE0021AB10 /* SpeechEngine.swift in Sources */,
 				B11D0041AB10C0DE0041AB10 /* StudioVoice.swift in Sources */,
 				B11D0043AB10C0DE0043AB10 /* KokoroSpeechEngine.swift in Sources */,
+				B11D0051AB10C0DE0051AB10 /* StudioVoiceInstaller.swift in Sources */,
+				B11D0053AB10C0DE0053AB10 /* StudioVoiceLabView.swift in Sources */,
 				B11D0023AB10C0DE0023AB10 /* SystemSpeechEngine.swift in Sources */,
 				B11D0025AB10C0DE0025AB10 /* RenderAheadBuffer.swift in Sources */,
 				B11D0003AB10C0DE0003AB10 /* VoicePreviewer.swift in Sources */,

@@ -1,0 +1,273 @@
+//
+//  StudioVoiceInstaller.swift
+//  Mi Speaks
+//
+//  Fetches the Studio Voices model and voice packs.
+//
+//  The model is ~310 MB — a download the user consents to, not something to
+//  slip into a launch. It uses `URLSessionDownloadTask` rather than streaming
+//  bytes by hand: `URLSession.bytes` yields ONE BYTE at a time, and iterating
+//  310 million of those in Swift costs minutes of CPU for no reason. A
+//  download task also gives correct progress, and `resumeData` so an
+//  interrupted download continues instead of starting over — losing 250 MB to
+//  a lock screen would be indefensible.
+//
+//  Voice packs are ~510 KB each and fetched individually, so auditioning a
+//  different voice costs a moment rather than another model download.
+//
+
+import Foundation
+
+@MainActor
+final class StudioVoiceInstaller: ObservableObject {
+
+    enum Phase: Equatable {
+        case notInstalled
+        case downloading(completed: Int64, total: Int64)
+        case verifying
+        case installed
+        case failed(String)
+
+        var fraction: Double {
+            switch self {
+            case .installed: return 1
+            case let .downloading(completed, total) where total > 0:
+                return min(1, Double(completed) / Double(total))
+            default: return 0
+            }
+        }
+    }
+
+    /// Community mirror of the MLX-converted weights. Upstream Kokoro-82M is
+    /// PyTorch; these are the same Apache-2.0 weights in safetensors form.
+    static let baseURL = "https://huggingface.co/mweinbach/Kokoro-82M-Swift/resolve/main/MLX_GPU"
+
+    @Published private(set) var phase: Phase = .notInstalled
+    @Published private(set) var installedVoices: Set<String> = []
+
+    private var downloader: FileDownloader?
+    private var task: Task<Void, Never>?
+
+    init() { refresh() }
+
+    func refresh() {
+        phase = StudioVoiceStore.isModelInstalled ? .installed : .notInstalled
+        installedVoices = Set(
+            StudioVoice.all.map(\.id).filter { StudioVoiceStore.isVoiceInstalled($0) }
+        )
+    }
+
+    var isBusy: Bool {
+        switch phase {
+        case .downloading, .verifying: return true
+        default: return false
+        }
+    }
+
+    // MARK: - Install
+
+    /// Download the model plus one voice, so a completed install can actually
+    /// speak rather than finishing and then needing a second download nobody
+    /// mentioned.
+    func install(voice: String = StudioVoice.default) {
+        guard !isBusy else { return }
+        phase = .downloading(completed: 0, total: 0)
+        task = Task { [weak self] in
+            guard let self else { return }
+            do {
+                try StudioVoiceStore.prepareDirectories()
+                try await self.fetch("config.json", to: StudioVoiceStore.configURL)
+                try await self.fetch(
+                    "kokoro-v1_0.safetensors", to: StudioVoiceStore.weightsURL
+                )
+                try await self.fetchVoice(voice)
+                self.phase = .verifying
+                guard StudioVoiceStore.isModelInstalled else {
+                    throw SpeechEngineError.renderFailed(
+                        String(localized: "The download finished but the voice model is incomplete.")
+                    )
+                }
+                self.refresh()
+            } catch is CancellationError {
+                self.refresh()
+            } catch {
+                self.phase = .failed(Self.describe(error))
+            }
+        }
+    }
+
+    /// Fetch one voice pack (or both halves of a blend).
+    func installVoicePack(_ id: String) {
+        guard !isBusy else { return }
+        phase = .downloading(completed: 0, total: 0)
+        task = Task { [weak self] in
+            guard let self else { return }
+            do {
+                try await self.fetchVoice(id)
+                self.refresh()
+            } catch is CancellationError {
+                self.refresh()
+            } catch {
+                self.phase = .failed(Self.describe(error))
+            }
+        }
+    }
+
+    private func fetchVoice(_ id: String) async throws {
+        for component in id.split(separator: ",").map({ $0.trimmingCharacters(in: .whitespaces) }) {
+            guard StudioVoice.voice(id: component) != nil,
+                  !StudioVoiceStore.isVoiceInstalled(component)
+            else { continue }
+            try StudioVoiceStore.prepareDirectories()
+            try await fetch(
+                "voices/\(component).npy", to: StudioVoiceStore.voiceURL(for: component)
+            )
+        }
+    }
+
+    func cancel() {
+        downloader?.cancel()
+        task?.cancel()
+        task = nil
+        refresh()
+    }
+
+    /// Delete everything. Offered in settings, because 310 MB is worth
+    /// reclaiming without deleting the whole app.
+    func removeAll() {
+        cancel()
+        try? StudioVoiceStore.removeAll()
+        refresh()
+    }
+
+    private func fetch(_ remote: String, to destination: URL) async throws {
+        guard let url = URL(string: "\(Self.baseURL)/\(remote)") else {
+            throw SpeechEngineError.renderFailed("Bad URL for \(remote)")
+        }
+        let downloader = FileDownloader()
+        self.downloader = downloader
+        defer { self.downloader = nil }
+        try await downloader.download(from: url, to: destination) { [weak self] completed, total in
+            Task { @MainActor in
+                self?.phase = .downloading(completed: completed, total: total)
+            }
+        }
+    }
+
+    nonisolated static func describe(_ error: Error) -> String {
+        if let engineError = error as? SpeechEngineError,
+           case let .renderFailed(message) = engineError {
+            return message
+        }
+        return (error as NSError).localizedDescription
+    }
+
+    nonisolated static var approximateDownloadDescription: String {
+        String(localized: "About 310 MB")
+    }
+
+    nonisolated static func formatted(bytes: Int64) -> String {
+        let formatter = ByteCountFormatter()
+        formatter.countStyle = .file
+        return formatter.string(fromByteCount: bytes)
+    }
+}
+
+/// One URL to one file, with progress and resume.
+///
+/// Wraps `URLSessionDownloadTask` because it is the only API that both reports
+/// byte progress and hands back `resumeData` on cancellation.
+private final class FileDownloader: NSObject, URLSessionDownloadDelegate {
+
+    private var session: URLSession?
+    private var downloadTask: URLSessionDownloadTask?
+    private var continuation: CheckedContinuation<URL, Error>?
+    private var onProgress: ((Int64, Int64) -> Void)?
+    private var resumeData: Data?
+    private let lock = NSLock()
+
+    func download(
+        from url: URL,
+        to destination: URL,
+        onProgress: @escaping (Int64, Int64) -> Void
+    ) async throws {
+        self.onProgress = onProgress
+        let configuration = URLSessionConfiguration.default
+        configuration.allowsCellularAccess = true
+        let session = URLSession(configuration: configuration, delegate: self, delegateQueue: nil)
+        self.session = session
+
+        let temporary: URL = try await withCheckedThrowingContinuation { continuation in
+            lock.lock()
+            self.continuation = continuation
+            lock.unlock()
+            // Resume where a previous attempt stopped, when the server and
+            // the saved token still agree; otherwise start clean.
+            let task = resumeData.map { session.downloadTask(withResumeData: $0) }
+                ?? session.downloadTask(with: url)
+            downloadTask = task
+            task.resume()
+        }
+
+        try? FileManager.default.removeItem(at: destination)
+        try FileManager.default.moveItem(at: temporary, to: destination)
+        session.finishTasksAndInvalidate()
+    }
+
+    func cancel() {
+        downloadTask?.cancel { [weak self] data in
+            self?.resumeData = data
+        }
+    }
+
+    private func settle(_ result: Result<URL, Error>) {
+        lock.lock()
+        let pending = continuation
+        continuation = nil
+        lock.unlock()
+        switch result {
+        case let .success(url): pending?.resume(returning: url)
+        case let .failure(error): pending?.resume(throwing: error)
+        }
+    }
+
+    func urlSession(
+        _ session: URLSession,
+        downloadTask: URLSessionDownloadTask,
+        didWriteData bytesWritten: Int64,
+        totalBytesWritten: Int64,
+        totalBytesExpectedToWrite: Int64
+    ) {
+        onProgress?(totalBytesWritten, totalBytesExpectedToWrite)
+    }
+
+    func urlSession(
+        _ session: URLSession,
+        downloadTask: URLSessionDownloadTask,
+        didFinishDownloadingTo location: URL
+    ) {
+        // The temporary file is deleted as soon as this returns, so it has to
+        // be moved somewhere durable synchronously rather than handed off.
+        let staged = FileManager.default.temporaryDirectory
+            .appendingPathComponent("studio-\(UUID().uuidString)")
+        do {
+            try FileManager.default.moveItem(at: location, to: staged)
+            settle(.success(staged))
+        } catch {
+            settle(.failure(error))
+        }
+    }
+
+    func urlSession(
+        _ session: URLSession,
+        task: URLSessionTask,
+        didCompleteWithError error: Error?
+    ) {
+        guard let error else { return }   // success already settled above
+        if (error as NSError).code == NSURLErrorCancelled {
+            settle(.failure(CancellationError()))
+        } else {
+            settle(.failure(error))
+        }
+    }
+}

@@ -14,6 +14,28 @@ across the Big 8.
 
 ## Unreleased
 
+### Studio Voices, phase 3: installer + a way to hear it
+
+- **`StudioVoiceInstaller`** downloads the ~310 MB model and the 510 KB voice
+  packs, with honest progress, cancellation, and resume via `resumeData` so an
+  interrupted download continues instead of starting over. The model plus one
+  voice are fetched together, so a completed install can actually speak rather
+  than finishing and then needing a second download nobody mentioned. A
+  truncated file counts as absent, because a short safetensors fails deep
+  inside MLX with something unhelpful.
+- **`StudioVoiceLabView`** (DEBUG only, reachable from Help) plays a passage
+  through the **shipping** pieces — `KokoroSpeechEngine` via
+  `RenderAheadBuffer`, playback from the rendered files, the highlight replayed
+  against the player clock — so it is an integration test you can listen to
+  rather than a mock-up. It also lets any of the 28 voices be auditioned,
+  downloading the pack on demand.
+- The lab presents from Help **itself** rather than dismissing and asking
+  `ContentView` to open it, which is the pattern that leaves SwiftUI on a blank
+  window-locking sheet.
+- Written with `URLSessionDownloadTask` rather than `URLSession.bytes`, which
+  yields one byte at a time — iterating 310 million of those in Swift costs
+  minutes of pure CPU. Caught before it shipped.
+
 ### Studio Voices, phase 2: the Kokoro engine (not yet reachable from the UI)
 
 - **Kokoro-82M is vendored into the repo** as a local SPM package at

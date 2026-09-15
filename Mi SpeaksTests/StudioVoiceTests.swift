@@ -299,3 +299,56 @@ final class KokoroEngineTests: XCTestCase {
         XCTAssertEqual(words[1].range.location, 3, "the second 'go', not the first again")
     }
 }
+
+final class StudioVoiceInstallerTests: XCTestCase {
+
+    func testProgressFractionIsZeroBeforeATotalIsKnown() {
+        // HuggingFace does not always send Content-Length up front; a
+        // progress bar that jumps to 100% on the first byte is worse than one
+        // that waits.
+        XCTAssertEqual(StudioVoiceInstaller.Phase.downloading(completed: 5, total: 0).fraction, 0)
+        XCTAssertEqual(StudioVoiceInstaller.Phase.notInstalled.fraction, 0)
+        XCTAssertEqual(StudioVoiceInstaller.Phase.verifying.fraction, 0)
+    }
+
+    func testProgressFraction() {
+        XCTAssertEqual(
+            StudioVoiceInstaller.Phase.downloading(completed: 50, total: 200).fraction,
+            0.25, accuracy: 0.0001
+        )
+        XCTAssertEqual(StudioVoiceInstaller.Phase.installed.fraction, 1)
+    }
+
+    func testProgressNeverExceedsOne() {
+        // A resumed download can report more written than the remaining
+        // Content-Length implies.
+        XCTAssertEqual(
+            StudioVoiceInstaller.Phase.downloading(completed: 500, total: 200).fraction, 1
+        )
+    }
+
+    func testEngineErrorsSurfaceTheirOwnMessage() {
+        let message = StudioVoiceInstaller.describe(
+            SpeechEngineError.renderFailed("weights are truncated")
+        )
+        XCTAssertEqual(message, "weights are truncated")
+    }
+
+    func testOtherErrorsFallBackToTheSystemDescription() {
+        let message = StudioVoiceInstaller.describe(
+            NSError(domain: NSURLErrorDomain, code: NSURLErrorNotConnectedToInternet)
+        )
+        XCTAssertFalse(message.isEmpty)
+    }
+
+    @MainActor
+    func testFreshInstallerReportsNotInstalled() {
+        guard !StudioVoiceStore.isModelInstalled else {
+            return   // a dev machine with the model already present
+        }
+        let installer = StudioVoiceInstaller()
+        XCTAssertEqual(installer.phase, .notInstalled)
+        XCTAssertFalse(installer.isBusy)
+        XCTAssertTrue(installer.installedVoices.isEmpty)
+    }
+}
