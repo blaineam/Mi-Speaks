@@ -63,7 +63,6 @@ enum WebsiteSampleRenderer {
             Swift.print("WEBSITE-SAMPLES FAILED: voice model not installed at \(StudioVoiceStore.root.path)")
             return
         }
-        let engine = StudioEngine.shared
         ForegroundState.shared.set(active: true)
         UIApplication.shared.isIdleTimerDisabled = true
         Task { @MainActor in
@@ -81,6 +80,14 @@ enum WebsiteSampleRenderer {
                 }
             }
             DispatchQueue.global(qos: .userInitiated).async {
+                // Resolve the engine here rather than capturing it from the
+                // enclosing scope: `SpeechEngine` is a non-Sendable class
+                // protocol, and this closure is @Sendable. `shared` is an
+                // immutable global and both engines' inits only store
+                // references — Kokoro's deliberately never touches MLX — so
+                // building it on this queue is safe, and every caller still
+                // gets the one engine the singleton exists to guarantee.
+                let engine = StudioEngine.shared
                 PhonemeSupplement.prepare()
                 _ = try? engine.warmUp()
                 renderAll(engine: engine) { Swift.print("WEBSITE-SAMPLES \($0)") }
