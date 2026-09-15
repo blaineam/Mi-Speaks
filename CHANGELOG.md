@@ -29,6 +29,76 @@ someone evaluate the app before paying for it.
 - The installed Studio voices are published to the shared container at launch,
   so Ari can offer them by name instead of guessing what this device has.
 
+### Localization: 2.0 was about to ship in English
+
+- **159 UI strings had never reached the string catalog.** It looked healthy —
+  200 keys, nine languages, no gaps — and it was measuring the wrong thing. A
+  `SWIFT_EMIT_LOC_STRINGS` harvest of the compiler's own keys found that every
+  Studio Voices surface, the installer, the chapter list, the storage screen,
+  the prepare row and the Help copy were absent from it entirely, so none of
+  them had ever been offered for translation. Translated into all eight
+  languages (160 × 8) and verified from the **built** product: each language's
+  `Localizable.strings` in the app bundle resolves all 358 keys. "Studio
+  Voices" is deliberately left untranslated everywhere — it is the product name
+  someone will be hunting for in the app.
+- Checked for the two crash shapes directly rather than trusting lint, which
+  sorts specifiers and cannot see either: no argument-**order** swap on a key
+  with mixed `%lld`/`%@` types, and nothing mixing bare and positional
+  specifiers. The five translations that do reorder arguments all use `%1$`/`%2$`.
+- **Store listing:** the Big 8 were still on 1.x copy and are now 2.0. One
+  correction in all nine locales — PDF page view and chapter navigation were
+  listed under PREMIUM and are not gated on Premium in the code. They are free,
+  they should be, and the listing now says so.
+
+### Say "read" correctly when it means the past tense
+
+- The word the app says most often about itself was mispronounced. Misaki's
+  gold lexicon carries both pronunciations keyed by part of speech — `DEFAULT`
+  "ɹˈid" and `VBD`/`VBN` "ɹˈɛd" — but the Swift port infers a past tense from
+  an "-ed" suffix, and "read" has none, so every lookup fell through to
+  DEFAULT and the engine said "I have reed it".
+- Only three gold entries need context (`read`, `reread`, `wound`; `used`
+  already had its own rule). They are now retagged as participles when a
+  perfect auxiliary or a passive be-form governs them. Punctuation arrives as
+  its own token, so a sentence boundary naturally stops the search.
+- Bare simple past — "she read the book yesterday" — is deliberately left
+  alone: telling it from the present needs a tense-aware tagger, and guessing
+  wrong would break the far more common present tense. `HeteronymTests` pins
+  both the fix and the limitation.
+
+### Fixed: two bugs the simulator exposed
+
+- **The app launched to a blank white screen in the simulator.** A sample
+  showed the main thread parked inside `AVSpeechSynthesisVoice(language:)` in
+  `SpeakEasy.init`, on a dispatch semaphore that never signalled — the
+  accessibility voices service had wedged. The default voice now resolves on a
+  background queue.
+- **The PDF page highlight painted the wrong words.** Measured against a real
+  document, `PDFPage.characterBounds(at:)` does not agree with the
+  `page.string` offsets the importer records: asked for the ten characters of
+  "lighthouse" at the offset where `page.string` has exactly that word, it
+  returned a rect 323 pt wide and two lines tall. `selection(for:)` indexes the
+  same string and returns the word itself, and `selectionsByLine()` keeps a
+  wrapped word from being painted as one slab. The highlight is also repainted
+  on scroll now — it is drawn in view space, and the scroll it triggers to
+  bring a word on screen used to slide the page out from under the paint it had
+  just applied.
+
+### Tooling: Studio Voices in the simulator, and no more blank screenshots
+
+- `StudioVoiceStub` puts `AVSpeechSynthesizer` behind the `SpeechEngine` seam
+  wearing the neural engine's constraints, so the render-ahead buffer, the clip
+  player, the prepared-audio store and the word timings can be driven in the
+  simulator exactly as they are on a device — MLX cannot create a Metal device
+  there, and every Studio surface was gated on that. It cannot reach hardware
+  (`#if targetEnvironment(simulator)`) and stands down under XCTest.
+- `ScreenshotMode` gives the phone and iPad the scene flow the watch app
+  already had, and draws a six-chapter demo book at launch so the chapter list
+  in a capture is the real heading detection running on a real document.
+- The capture rig silently produced four blank frames on a cold-booted
+  simulator. It now waits for the app to actually paint (up to 90 s) and fails
+  hard on a blank shot rather than framing and uploading it.
+
 ### Phase 5: prepare for offline, storage, and Help
 
 - **Prepare for Offline.** `DocumentPreparer` renders a whole document up
