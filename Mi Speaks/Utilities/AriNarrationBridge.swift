@@ -1,0 +1,232 @@
+//
+//  AriNarrationBridge.swift
+//  Mi Speaks
+//
+//  Lending Studio Voices to Ari.
+//
+//  Ari narrates generated films, and until now it did so with
+//  `AVSpeechSynthesizer` — which is instantly recognisable as a computer
+//  reading aloud, over footage somebody spent real money generating. Mi Speaks
+//  already has the neural engine, the voices, the G2P supplement and the
+//  render-ahead machinery; none of that should have to be built a second time
+//  in another app, and a subscriber should not have to hear the system voice
+//  just because the words are somewhere else.
+//
+//  So Ari asks. It leaves a job in the shared App Group container and opens
+//  `mispeaks://render?job=<id>`; this reads it, renders it with whatever engine
+//  the entitlement allows, and writes the audio back beside the request. Ari
+//  never sees a weight, a voice file or a lexicon — only a finished clip.
+//
+//  The premium gate is the same one the export intent uses, checked here rather
+//  than trusted from Ari: an app asking politely for a paid feature is still an
+//  app asking, and the answer has to come from this side.
+//
+
+import AVFoundation
+import Foundation
+import UIKit
+
+enum AriNarrationBridge {
+
+    static let appGroup = "group.com.blaineam.Mi-Speaks"
+
+    /// Where Ari leaves requests and finds answers.
+    private static var inbox: URL? {
+        guard let container = FileManager.default
+            .containerURL(forSecurityApplicationGroupIdentifier: appGroup) else { return nil }
+        return container.appendingPathComponent("Ari/jobs", isDirectory: true)
+    }
+
+    private static var output: URL? {
+        guard let container = FileManager.default
+            .containerURL(forSecurityApplicationGroupIdentifier: appGroup) else { return nil }
+        return container.appendingPathComponent("Ari/out", isDirectory: true)
+    }
+
+    /// The request, and the same file with the answer written into it.
+    struct Job: Codable {
+        var id: String
+        var text: String
+        var voiceID: String?
+        var rate: Double
+        var resultFilename: String?
+        var failure: String?
+    }
+
+    // MARK: Routing
+
+    /// True when this URL was ours. `mispeaks://render?job=<id>`.
+    @discardableResult
+    static func handle(url: URL) -> Bool {
+        guard url.scheme?.lowercased() == AppRouter.scheme,
+              url.host?.lowercased() == "render" else { return false }
+        let components = URLComponents(url: url, resolvingAgainstBaseURL: false)
+        guard let id = components?.queryItems?.first(where: { $0.name == "job" })?.value else {
+            return false
+        }
+        Task { await run(jobID: id) }
+        return true
+    }
+
+    // MARK: Doing the work
+
+    static func run(jobID: String) async {
+        guard let inbox, let output else { return }
+        let request = inbox.appendingPathComponent("\(jobID).json")
+        guard let data = try? Data(contentsOf: request),
+              var job = try? JSONDecoder().decode(Job.self, from: data) else { return }
+
+        try? FileManager.default.createDirectory(at: output, withIntermediateDirectories: true)
+        let destination = output.appendingPathComponent("\(jobID).caf")
+
+        do {
+            try await render(job, to: destination)
+            job.resultFilename = "Ari/out/\(jobID).caf"
+        } catch {
+            job.failure = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
+        }
+
+        // The answer is written beside the request under a name Ari watches for.
+        let answer = inbox.appendingPathComponent("\(jobID).done.json")
+        try? JSONEncoder().encode(job).write(to: answer, options: .atomic)
+    }
+
+    private static func render(_ job: Job, to destination: URL) async throws {
+        let hasPremium = EntitlementManager.userDefaults.bool(forKey: "hasPremium")
+        guard hasPremium else {
+            throw Failure.premiumRequired
+        }
+
+        let voice = job.voiceID ?? defaultStudioVoice()
+        let rate = Float(min(2.0, max(0.5, job.rate * 2)))
+
+        guard StudioVoiceSettings.canUse(voice: voice, hasPremium: hasPremium) else {
+            // A subscriber whose voice is not downloaded yet gets the system
+            // renderer rather than an error: Ari's fallback would be the same
+            // voice, and doing it here saves an app switch to be told no.
+            try await renderWithSystemVoice(job.text, rate: rate, to: destination)
+            return
+        }
+
+        // Metal work is refused unless the app says it is foreground. Opening a
+        // URL brings Mi Speaks forward on iOS, but Ari opens it WITHOUT
+        // activating on the Mac so a six-shot film is not six app switches —
+        // and there the restriction does not apply. Asserted the same way
+        // WebsiteSampleRenderer does for its own headless render.
+        await MainActor.run { ForegroundState.shared.set(active: true) }
+
+        let engine = StudioEngine.make()
+        let sentences = SentenceParser.parse(job.text).map(\.text)
+        let pieces = sentences.isEmpty ? [job.text] : sentences
+
+        var clips: [URL] = []
+        defer { for clip in clips { try? FileManager.default.removeItem(at: clip) } }
+
+        for (index, sentence) in pieces.enumerated() {
+            let trimmed = sentence.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !trimmed.isEmpty else { continue }
+            let clipURL = FileManager.default.temporaryDirectory
+                .appendingPathComponent("ari-narration-\(job.id)-\(index).caf")
+            _ = try await Task.detached(priority: .userInitiated) {
+                try engine.render(sentence: trimmed, voice: voice, rate: rate, to: clipURL)
+            }.value
+            clips.append(clipURL)
+        }
+        guard !clips.isEmpty else { throw Failure.nothingToSay }
+
+        if clips.count == 1 {
+            try? FileManager.default.removeItem(at: destination)
+            try FileManager.default.copyItem(at: clips[0], to: destination)
+        } else {
+            try await join(clips, into: destination)
+        }
+    }
+
+    /// The system synthesiser, for a request that is entitled but cannot reach
+    /// a Studio voice.
+    private static func renderWithSystemVoice(
+        _ text: String, rate: Float, to destination: URL
+    ) async throws {
+        let renderer = TTSRenderer()
+        let voice = AVSpeechSynthesisVoice.speechVoices()
+            .filter { $0.language.hasPrefix("en") }
+            .max { $0.quality.rawValue < $1.quality.rawValue }
+        try await Task.detached(priority: .userInitiated) {
+            try renderer.render(text: text, voice: voice, rate: rate, to: destination)
+        }.value
+    }
+
+    /// Joins the sentence clips into one file, in order.
+    private static func join(_ clips: [URL], into destination: URL) async throws {
+        let composition = AVMutableComposition()
+        guard let track = composition.addMutableTrack(
+            withMediaType: .audio, preferredTrackID: kCMPersistentTrackID_Invalid
+        ) else { throw Failure.couldNotJoin }
+
+        var cursor = CMTime.zero
+        for clip in clips {
+            let asset = AVURLAsset(url: clip)
+            guard let source = try await asset.loadTracks(withMediaType: .audio).first else { continue }
+            let duration = try await asset.load(.duration)
+            try track.insertTimeRange(
+                CMTimeRange(start: .zero, duration: duration), of: source, at: cursor
+            )
+            cursor = CMTimeAdd(cursor, duration)
+        }
+
+        try? FileManager.default.removeItem(at: destination)
+        guard let export = AVAssetExportSession(
+            asset: composition, presetName: AVAssetExportPresetAppleM4A
+        ) else { throw Failure.couldNotJoin }
+        try await export.export(to: destination, as: .m4a)
+    }
+
+    private static func defaultStudioVoice() -> String {
+        EntitlementManager.userDefaults.string(forKey: "MiSpeaks.selectedStudioVoice")
+            ?? StudioVoice.all.first?.id
+            ?? "af_heart"
+    }
+
+    // MARK: Telling Ari what is available
+
+    /// Publishes the installed Studio voices so Ari can offer them by name.
+    ///
+    /// Written on launch rather than asked for, because Ari has no way to query
+    /// this app and a list it cannot see is a list it will not offer.
+    static func publishVoices() {
+        guard let container = FileManager.default
+            .containerURL(forSecurityApplicationGroupIdentifier: appGroup) else { return }
+        let directory = container.appendingPathComponent("Ari", isDirectory: true)
+        try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+
+        struct Published: Codable {
+            let id: String
+            let name: String
+            let language: String?
+        }
+        let installed = StudioVoice.all
+            .filter { StudioVoiceStore.isVoiceInstalled($0.id) }
+            .map { Published(id: $0.id, name: $0.displayName, language: $0.accent.languageCode) }
+
+        let url = directory.appendingPathComponent("voices.json")
+        guard let data = try? JSONEncoder().encode(installed) else { return }
+        try? data.write(to: url, options: .atomic)
+    }
+
+    enum Failure: LocalizedError {
+        case premiumRequired
+        case nothingToSay
+        case couldNotJoin
+
+        var errorDescription: String? {
+            switch self {
+            case .premiumRequired:
+                return String(localized: "Studio Voices need a Mi Speaks subscription.")
+            case .nothingToSay:
+                return String(localized: "There was nothing to read.")
+            case .couldNotJoin:
+                return String(localized: "Couldn't assemble the narration.")
+            }
+        }
+    }
+}

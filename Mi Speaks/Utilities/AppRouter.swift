@@ -29,7 +29,8 @@ final class AppRouter: ObservableObject {
     }
 
     /// Parse a mispeaks:// deep link. Returns the routed speech id, or nil if
-    /// the URL is not a speech link.
+    /// the URL is not a speech link — `mispeaks://render?job=` belongs to
+    /// AriNarrationBridge and is handled before this is called.
     @discardableResult
     func handle(url: URL) -> UUID? {
         guard url.scheme?.lowercased() == Self.scheme,

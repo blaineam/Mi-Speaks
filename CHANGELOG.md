@@ -9,6 +9,26 @@ read-along highlighting, chapter navigation, and a free tier that finally lets
 someone evaluate the app before paying for it.
 
 
+### Studio Voices for Ari Helper
+
+- **Ari Helper can borrow Studio Voices.** Ari narrates the films it generates,
+  and did so with `AVSpeechSynthesizer` — instantly recognisable as a computer
+  reading aloud, over footage somebody paid real money to generate. A
+  subscriber should not hear the system voice just because the words are in a
+  different app, and none of this engine should have to be built a second time.
+  Ari leaves a request in the shared App Group container and opens
+  `mispeaks://render?job=<id>`; `AriNarrationBridge` reads it, renders it, and
+  writes the audio back beside the request. Ari never sees a weight, a voice
+  file or a lexicon — only a finished clip.
+- **The premium gate is checked on this side.** An app asking politely for a
+  paid feature is still an app asking, so the entitlement is read here from the
+  same store the export intent uses rather than trusted from the caller. A
+  subscriber whose chosen voice is not downloaded yet gets the system renderer
+  rather than an error — Ari's own fallback would be the same voice, and doing
+  it here saves an app switch to be told no.
+- The installed Studio voices are published to the shared container at launch,
+  so Ari can offer them by name instead of guessing what this device has.
+
 ### Phase 5: prepare for offline, storage, and Help
 
 - **Prepare for Offline.** `DocumentPreparer` renders a whole document up

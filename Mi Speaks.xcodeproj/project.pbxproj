@@ -140,6 +140,7 @@
 		B131FE67F301710FFF065919 /* SpeechCloudStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC87F3ABB42864B22FE850B4 /* SpeechCloudStore.swift */; };
 		B1C744383A070A1AA1D28444 /* TTSRenderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2261326978C23B3AF88E1816 /* TTSRenderer.swift */; };
 		B37E2F2576920BC2AA102F2D /* AppRouter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10DD7EDA0025D32B18D7A5F8 /* AppRouter.swift */; };
+		AB10000000000000000002 /* AriNarrationBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB10000000000000000001 /* AriNarrationBridge.swift */; };
 		B4072774ADCD6F52BBFA177D /* WatchPlayerModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 39DDB020CBC488381DE5006F /* WatchPlayerModel.swift */; };
 		B825B4B2EB290E068D648F32 /* IntentEntitiesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 09629773FE892C3681EABE38 /* IntentEntitiesTests.swift */; };
 		BBE829CDB4A9CC17A56AF573 /* SentenceParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = EFE95A26ACB08FB6DC39743A /* SentenceParser.swift */; };
@@ -158,6 +159,7 @@
 		D214279F087D757FF786123D /* Mi Speaks Widgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 72D46386AAEDC063B8776196 /* Mi Speaks Widgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		D280377A79CA53BEA0091524 /* SettingsIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 57D5D66FA71B833976E6A371 /* SettingsIntents.swift */; };
 		D4FFC2702B4B9A96F199B3C9 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 86AAD31923F3F11D476978BF /* Localizable.xcstrings */; };
+		0DA5C9022E7810B300AB1234 /* AppShortcuts.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 0DA5C9012E7810B300AB1234 /* AppShortcuts.xcstrings */; };
 		DD7EB1EBCEF24195ACFE57BF /* VoiceEntity.swift in Sources */ = {isa = PBXBuildFile; fileRef = D3FDDE082F2963FDB1103B4E /* VoiceEntity.swift */; };
 		E109EC79538D4D6885335C4A /* ProgressSyncStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 67BD030A19E86B88CD6492AD /* ProgressSyncStore.swift */; };
 		F2B4A479116ECB638EBC996F /* WatchSpeechStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D18F0295A5A92DF2AC77482 /* WatchSpeechStore.swift */; };
@@ -296,6 +298,7 @@
 		0DC7D7C22A6355A50065EE97 /* Preview Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = "Preview Assets.xcassets"; sourceTree = "<group>"; };
 		0DFC24402A6641D8001AECB8 /* HelpView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HelpView.swift; sourceTree = "<group>"; };
 		10DD7EDA0025D32B18D7A5F8 /* AppRouter.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AppRouter.swift; sourceTree = "<group>"; };
+		AB10000000000000000001 /* AriNarrationBridge.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AriNarrationBridge.swift; sourceTree = "<group>"; };
 		1D4DD6507BC7B34971B98974 /* SpeechEntity.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SpeechEntity.swift; sourceTree = "<group>"; };
 		1FBB3F79D8C59F2213C4DCB9 /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = Platforms/WatchOS.platform/Developer/SDKs/WatchOS11.0.sdk/System/Library/Frameworks/Foundation.framework; sourceTree = DEVELOPER_DIR; };
 		2261326978C23B3AF88E1816 /* TTSRenderer.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TTSRenderer.swift; sourceTree = "<group>"; };
@@ -316,6 +319,7 @@
 		7BF933E4A637AA6D42542BA7 /* PlaybackIntents.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PlaybackIntents.swift; sourceTree = "<group>"; };
 		7F4B2B84BCD9AA830EE652DD /* Assets.xcassets */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		86AAD31923F3F11D476978BF /* Localizable.xcstrings */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
+		0DA5C9012E7810B300AB1234 /* AppShortcuts.xcstrings */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.json.xcstrings; path = AppShortcuts.xcstrings; sourceTree = "<group>"; };
 		9A3948F1C404AEFA3BA2C439 /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		A2130EF8E9B394ABAAE14F50 /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS18.0.sdk/System/Library/Frameworks/Foundation.framework; sourceTree = DEVELOPER_DIR; };
 		A4C9E5392960438A945C17DF /* AppStoreRatingManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppStoreRatingManager.swift; sourceTree = "<group>"; };
@@ -556,6 +560,7 @@
 				67BD030A19E86B88CD6492AD /* ProgressSyncStore.swift */,
 				CC87F3ABB42864B22FE850B4 /* SpeechCloudStore.swift */,
 				10DD7EDA0025D32B18D7A5F8 /* AppRouter.swift */,
+				AB10000000000000000001 /* AriNarrationBridge.swift */,
 				EFE95A26ACB08FB6DC39743A /* SentenceParser.swift */,
 				2261326978C23B3AF88E1816 /* TTSRenderer.swift */,
 				C0DE0001AB10C0DE0001AB10 /* VoiceCatalog.swift */,
@@ -625,6 +630,7 @@
 				0DC7D7C12A6355A50065EE97 /* Preview Content */,
 				683458ED7EA327C8BC4E4B12 /* AppIntents */,
 				86AAD31923F3F11D476978BF /* Localizable.xcstrings */,
+				0DA5C9012E7810B300AB1234 /* AppShortcuts.xcstrings */,
 			);
 			path = "Mi Speaks";
 			sourceTree = "<group>";
@@ -971,6 +977,7 @@
 				0D4F51422BB5196F00E4B84B /* PrivacyInfo.xcprivacy in Resources */,
 				0DC7D7C02A6355A50065EE97 /* Assets.xcassets in Resources */,
 				D4FFC2702B4B9A96F199B3C9 /* Localizable.xcstrings in Resources */,
+				0DA5C9022E7810B300AB1234 /* AppShortcuts.xcstrings in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -1022,6 +1029,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				AB10000000000000000002 /* AriNarrationBridge.swift in Sources */,
 				0DA093C82A6476660002641F /* UIApplication+Ext.swift in Sources */,
 				0D2F44D52A662553006A5C05 /* PurchaseManager.swift in Sources */,
 				0D64F2D12A64509900AC9862 /* SpeakEasy.swift in Sources */,

@@ -44,6 +44,8 @@ struct MiSpeaksApp: App {
                     await purchaseManager.updatePurchasedProducts()
                 }
                 .task {
+                    // So Ari can list the voices this device actually has.
+                    AriNarrationBridge.publishVoices()
                     #if DEBUG
                     // Gated re-render of the website's voice samples; see
                     // WebsiteSampleRenderer. No-op without the launch argument.
@@ -51,6 +53,10 @@ struct MiSpeaksApp: App {
                     #endif
                 }
                 .onOpenURL { url in
+                    // Ari's narration requests come in on the same scheme.
+                    // Tried first because a render link is not a speech link and
+                    // the router would otherwise drop it silently.
+                    guard !AriNarrationBridge.handle(url: url) else { return }
                     AppRouter.shared.handle(url: url)
                 }
                 .onContinueUserActivity(CSSearchableItemActionType) { activity in
