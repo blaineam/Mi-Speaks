@@ -218,11 +218,33 @@ Mi Speaks already proves this shape on watchOS, where each sentence is rendered
 to a temp file, played with `AVAudioPlayer`, and the word highlight is replayed
 against `AVAudioPlayer.currentTime`.
 
-The one path that might keep synthesizing in the background is the **segmented
-CoreML model**, which runs ALBERT + decoder on the ANE and the two LSTM stages
-on CPU — no Metal, so the restriction above should not apply. That is unverified
-and must be tested before anything depends on it. If it holds, a
-`BGProcessingTask` could prepare chapters overnight on a charger.
+### The CoreML/ANE path was the hoped-for escape hatch. It is not viable.
+
+The segmented CoreML model runs ALBERT + decoder on the ANE and the two LSTM
+stages on CPU — no Metal, so the background restriction should not apply to it.
+Tested on the device, pinned to `.cpuAndNeuralEngine`. It fails on its own
+merits, before the background question is even reached:
+
+| | |
+| --- | --- |
+| First load (ANE compile of 4 packages) | **1,896 s — 31.6 minutes** |
+| `maxPhonemeCount` | **62** (the MLX path allows **510**) |
+| Resident cost | ~2 GB (jetsam headroom 3295 MB → 1288 MB) |
+| Stability | died during or just after load on **3 of 3** attempts, including with the compile cached |
+
+**`maxPhonemeCount = 62` is the disqualifying one.** That is roughly ten words
+per forward pass, a fixed input shape baked into the conversion rather than
+something a flag changes. Every sentence would be synthesized as disconnected
+ten-word fragments, putting an audible prosodic seam every few seconds — fatal
+for a read-along book app. The 31-minute compile and the 2 GB footprint merely
+confirm it.
+
+So there is **no background-capable neural engine on iPhone**. The prepare-ahead
+buffer is not a fallback to a second engine; it is the entire design, and has to
+be deep enough on its own.
+
+(The compile is cached in `Library/Caches/<bundle>/com.apple.e5rt.e5bundlecache`
+and does survive relaunch — the repeat deaths were not recompiles.)
 
 ## Next steps, in order
 

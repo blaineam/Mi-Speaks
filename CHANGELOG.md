@@ -67,6 +67,14 @@ the app was killed after a single sentence — `GPU.set(cacheLimit:)` plus
 `clearCache()` after every render made 175+ consecutive renders run flat.
 Battery is still unmeasured (the run that completed was on a charger).
 
+**The CoreML/ANE escape hatch is closed.** Tested on device pinned to
+`.cpuAndNeuralEngine`: first load takes **31.6 minutes** to compile for the
+Neural Engine, it costs ~2 GB resident, it died on 3 of 3 attempts, and
+decisively its **`maxPhonemeCount` is 62 against MLX's 510** — ten words per
+forward, a fixed input shape that would put an audible seam every few seconds.
+There is no background-capable neural engine on iPhone, so the prepare-ahead
+buffer is the whole design rather than a fallback.
+
 Also established: **GPU inference cannot run in the background on iPhone.**
 Metal work from a backgrounded app is aborted
 (`kIOGPUCommandBufferCallbackErrorBackgroundExecutionNotPermitted`), and iOS
