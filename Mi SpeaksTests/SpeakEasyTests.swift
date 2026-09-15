@@ -14,11 +14,11 @@ final class SpeakEasyTests: XCTestCase {
 
     var speakEasy: SpeakEasy!
 
-    override func setUpWithError() throws {
+    override func setUp() async throws {
         speakEasy = SpeakEasy()
     }
 
-    override func tearDownWithError() throws {
+    override func tearDown() async throws {
         speakEasy.stop()
         speakEasy = nil
     }
@@ -352,13 +352,13 @@ final class ExportContainerTests: XCTestCase {
 
     private var tempDir: URL!
 
-    override func setUpWithError() throws {
+    override func setUp() async throws {
         tempDir = FileManager.default.temporaryDirectory
             .appendingPathComponent("ExportContainerTests_\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: tempDir, withIntermediateDirectories: true)
     }
 
-    override func tearDownWithError() throws {
+    override func tearDown() async throws {
         try? FileManager.default.removeItem(at: tempDir)
         tempDir = nil
     }
