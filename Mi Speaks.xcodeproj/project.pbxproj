@@ -115,6 +115,7 @@
 		B11D0041AB10C0DE0041AB10 /* StudioVoice.swift in Sources */ = {isa = PBXBuildFile; fileRef = B11D0040AB10C0DE0040AB10 /* StudioVoice.swift */; };
 		B11D0043AB10C0DE0043AB10 /* KokoroSpeechEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = B11D0042AB10C0DE0042AB10 /* KokoroSpeechEngine.swift */; };
 		B11D0045AB10C0DE0045AB10 /* StudioVoiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B11D0044AB10C0DE0044AB10 /* StudioVoiceTests.swift */; };
+		C7A1B0E0571C4A1E90D30006 /* HeteronymTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C7A1B0E0571C4A1E90D30005 /* HeteronymTests.swift */; };
 		B11D0048AB10C0DE0048AB10 /* Kokoro in Frameworks */ = {isa = PBXBuildFile; productRef = B11D0046AB10C0DE0046AB10 /* Kokoro */; };
 		B11D0049AB10C0DE0049AB10 /* Misaki in Frameworks */ = {isa = PBXBuildFile; productRef = B11D0047AB10C0DE0047AB10 /* Misaki */; };
 		B11D0051AB10C0DE0051AB10 /* StudioVoiceInstaller.swift in Sources */ = {isa = PBXBuildFile; fileRef = B11D0050AB10C0DE0050AB10 /* StudioVoiceInstaller.swift */; };
@@ -341,6 +342,7 @@
 		B11D0040AB10C0DE0040AB10 /* StudioVoice.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = StudioVoice.swift; sourceTree = "<group>"; };
 		B11D0042AB10C0DE0042AB10 /* KokoroSpeechEngine.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = KokoroSpeechEngine.swift; sourceTree = "<group>"; };
 		B11D0044AB10C0DE0044AB10 /* StudioVoiceTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = StudioVoiceTests.swift; sourceTree = "<group>"; };
+		C7A1B0E0571C4A1E90D30005 /* HeteronymTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = HeteronymTests.swift; sourceTree = "<group>"; };
 		B11D0050AB10C0DE0050AB10 /* StudioVoiceInstaller.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = StudioVoiceInstaller.swift; sourceTree = "<group>"; };
 		B11D0052AB10C0DE0052AB10 /* StudioVoiceLabView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = StudioVoiceLabView.swift; sourceTree = "<group>"; };
 		B11D0060AB10C0DE0060AB10 /* ClipPlayer.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ClipPlayer.swift; sourceTree = "<group>"; };
@@ -688,6 +690,7 @@
 				B11D0014AB10C0DE0014AB10 /* PhonemeSupplementTests.swift */,
 				B11D0026AB10C0DE0026AB10 /* SpeechEngineTests.swift */,
 				B11D0044AB10C0DE0044AB10 /* StudioVoiceTests.swift */,
+				C7A1B0E0571C4A1E90D30005 /* HeteronymTests.swift */,
 				B11D0062AB10C0DE0062AB10 /* ClipPlayerTests.swift */,
 				B11D0088AB10C0DE0088AB10 /* PDFStructureTests.swift */,
 				B11D00A6AB10C0DE00A6AB10 /* PreparedAudioTests.swift */,
@@ -1090,6 +1093,7 @@
 				B11D0015AB10C0DE0015AB10 /* PhonemeSupplementTests.swift in Sources */,
 				B11D0027AB10C0DE0027AB10 /* SpeechEngineTests.swift in Sources */,
 				B11D0045AB10C0DE0045AB10 /* StudioVoiceTests.swift in Sources */,
+				C7A1B0E0571C4A1E90D30006 /* HeteronymTests.swift in Sources */,
 				B11D0063AB10C0DE0063AB10 /* ClipPlayerTests.swift in Sources */,
 				B11D0089AB10C0DE0089AB10 /* PDFStructureTests.swift in Sources */,
 				B11D00A7AB10C0DE00A7AB10 /* PreparedAudioTests.swift in Sources */,

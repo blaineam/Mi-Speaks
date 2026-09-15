@@ -153,6 +153,28 @@ public final class G2P {
             return true
         }
 
+        // Past participles of verbs whose past form is spelled exactly like the
+        // base form. `mapTag` cannot see these — it infers VBD from an "-ed"
+        // suffix and "read" has none — so the lexicon fell through to its
+        // DEFAULT entry and said "reed" in "I have read it". Only four gold
+        // entries hinge on VBD/VBN at all (read, reread, used, wound); "used"
+        // already has its own rule in `getSpecialCase`, which leaves three.
+        //
+        // Only certain contexts are claimed: a perfect auxiliary ("have read",
+        // "had never read") or a passive be-form ("was read aloud"). Bare
+        // simple past — "she read the book yesterday" — needs a tense-aware
+        // tagger and is deliberately left alone, because guessing it wrong
+        // would break the far more common present tense.
+        if !slices.isEmpty {
+            let lowercased = slices.map { String(text[$0.range]).lowercased() }
+            for index in slices.indices where Self.contextualPastForms.contains(lowercased[index]) {
+                guard Self.precededByPerfectOrPassiveAuxiliary(lowercased, before: index) else {
+                    continue
+                }
+                slices[index] = Slice(range: slices[index].range, tag: "VBN")
+            }
+        }
+
         var tokens: [MToken] = []
         tokens.reserveCapacity(slices.count)
 
@@ -486,6 +508,48 @@ public final class G2P {
         let nsWord = word as NSString
         let matches = subtokenRegex.matches(in: word, range: NSRange(location: 0, length: nsWord.length))
         return matches.map { nsWord.substring(with: $0.range) }
+    }
+
+    /// Words spelled the same in the base form and the past participle, whose
+    /// lexicon entry pronounces the two differently.
+    private static let contextualPastForms: Set<String> = ["read", "reread", "wound"]
+
+    /// Auxiliaries that force the verb after them into its past participle —
+    /// perfect ("have read") and passive ("was read").
+    private static let participleAuxiliaries: Set<String> = [
+        "have", "has", "had", "having", "'ve", "\u{2019}ve", "'d", "\u{2019}d",
+        "am", "is", "are", "was", "were", "be", "been", "being",
+        "'s", "\u{2019}s", "'re", "\u{2019}re", "'m", "\u{2019}m",
+    ]
+
+    /// Words that can sit between the auxiliary and the participle without
+    /// changing which one governs it: negation, common adverbs, and the subject
+    /// of an inverted question ("Have you read it?"). Anything else — including
+    /// punctuation, which arrives as its own token and so ends a sentence for
+    /// this purpose — stops the search.
+    private static let participleInterveners: Set<String> = [
+        "not", "n't", "\u{2019}t", "never", "already", "just", "also", "still",
+        "only", "ever", "yet", "both", "all", "half", "since", "recently",
+        "previously", "widely", "often", "always", "actually", "really",
+        "finally", "once", "twice",
+        "i", "you", "he", "she", "it", "we", "they", "who",
+    ]
+
+    private static func precededByPerfectOrPassiveAuxiliary(
+        _ words: [String], before index: Int
+    ) -> Bool {
+        var cursor = index - 1
+        var skipped = 0
+        // Two interveners covers "had not yet read"; beyond that the auxiliary
+        // is probably governing something else entirely.
+        while cursor >= 0, skipped <= 2 {
+            let word = words[cursor]
+            if participleAuxiliaries.contains(word) { return true }
+            guard participleInterveners.contains(word) || word.hasSuffix("ly") else { return false }
+            cursor -= 1
+            skipped += 1
+        }
+        return false
     }
 
     private static func mapTag(tokenText: String, tag: NLTag?) -> String {
