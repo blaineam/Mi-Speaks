@@ -26,7 +26,10 @@ library and reading position across devices via iCloud.
 - Export speeches to audio files, fully offline (Premium)
 - Spotlight search of speech content with jump-back-in deep links
 - Shortcuts/Siri App Intents: import, play/pause/resume, set voice/speed,
-  render text or sentence ranges to audio files, get/set settings
+  render text or sentence ranges to audio files, get/set settings. The two
+  App Shortcuts (Play, Import) carry spoken invocation phrases in all nine
+  languages via `AppShortcuts.xcstrings` — Siri matches phrases literally, so
+  each locale gets idiomatic utterances rather than translated English
 - Resume Reading widget (home screen + lock screen, small through large)
   with Smart Stack relevance — brand-pink in every state (the shared
   `AccentColor` asset, read by name so the WidgetKit accent override can't

@@ -29,6 +29,28 @@ someone evaluate the app before paying for it.
 - The installed Studio voices are published to the shared container at launch,
   so Ari can offer them by name instead of guessing what this device has.
 
+### Siri only understood English
+
+- **The App Shortcut phrases were never localized.** The UI reached eight
+  languages; the six spoken phrases behind the Play and Import shortcuts did
+  not, because they land in an `AppShortcuts` stringsdata table of their own
+  and the project had no `AppShortcuts.xcstrings` for it to compile — a German
+  user had to say "Play Mi Speaks" for a shortcut sitting in a German
+  Spotlight. Added the catalog and wrote all six phrases for de, es, fr, it,
+  ja, ko, pt-BR and zh-Hans.
+- Written as things people actually say, not translated English, because Siri
+  matches the phrase literally: `${applicationName} abspielen`,
+  `${applicationName}で読み上げを再開`, `用 ${applicationName} 开始朗读`.
+  Korean sticks to the invariant particles (`에`/`에서`) so a Latin-script app
+  name never lands on the wrong one. The verbs match the shortcut tiles the
+  catalog already ships — fr *Lire*, ja *読み込む*, ko *가져오기*.
+- Verified from the **built** product rather than the catalog: `xcstringstool`
+  emits `AppShortcuts.strings` into all nine `.lproj`s and every key resolves
+  with its `${applicationName}` token intact, and `appintentsnltrainingprocessor`
+  now reports `Training …` for each of the nine locales and archives nine
+  `nlu.appintents` models. Zero warnings from the AppIntents validators, which
+  is the thing that would have failed App Store validation.
+
 ### Localization: 2.0 was about to ship in English
 
 - **159 UI strings had never reached the string catalog.** It looked healthy —
