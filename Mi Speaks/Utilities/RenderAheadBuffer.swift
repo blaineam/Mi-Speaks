@@ -98,6 +98,24 @@ final class RenderAheadBuffer {
         let sentences: [String]
         let voice: String
         let rate: Float
+        /// Key into `PreparedAudioStore` when this document has been prepared
+        /// for offline. A hit costs a file check instead of a render, which is
+        /// the entire point of preparing.
+        var preparedKey: String?
+
+        init(
+            speechID: UUID,
+            sentences: [String],
+            voice: String,
+            rate: Float,
+            preparedKey: String? = nil
+        ) {
+            self.speechID = speechID
+            self.sentences = sentences
+            self.voice = voice
+            self.rate = rate
+            self.preparedKey = preparedKey
+        }
     }
 
     private let engine: SpeechEngine
@@ -212,16 +230,44 @@ final class RenderAheadBuffer {
     /// the foreground) or there is nothing left to render. A player that has
     /// run dry needs to distinguish "hold on" from "this is not coming".
     var canMakeProgress: Bool {
+        lock.lock()
+        let request = self.request
+        let busy = working
+        lock.unlock()
+        guard let request else { return false }
+        // Prepared audio needs no permission, so a prepared document keeps
+        // playing in the background where an unprepared one cannot.
+        if let key = request.preparedKey, PreparedAudioStore.manifest(for: key) != nil {
+            return true
+        }
         guard engine.canRenderNow else { return false }
         lock.lock(); defer { lock.unlock() }
-        guard let request else { return false }
-        return working || nextIndexToRender(for: request) != nil
+        return busy || nextIndexToRender(for: request) != nil
     }
 
     // MARK: - Work loop
 
     /// Render the next missing sentence, if one is wanted and allowed.
     private func pump() {
+        // Prepared audio first, and BEFORE the permission gate: a prepared
+        // clip needs no rendering, so refusing to serve it because rendering
+        // is forbidden would defeat the entire point of preparing for offline.
+        // Looped rather than recursive — a fully prepared document would
+        // otherwise recurse once per sentence in the look-ahead window.
+        while true {
+            lock.lock()
+            guard !working, let request, let next = nextIndexToRender(for: request) else {
+                lock.unlock(); break
+            }
+            guard let key = request.preparedKey,
+                  let manifest = PreparedAudioStore.manifest(for: key),
+                  let prepared = PreparedAudioStore.clip(for: key, index: next, manifest: manifest)
+            else { lock.unlock(); break }
+            clips[next] = prepared
+            lock.unlock()
+            onClipReady?(prepared)
+        }
+
         lock.lock()
         guard !working, let request else { lock.unlock(); return }
         guard let next = nextIndexToRender(for: request) else { lock.unlock(); return }
@@ -241,7 +287,10 @@ final class RenderAheadBuffer {
     }
 
     private func renderOne(index: Int, request: Request, generation currentGeneration: Int) {
+        // Prepared clips are taken in `pump()`, before the permission gate,
+        // so anything reaching here genuinely has to be rendered.
         var result: RenderedClip?
+
         // Whether this attempt was abandoned for lack of permission rather
         // than because the sentence itself is bad. The distinction matters:
         // a permission failure is transient and MUST be retried when the app

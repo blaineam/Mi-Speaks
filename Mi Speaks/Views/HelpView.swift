@@ -9,6 +9,7 @@ import SwiftUI
 
 import MillerKit
 struct HelpView: View {
+    @State private var showStorage = false
 #if DEBUG
     @State private var showStudioLab = false
 #endif
@@ -27,6 +28,12 @@ struct HelpView: View {
                         .font(.title)
                         .bold()
                     Divider()
+                    Text("Studio Voices (Premium):")
+                        .bold()
+                    Text("Studio Voices are neural voices that run entirely on this device — far more natural than the built-in ones, and completely offline. They need a one-time download of about 325 MB, which includes all 28 voices.")
+                    Text("Because they are generated rather than spoken live, Mi Speaks renders a few minutes ahead while you read. That is why playback keeps going when the screen locks, and why a brand-new document takes a moment to get going.")
+                    Text("For a commute or a flight, use Prepare for Offline on a document first — that renders the whole thing up front so nothing has to be generated while you listen.")
+                    Spacer(minLength: 10)
                     Text("Download Additional Voices:")
                         .bold()
                     Text("To download more voices with different accents and quality levels:")
@@ -227,7 +234,7 @@ struct HelpView: View {
                     Text("Free vs Premium:")
                         .bold()
                     Text("• Free: read documents of any length, with up to \(FreeTier.savedSpeechLimit) saved in your library")
-                    Text("• Premium: unlimited library, every playback speed plus Turbo, audio export, and iCloud sync across iPhone, iPad and Apple Watch")
+                    Text("• Premium: Studio Voices, unlimited library, every playback speed plus Turbo, audio export, and iCloud sync across iPhone, iPad and Apple Watch")
                 }
                 Group {
                     Spacer(minLength: 24)
@@ -249,6 +256,14 @@ struct HelpView: View {
                     .padding(.vertical, 8)
                     Spacer(minLength: 16)
 #endif
+                    Button {
+                        showStorage = true
+                    } label: {
+                        Label("Storage", systemImage: "internaldrive")
+                            .font(.body)
+                    }
+                    .padding(.vertical, 8)
+                    Spacer(minLength: 16)
                     Text("Feedback & Support")
                         .font(.title)
                         .bold()
@@ -269,6 +284,11 @@ struct HelpView: View {
             })
         }.padding()
             .font(.title)
+            .sheet(isPresented: $showStorage) {
+                NavigationStack {
+                    StorageSettingsView()
+                }
+            }
 #if DEBUG
             .sheet(isPresented: $showStudioLab) {
                 NavigationStack { StudioVoiceLabView() }

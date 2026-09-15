@@ -142,11 +142,13 @@ final class ClipPlayer {
         sentences: [String],
         at index: Int,
         voice: String,
-        rate: Float
+        rate: Float,
+        preparedKey: String? = nil
     ) {
         Self.onMain { [weak self] in
             self?.startOnMain(
-                speechID: speechID, sentences: sentences, at: index, voice: voice, rate: rate
+                speechID: speechID, sentences: sentences, at: index,
+                voice: voice, rate: rate, preparedKey: preparedKey
             )
         }
     }
@@ -156,7 +158,8 @@ final class ClipPlayer {
         sentences: [String],
         at index: Int,
         voice: String,
-        rate: Float
+        rate: Float,
+        preparedKey: String?
     ) {
         stopOnMain()
         guard !sentences.isEmpty else { return }
@@ -167,7 +170,10 @@ final class ClipPlayer {
         self.rate = rate
 
         buffer.begin(
-            .init(speechID: speechID, sentences: sentences, voice: voice, rate: 1.0),
+            .init(
+                speechID: speechID, sentences: sentences, voice: voice,
+                rate: 1.0, preparedKey: preparedKey
+            ),
             startingAt: self.index
         )
         isPlaying = true

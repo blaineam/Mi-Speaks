@@ -51,6 +51,7 @@ struct ContentView: View {
     @State private var showChapters = false
     @State private var pdfJumpToken = 0
     @State private var pdfJumpTarget: Int?
+    @StateObject private var preparer = DocumentPreparer()
     /// True while this device has nothing but Compact voices in the user's
     /// language — the state in which the app sounds its worst.
     @State private var needsBetterVoice = false
@@ -140,6 +141,11 @@ struct ContentView: View {
                 Spacer()
             }
             .font(.title)
+            if StudioVoiceSettings.canUse(
+                voice: selectedVoiceName, hasPremium: entitlementManager.hasPremium
+            ), !spek.speech.isEmpty, !spek.isPreparingStudioVoice {
+                offlinePrepareRow
+            }
             if spek.isPreparingStudioVoice {
                 HStack(spacing: 10) {
                     ProgressView().controlSize(.small)
@@ -724,6 +730,52 @@ struct ContentView: View {
         }
     }
     
+    /// Render the whole document now so it plays without the app open.
+    ///
+    /// Rendering is only legal while the app is foreground, so this is what
+    /// makes a commute or a flight work: afterwards the buffer finds every
+    /// sentence already done and needs no permission at all.
+    @ViewBuilder
+    private var offlinePrepareRow: some View {
+        switch preparer.phase {
+        case let .preparing(done, total):
+            HStack(spacing: 10) {
+                ProgressView(value: preparer.phase.fraction).frame(maxWidth: 120)
+                Text("Preparing \(done) of \(total)")
+                    .font(.caption.monospacedDigit())
+                    .foregroundStyle(.secondary)
+                Spacer()
+                Button("Stop") { preparer.cancel() }.font(.caption)
+            }
+            .padding(.bottom, 4)
+        case let .paused(done, total):
+            Text("Paused at \(done) of \(total) — preparing needs Mi Speaks open.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .padding(.bottom, 4)
+        case .finished:
+            Label("Ready to listen offline", systemImage: "checkmark.circle.fill")
+                .font(.caption)
+                .foregroundStyle(.green)
+                .padding(.bottom, 4)
+        case let .failed(message):
+            Text(message).font(.caption).foregroundStyle(.orange).padding(.bottom, 4)
+        case .idle:
+            Button {
+                preparer.prepare(
+                    speechID: spek.speechId,
+                    text: spek.speech,
+                    sentences: SentenceParser.parse(spek.speech).map(\.text),
+                    voice: selectedVoiceName
+                )
+            } label: {
+                Label("Prepare for Offline", systemImage: "arrow.down.circle")
+                    .font(.caption.weight(.semibold))
+            }
+            .padding(.bottom, 4)
+        }
+    }
+
     /// The nudge toward Apple's free Enhanced/Premium voice downloads, shown
     /// only while the device has nothing but Compact voices in the user's
     /// language. Inline rather than modal — see `refreshVoiceQualityBanner`.

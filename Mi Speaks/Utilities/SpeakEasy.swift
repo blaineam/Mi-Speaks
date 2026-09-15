@@ -961,7 +961,10 @@ internal class SpeakEasy: NSObject, ObservableObject {
             sentences: allSentences,
             at: currentSentenceIndex,
             voice: voice,
-            rate: turbo ? turboConstant : playbackSpeed
+            rate: turbo ? turboConstant : playbackSpeed,
+            preparedKey: PreparedAudioStore.key(
+                speechID: speechId, voice: voice, text: speech
+            )
         )
     }
 

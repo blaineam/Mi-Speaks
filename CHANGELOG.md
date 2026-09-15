@@ -14,6 +14,42 @@ across the Big 8.
 
 ## Unreleased
 
+### Phase 5: prepare for offline, storage, and Help
+
+- **Prepare for Offline.** `DocumentPreparer` renders a whole document up
+  front into a durable `PreparedAudioStore`, with progress, cancellation and
+  **resume** — interrupted at sentence 900 of 1000 it continues at 900 rather
+  than starting over, and the manifest is saved every 10 sentences so a crash
+  loses at most a few. `RenderAheadBuffer` checks prepared audio before
+  rendering, and **a prepared document plays even when rendering is
+  forbidden**, which is what makes a locked screen or a flight work rather
+  than depending on how much happened to be buffered.
+- Prepared audio is keyed by speech **and** voice **and** text content, so
+  editing the text or changing voice re-renders instead of serving audio that
+  no longer matches.
+- **Storage screen** (Help → Storage) showing the three things that now
+  occupy real space — the voice model, imported PDFs, prepared audio — each
+  with a Clear action. Until now none of them were visible, let alone
+  reclaimable.
+- **Help** explains Studio Voices: what the download is, why a new document
+  takes a moment to get going, why playback survives a screen lock, and that
+  Prepare for Offline is the thing to use before a commute. The Free vs
+  Premium line now leads with Studio Voices.
+
+### Fixed
+
+- **Prepared audio was ignored whenever rendering was forbidden** — exactly
+  the case it exists for. `pump()` bailed on the foreground permission gate
+  before reaching the prepared-clip check, so a prepared document still went
+  silent on a locked screen. Prepared clips are now taken before the gate, in
+  a loop rather than recursively, since a fully prepared document would
+  otherwise recurse once per sentence in the look-ahead window.
+- `clearPDFs` claimed in a comment to prune orphans while actually clearing
+  everything, and carried a dead variable. The clearing is correct for a
+  button labelled "Clear" — the footer already says the text survives and page
+  view needs a re-import — so the comment was corrected to match, not the
+  other way round.
+
 ### PDF page view and chapter navigation
 
 - **`PDFStructure` + `PDFImporter`** keep what import used to throw away: a
