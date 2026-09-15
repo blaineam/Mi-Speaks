@@ -2,17 +2,12 @@
 
 All notable changes to Mi Speaks are documented here.
 
-## [1.6.1]
+## [2.0.0] — Studio Voices
 
-### Changed
-- **MillerKit 1.1.0** — real app version in About (not the package’s), suite privacy URL, shared support inbox, and tappable support rows that present correctly in Help.
+Mi Speaks 2. Neural voices that run entirely on device, PDF page view with
+read-along highlighting, chapter navigation, and a free tier that finally lets
+someone evaluate the app before paying for it.
 
-## [1.6.2] — 2026-09-01
-
-The watch-audio fix below ships, plus fully localized App Store screenshots
-across the Big 8.
-
-## Unreleased
 
 ### Phase 5: prepare for offline, storage, and Help
 
@@ -661,6 +656,16 @@ users actually pay a TTS app for — was identical free and paid.**
   filter argument, and Mac-mute around capture windows only;
   `docs/appstore-screenshots/MiSpeaks-watch.monkr` (rose-gold Series 11 frame
   on the Coral Voice gradient) frames the set via the shared Monkr pipeline.
+
+## [1.6.1]
+
+### Changed
+- **MillerKit 1.1.0** — real app version in About (not the package’s), suite privacy URL, shared support inbox, and tappable support rows that present correctly in Help.
+
+## [1.6.2] — 2026-09-01
+
+The watch-audio fix below ships, plus fully localized App Store screenshots
+across the Big 8.
 
 ## 1.5.0 — 2026-06-11
 

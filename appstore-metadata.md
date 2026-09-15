@@ -6,42 +6,61 @@
 Mi Speaks
 
 ## subtitle
-Read your PDFs and books aloud
+Neural voices, fully offline
 
 ## description
-Mi Speaks reads your books, articles and documents aloud, highlighting each word as it speaks — entirely on your device, entirely offline.
+Mi Speaks reads your books, articles and documents aloud in voices that sound genuinely human — generated on your device, never in the cloud.
 
-Bring in whatever you want to listen to: paste text, import a PDF, snap a photo of a page, or share anything to Mi Speaks from another app. There is no length limit and no account to create.
+STUDIO VOICES
+Twenty-eight neural voices, American and British, male and female. They run entirely on your iPhone: nothing you read is ever uploaded, and they work in airplane mode. Blend two voices together to make one of your own.
 
-Free, with no time limit:
+READ ALONG
+Every word is highlighted as it is spoken. Import a PDF and you can follow along on the real page, with the word lit where it actually sits — not a transcription of your book, but your book.
+
+FIND YOUR PLACE
+Jump straight to any chapter of an imported PDF. Mi Speaks remembers where you stopped, on every device.
+
+BEFORE A COMMUTE
+Prepare a document for offline listening and the whole thing is rendered up front, so it plays to the end with your screen locked.
+
+FREE, WITH NO TIME LIMIT
 + Read documents of any length
-+ Import from text, PDF, photos of pages, and the share sheet
-+ Live word highlighting as it reads
-+ Background playback, lock screen and CarPlay controls
-+ Keep up to 3 documents in your library, each remembering where you left off
++ Import text, PDFs, photos of pages, and anything from the share sheet
++ Live word highlighting, background playback, lock screen controls
++ Keep 3 documents in your library, each remembering where you left off
 + Resume Reading widget on the home and lock screen
-+ Works with every voice installed on your device — Mi Speaks shows you which ones actually sound good, and how to get Apple's free high-quality voices
-+ Completely offline. Nothing you read is ever uploaded
++ Works completely offline
 
-Premium adds:
-* An unlimited library
-* Your library and reading position in sync across iPhone, iPad and Apple Watch
+PREMIUM ADDS
+* Studio Voices — all 28, on device
+* PDF page view and chapter navigation
+* An unlimited library, in sync across iPhone, iPad and Apple Watch
 * Every playback speed from 0.5x to 2x, plus Turbo
 * Export anything to an audio file you can keep
 
 Premium starts with a 7-day free trial, then Monthly or Yearly. There is also a one-time Lifetime purchase if you would rather not subscribe.
 
-This uses Apple's Standard Terms of Use (EULA): 
+Studio Voices need a one-time download of about 325 MB.
+
+This uses Apple's Standard Terms of Use (EULA):
 https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
 
 ## keywords
-text to speech,read aloud,pdf reader,audiobook,tts,listen,dyslexia,voice,document,export,offline
+text to speech,read aloud,pdf reader,neural voice,audiobook,tts,natural,offline,dyslexia,listen
 
 ## promotional_text
-Read any document aloud, free and offline — now with a 7-day Premium trial.
+Twenty-eight neural voices that run entirely on your device. Free to try for 7 days.
 
 ## whats_new
-Reading is now free, with no length limit at all — bring in a whole book and listen to it. Free also keeps 3 documents in your library with their places marked. Mi Speaks now shows which of your voices actually sound good and how to get Apple's free high-quality ones, and Premium starts with a 7-day free trial.
+Mi Speaks 2 is here, and it sounds completely different.
+
+STUDIO VOICES — 28 neural voices, American and British, generated right on your iPhone. No cloud, no account, works in airplane mode. You can even blend two voices into one of your own.
+
+PDF PAGE VIEW — follow along on the real page of your book, with each word highlighted exactly where it sits. Jump to any chapter.
+
+PREPARE FOR OFFLINE — render a whole document up front so it plays to the end with your screen locked.
+
+Reading is still free, with no length limit, and Premium now starts with a 7-day free trial.
 
 ## marketing_url
 https://wemiller.com/apps/mi-speaks/
