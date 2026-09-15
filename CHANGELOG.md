@@ -14,6 +14,40 @@ across the Big 8.
 
 ## Unreleased
 
+### Studio Voices: fixes from first real use
+
+Six problems, all reported from actually reading with it.
+
+- **Ten-second silence before the first sentences.** Nothing warmed the engine,
+  so the first render paid for a 310 MB weight load, a 12 MB lexicon parse, a
+  2.6 MB dictionary parse AND the one-time ~4.8 s Metal shader compile, all
+  while the user stared at a Play button that had visibly done nothing. Warm-up
+  now happens when a Studio voice is **selected**, off the main thread, with a
+  "Preparing the Studio voice…" line in the reader so the wait is explained.
+  `stop()` also no longer unloads the weights, which made every subsequent
+  Play pay the load again.
+- **No word highlight.** The reader draws the highlight from the active
+  sentence's own `currentWordRange`, not from `currentWordInSentence`, and the
+  clip callback only set the latter. It now sets both, and advances
+  `playbackPosition` per WORD like the live path, so the slider and the saved
+  resume point move inside a sentence instead of jumping a whole one.
+- **Playback stopped after one sentence in the background.** Two causes. The
+  buffer was shallow because rendering was slow (above), and — the real bug —
+  **nothing reconnected the buffer when the app returned to the foreground**,
+  so rendering stopped on the first background trip and never restarted.
+  `ForegroundState` changes now drive `engineAvailabilityChanged()`, the
+  look-ahead window is 600 s rather than 120 s, and the foreground mirror is
+  seeded from the real `applicationState` instead of assumed.
+- **Voice packs downloaded one at a time.** They are ~510 KB each, 14 MB for
+  all 28, against a 310 MB model — so the install now fetches every voice and
+  the whole picker works when it finishes. The chosen voice is fetched first so
+  playback can start while the rest arrive.
+- **No way to preview a Studio voice.** `StudioVoicePreviewer` gives them the
+  same spoken "Hi, I'm …" the system voices have.
+- **"Get Better Voices" pointed at the worse option.** That button offers
+  Apple's downloadable voices, so once Studio Voices are installed it is
+  hidden — as is the Compact-voice banner in the reader.
+
 ### Studio Voices, phase 4: usable in the reader
 
 - **`ClipPlayer`** plays a document as a sequence of pre-rendered clips and

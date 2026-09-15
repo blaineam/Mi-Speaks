@@ -12,8 +12,10 @@
 //  interrupted download continues instead of starting over — losing 250 MB to
 //  a lock screen would be indefensible.
 //
-//  Voice packs are ~510 KB each and fetched individually, so auditioning a
-//  different voice costs a moment rather than another model download.
+//  All 28 voice packs are fetched as part of the install. They are ~510 KB
+//  each — 14 MB for the set, against a 310 MB model — and fetching them
+//  individually made the mental model worse than the saving was worth:
+//  "I downloaded the voices, why is this one still downloading?"
 //
 
 import Foundation
@@ -66,9 +68,8 @@ final class StudioVoiceInstaller: ObservableObject {
 
     // MARK: - Install
 
-    /// Download the model plus one voice, so a completed install can actually
-    /// speak rather than finishing and then needing a second download nobody
-    /// mentioned.
+    /// Download the model and every voice. Once this finishes, every voice in
+    /// the picker works — there is no second download waiting behind a tap.
     func install(voice: String = StudioVoice.default) {
         guard !isBusy else { return }
         phase = .downloading(completed: 0, total: 0)
@@ -80,7 +81,13 @@ final class StudioVoiceInstaller: ObservableObject {
                 try await self.fetch(
                     "kokoro-v1_0.safetensors", to: StudioVoiceStore.weightsURL
                 )
+                // The chosen voice first, so playback can start the moment the
+                // rest are still arriving, then everything else.
                 try await self.fetchVoice(voice)
+                for candidate in StudioVoice.all.map(\.id) where candidate != voice {
+                    try Task.checkCancellation()
+                    try await self.fetchVoice(candidate)
+                }
                 self.phase = .verifying
                 guard StudioVoiceStore.isModelInstalled else {
                     throw SpeechEngineError.renderFailed(
@@ -163,7 +170,8 @@ final class StudioVoiceInstaller: ObservableObject {
     }
 
     nonisolated static var approximateDownloadDescription: String {
-        String(localized: "About 310 MB")
+        // 310 MB model + 28 voice packs at ~510 KB.
+        String(localized: "About 325 MB")
     }
 
     nonisolated static func formatted(bytes: Int64) -> String {

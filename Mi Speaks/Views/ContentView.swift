@@ -133,7 +133,23 @@ struct ContentView: View {
                 Spacer()
             }
             .font(.title)
-            if needsBetterVoice && !didDismissVoiceBanner {
+            if spek.isPreparingStudioVoice {
+                HStack(spacing: 10) {
+                    ProgressView().controlSize(.small)
+                    Text("Preparing the Studio voice…")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.bottom, 4)
+            } else if spek.studioAudioRanOut {
+                Text("Prepared audio ran out. Open Mi Speaks to keep listening.")
+                    .font(.footnote)
+                    .foregroundStyle(.orange)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.bottom, 4)
+            }
+            if needsBetterVoice && !didDismissVoiceBanner && !StudioVoiceStore.isModelInstalled {
                 betterVoicesBanner
             }
             if !self.editText && !spek.speech.isEmpty {
@@ -1129,6 +1145,7 @@ struct VoicePickerView: View {
     @EnvironmentObject private var entitlementManager: EntitlementManager
     @StateObject private var previewer = VoicePreviewer()
     @StateObject private var installer = StudioVoiceInstaller()
+    @StateObject private var studioPreviewer = StudioVoicePreviewer()
     @AppStorage(SpeakEasy.showAllLanguagesDefaultsKey) private var showAllLanguages = false
 
     var body: some View {
@@ -1190,6 +1207,11 @@ struct VoicePickerView: View {
                 }
             }
             .safeAreaInset(edge: .bottom) {
+                // Hidden once Studio Voices are available: this button offers
+                // Apple's downloadable voices, which are a step DOWN from a
+                // Studio voice, so showing it there points the user at the
+                // worse option.
+                if !(StudioVoiceStore.isModelInstalled && entitlementManager.hasPremium) {
                 // Pushed, not presented: handing a second sheet back to
                 // ContentView across this sheet's dismissal is the pattern
                 // that leaves SwiftUI on a blank window-locking sheet.
@@ -1209,6 +1231,7 @@ struct VoicePickerView: View {
                 }
                 .padding(.horizontal)
                 .padding(.bottom, 8)
+                }
             }
             .navigationTitle("Select Voice")
             .navigationBarTitleDisplayMode(.inline)
@@ -1224,6 +1247,7 @@ struct VoicePickerView: View {
             }
             .onDisappear {
                 previewer.stop()
+                studioPreviewer.stop()
             }
         }
     }
@@ -1262,35 +1286,49 @@ struct VoicePickerView: View {
                 }
             } else {
                 ForEach(StudioVoice.all) { studio in
-                    Button {
-                        guard installer.installedVoices.contains(studio.id) else {
-                            installer.installVoicePack(studio.id)
-                            return
-                        }
-                        selectedVoice = studio.id
-                        dismiss()
-                    } label: {
-                        HStack {
-                            VStack(alignment: .leading, spacing: 2) {
-                                HStack(spacing: 6) {
-                                    Text(studio.displayName).foregroundStyle(.primary)
-                                    Text("Studio")
-                                        .font(.caption2.weight(.semibold))
-                                        .padding(.horizontal, 6).padding(.vertical, 2)
-                                        .background(Capsule().fill(Color.accentColor.opacity(0.18)))
-                                        .foregroundStyle(Color.accentColor)
+                    HStack {
+                        Button {
+                            guard installer.installedVoices.contains(studio.id) else { return }
+                            selectedVoice = studio.id
+                            dismiss()
+                        } label: {
+                            HStack {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    HStack(spacing: 6) {
+                                        Text(studio.displayName).foregroundStyle(.primary)
+                                        Text("Studio")
+                                            .font(.caption2.weight(.semibold))
+                                            .padding(.horizontal, 6).padding(.vertical, 2)
+                                            .background(Capsule().fill(Color.accentColor.opacity(0.18)))
+                                            .foregroundStyle(Color.accentColor)
+                                    }
+                                    Text(studio.accent.label)
+                                        .font(.caption)
+                                        .foregroundStyle(.secondary)
                                 }
-                                Text(studio.accent.label)
-                                    .font(.caption)
-                                    .foregroundStyle(.secondary)
-                            }
-                            Spacer()
-                            if selectedVoice == studio.id {
-                                Image(systemName: "checkmark").foregroundStyle(Color.accentColor)
-                            } else if !installer.installedVoices.contains(studio.id) {
-                                Image(systemName: "arrow.down.circle").foregroundStyle(.secondary)
+                                Spacer()
+                                if selectedVoice == studio.id {
+                                    Image(systemName: "checkmark").foregroundStyle(Color.accentColor)
+                                } else if !installer.installedVoices.contains(studio.id) {
+                                    ProgressView().controlSize(.mini)
+                                }
                             }
                         }
+                        // Same spoken preview the system voices get.
+                        Button {
+                            studioPreviewer.preview(studio)
+                        } label: {
+                            if studioPreviewer.busyVoice == studio.id {
+                                ProgressView().controlSize(.mini)
+                            } else {
+                                Image(systemName: "speaker.wave.2.circle.fill")
+                                    .font(.title2)
+                                    .foregroundStyle(Color.accentColor)
+                            }
+                        }
+                        .buttonStyle(.borderless)
+                        .disabled(!installer.installedVoices.contains(studio.id))
+                        .accessibilityLabel("Preview \(studio.displayName)")
                     }
                 }
             }

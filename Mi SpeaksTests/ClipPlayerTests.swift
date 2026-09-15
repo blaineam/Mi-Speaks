@@ -360,3 +360,64 @@ final class ClipPlayerTests: XCTestCase {
         XCTAssertNil(clip.word(at: 99))
     }
 }
+
+/// Regression guards for the two Studio bugs that showed up in real use:
+/// no visible word highlight, and playback stopping after one sentence in the
+/// background.
+@MainActor
+final class StudioPlaybackRegressionTests: XCTestCase {
+
+    func testForegroundStateNotifiesOnEveryTransitionSoTheBufferCanResume() {
+        // Nothing reconnected the buffer when the app returned to the
+        // foreground, so rendering stopped on the first background trip and
+        // never restarted. The buffer is driven by this callback.
+        let state = ForegroundState(initiallyActive: true)
+        var resumes = 0
+        state.onChange = { becameActive in if becameActive { resumes += 1 } }
+
+        state.set(active: false)
+        state.set(active: true)
+        state.set(active: false)
+        state.set(active: true)
+
+        XCTAssertEqual(resumes, 2, "every return to the foreground must be signalled")
+    }
+
+    func testABufferDeniedPermissionCanBeRestartedByAnAvailabilitySignal() {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("resume-\(UUID().uuidString)")
+        let engine = DenyingEngine()
+        let buffer = RenderAheadBuffer(
+            engine: engine,
+            directory: directory,
+            configuration: .init(lookaheadSeconds: 10, maxClipsAhead: 4, retainBehind: 1),
+            scheduler: ImmediateRenderScheduler()
+        )
+        defer { try? FileManager.default.removeItem(at: directory) }
+
+        engine.canRenderNow = false
+        buffer.begin(.init(
+            speechID: UUID(), sentences: ["One.", "Two.", "Three."],
+            voice: "af_heart", rate: 1
+        ))
+        XCTAssertNil(buffer.clip(at: 0), "nothing renders while denied")
+        XCTAssertFalse(buffer.canMakeProgress)
+
+        engine.canRenderNow = true
+        buffer.engineAvailabilityChanged()
+
+        XCTAssertNotNil(buffer.clip(at: 0), "the signal must restart the fill")
+    }
+}
+
+private final class DenyingEngine: SpeechEngine {
+    let identifier = "denying"
+    let requiresPrerendering = true
+    var canRenderNow = true
+
+    func render(sentence: String, voice: String, rate: Float, to url: URL) throws -> RenderedClip {
+        guard canRenderNow else { throw SpeechEngineError.notPermittedRightNow }
+        FileManager.default.createFile(atPath: url.path, contents: Data("x".utf8))
+        return RenderedClip(sentenceIndex: 0, url: url, duration: 1, words: [])
+    }
+}

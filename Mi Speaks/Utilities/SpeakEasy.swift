@@ -85,6 +85,12 @@ internal class SpeakEasy: NSObject, ObservableObject {
     /// Set when clip playback has nothing left to play and cannot render more
     /// (in practice: the app was backgrounded before the buffer filled).
     @Published var studioAudioRanOut = false
+    /// True while the Studio engine is loading weights and compiling Metal
+    /// kernels. This is the 4.8s-on-first-install cost plus a 310 MB weight
+    /// load plus a 12 MB lexicon parse, and it used to land on the user's
+    /// first tap of Play — which read as "ten seconds of nothing happened".
+    @Published var isPreparingStudioVoice = false
+    private var hasWarmedStudio = false
 
     private lazy var studioEngine = KokoroSpeechEngine()
     private lazy var clipPlayer: ClipPlayer = {
@@ -93,8 +99,20 @@ internal class SpeakEasy: NSObject, ObservableObject {
         let buffer = RenderAheadBuffer(
             engine: studioEngine,
             directory: directory,
-            configuration: .init(lookaheadSeconds: 120, maxClipsAhead: 60, retainBehind: 2)
+            // Deep on purpose. Rendering stops the moment the app leaves the
+            // foreground, so whatever is buffered when the screen locks is all
+            // the audio there will ever be. At the measured RTF of ~0.33 the
+            // buffer fills about three times faster than it drains, so this
+            // fills while the user reads rather than making them wait.
+            configuration: .init(lookaheadSeconds: 600, maxClipsAhead: 300, retainBehind: 2)
         )
+        // Resume rendering when the app comes back to the foreground.
+        // Without this the buffer stops on the first background trip and NEVER
+        // restarts, because nothing tells it that rendering became legal
+        // again — which reads as "Studio voices stop working after a while".
+        ForegroundState.shared.onChange = { [weak buffer] _ in
+            buffer?.engineAvailabilityChanged()
+        }
         return ClipPlayer(buffer: buffer, callbacks: clipCallbacks())
     }()
     @Published var visibleSentences: [SentenceSegment] = []
@@ -339,6 +357,7 @@ internal class SpeakEasy: NSObject, ObservableObject {
     /// "voice change doesn't take" bug.
     func applyVoiceChange(named name: String) {
         guard !name.isEmpty else { return }
+        prepareStudioVoiceIfNeeded(name)
         let wasActivelySpeaking = isSpeaking && !isPaused
         guard name != lastUsedVoice || !wasActivelySpeaking else { return }
         lastUsedVoice = name
@@ -868,9 +887,9 @@ internal class SpeakEasy: NSObject, ObservableObject {
             isUsingClips = false
             isStopping = true
             clipPlayer.stop()
-            // Drop the 310MB of weights: holding them while the user reads
-            // something else is not worth it, and the buffer is gone anyway.
-            studioEngine.unload()
+            // Keep the weights loaded: unloading here meant the next Play paid
+            // the full load and shader-compile cost again. They are released
+            // when the document finishes or the app is put under pressure.
             return
         }
         self.isPaused = false
@@ -884,6 +903,34 @@ internal class SpeakEasy: NSObject, ObservableObject {
     }
     
     // MARK: - Studio clip playback
+
+    /// Load the model, the lexicons and the phoneme supplement, and compile
+    /// the Metal kernels, as soon as a Studio voice is SELECTED.
+    ///
+    /// Doing this lazily on the first render meant the first sentence paid for
+    /// all of it: a 310 MB weight load, a 12 MB lexicon parse, a 2.6 MB
+    /// dictionary parse, and the one-time ~4.8s Metal shader compile. That is
+    /// the ten-second silence after pressing Play.
+    func prepareStudioVoiceIfNeeded(_ voice: String) {
+        guard !hasWarmedStudio,
+              StudioVoiceSettings.canUse(
+                voice: voice,
+                hasPremium: EntitlementManager.userDefaults.bool(forKey: "hasPremium")
+              )
+        else { return }
+        hasWarmedStudio = true
+        DispatchQueue.main.async { self.isPreparingStudioVoice = true }
+        ForegroundState.shared.set(active: true)
+
+        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+            guard let self else { return }
+            // Parse the 2.6 MB supplement here too, so the first sentence does
+            // not pay for it either.
+            PhonemeSupplement.prepare()
+            _ = try? self.studioEngine.warmUp()
+            DispatchQueue.main.async { self.isPreparingStudioVoice = false }
+        }
+    }
 
     private func startClipPlayback(voice: String) throws {
         if allSentences.isEmpty {
@@ -902,10 +949,12 @@ internal class SpeakEasy: NSObject, ObservableObject {
         lastUsedVoice = voice
         isUsingClips = true
         studioAudioRanOut = false
-        // Seed the foreground mirror: on a cold start no notification has
-        // arrived yet, and the engine refuses to render while it believes the
-        // app is inactive.
-        ForegroundState.shared.set(active: true)
+        // Seed the foreground mirror from the real application state: on a
+        // cold start no notification has arrived yet, and the engine refuses
+        // to render while it believes the app is inactive.
+        ForegroundState.shared.set(
+            active: UIApplication.shared.applicationState == .active
+        )
 
         clipPlayer.start(
             speechID: speechId,
@@ -936,7 +985,29 @@ internal class SpeakEasy: NSObject, ObservableObject {
                 }
             },
             onWordChanged: { [weak self] range in
-                self?.currentWordInSentence = range
+                guard let self else { return }
+                self.currentWordInSentence = range
+                // The reader renders the highlight from the ACTIVE sentence's
+                // own currentWordRange, not from currentWordInSentence — so
+                // setting only the latter left Studio playback with no visible
+                // highlight at all.
+                if let active = self.visibleSentences.firstIndex(where: { $0.isActive }) {
+                    self.visibleSentences[active].currentWordRange = range
+                }
+                // Per-word position, matching the live path, so the slider and
+                // the saved resume point advance inside a sentence rather than
+                // jumping a whole sentence at a time.
+                if let range, self.sentenceRanges.indices.contains(self.currentSentenceIndex) {
+                    let base = self.sentenceRanges[self.currentSentenceIndex].location
+                    self.playbackPosition = base + range.location
+                    self.playedCount = self.playbackPosition + range.length
+                    if self.totalCharacters > 0 {
+                        let slider = Float(self.playbackPosition) / Float(self.totalCharacters)
+                        if abs(slider - self.sliderPosition) > 0.01 {
+                            self.sliderPosition = slider
+                        }
+                    }
+                }
             },
             onStateChanged: { [weak self] playing, paused in
                 guard let self else { return }
@@ -949,7 +1020,9 @@ internal class SpeakEasy: NSObject, ObservableObject {
                 self.isPaused = false
                 self.isUsingClips = false
                 self.currentWordInSentence = nil
-                self.studioEngine.unload()
+                if let active = self.visibleSentences.firstIndex(where: { $0.isActive }) {
+                    self.visibleSentences[active].currentWordRange = nil
+                }
             },
             onStalled: { [weak self] in
                 // Honest failure: the prepared audio ran out and more cannot
