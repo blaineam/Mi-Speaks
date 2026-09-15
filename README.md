@@ -59,6 +59,8 @@ library and reading position across devices via iCloud.
 | `VoiceCatalog` | Shared voice-list policy (locale filter, quality ranking, Personal Voice gating) |
 | `FreeTier` | What a non-subscriber gets (in `EntitlementManager.swift`) |
 | `PhonemeSupplement` | CMUdict-derived pronunciations for words a neural G2P doesn't know (dormant until Studio Voices ship) |
+| `SpeechEngine` / `SystemSpeechEngine` | The seam between "what speaks" and the reader; engines return rendered clips + word timings |
+| `RenderAheadBuffer` | Keeps upcoming sentences rendered to disk ahead of the playhead, and stops dead when rendering is not permitted |
 | `VoicePreviewer` | "Hi, I'm <name>." voice previews on a private audio session |
 | `ProgressSyncStore` | Cross-device progress (LWW over iCloud KVS) |
 | `SpeechCloudStore` | CloudKit private-DB mirror of speech text for the watch |

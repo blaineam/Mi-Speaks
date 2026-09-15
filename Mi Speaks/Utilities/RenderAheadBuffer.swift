@@ -1,0 +1,277 @@
+//
+//  RenderAheadBuffer.swift
+//  Mi Speaks
+//
+//  Keeps a run of upcoming sentences rendered to disk, ahead of the playhead.
+//
+//  For `AVSpeechSynthesizer` this is an optimisation. For any neural engine it
+//  is the only workable design: the Kokoro spike established that Metal work
+//  from a backgrounded iOS app is killed outright, that `UIBackgroundModes`
+//  grants no exemption, and that the CoreML/ANE alternative is unusable for
+//  long-form reading (62-phoneme input cap). So a neural voice can only be
+//  produced while the app is foreground, and the only way to keep speaking
+//  after the screen locks is to have already written the audio down.
+//
+//  Measured on an iPhone 17 Pro Max, Kokoro renders at roughly RTF 0.33 — about
+//  three seconds of speech per second of compute — so a buffer fills far faster
+//  than it drains while the user is looking at the app.
+//
+//  Two constraints from that spike are encoded here:
+//    - rendering STOPS the moment the engine says it may not run, because a
+//      render that continues into the background does not fail politely, it
+//      takes the process with it;
+//    - clips are evicted behind the playhead, because MLX peaks around 1.4 GB
+//      per render and the device budget has no room for a careless cache.
+//
+
+import Foundation
+
+/// Where render work runs. Injectable so tests can drive the buffer
+/// deterministically instead of waiting on a queue.
+protocol RenderScheduler {
+    func schedule(_ work: @escaping () -> Void)
+}
+
+struct BackgroundRenderScheduler: RenderScheduler {
+    private let queue = DispatchQueue(label: "com.blaineam.MiSpeaks.render", qos: .utility)
+    func schedule(_ work: @escaping () -> Void) { queue.async(execute: work) }
+}
+
+/// Runs work inline. Tests only — never ship playback on this.
+struct ImmediateRenderScheduler: RenderScheduler {
+    func schedule(_ work: @escaping () -> Void) { work() }
+}
+
+final class RenderAheadBuffer {
+
+    struct Configuration {
+        /// How far ahead of the playhead to stay rendered. Two minutes covers
+        /// a glance away from the screen; a full offline "prepare" is a
+        /// separate, user-initiated job rather than a bigger number here.
+        var lookaheadSeconds: TimeInterval = 120
+        /// Ceiling on sentences rendered ahead, so a document of very short
+        /// sentences cannot run away.
+        var maxClipsAhead: Int = 60
+        /// Clips kept behind the playhead so a small rewind is instant.
+        var retainBehind: Int = 2
+    }
+
+    struct Request: Equatable {
+        let speechID: UUID
+        let sentences: [String]
+        let voice: String
+        let rate: Float
+    }
+
+    private let engine: SpeechEngine
+    private let scheduler: RenderScheduler
+    private let directory: URL
+    private let configuration: Configuration
+
+    private let lock = NSLock()
+    private var request: Request?
+    private var clips: [Int: RenderedClip] = [:]
+    private var failed: Set<Int> = []
+    private var playhead = 0
+    private var working = false
+    private var generation = 0
+
+    /// Fired on the scheduler's thread whenever a clip becomes available.
+    var onClipReady: ((RenderedClip) -> Void)?
+
+    init(
+        engine: SpeechEngine,
+        directory: URL,
+        configuration: Configuration = Configuration(),
+        scheduler: RenderScheduler = BackgroundRenderScheduler()
+    ) {
+        self.engine = engine
+        self.directory = directory
+        self.configuration = configuration
+        self.scheduler = scheduler
+    }
+
+    // MARK: - Control
+
+    /// Point the buffer at a document and start filling from `startingAt`.
+    /// Any previous work is abandoned and its clips discarded.
+    func begin(_ request: Request, startingAt index: Int = 0) {
+        lock.lock()
+        generation += 1
+        self.request = request
+        playhead = max(0, index)
+        clips.removeAll()
+        failed.removeAll()
+        lock.unlock()
+
+        engine.cancelRendering()
+        purgeDirectory()
+        pump()
+    }
+
+    /// Move the playhead, evict what is safely behind it, and top the buffer up.
+    func advance(to index: Int) {
+        lock.lock()
+        playhead = index
+        let cutoff = index - configuration.retainBehind
+        let stale = clips.keys.filter { $0 < cutoff }
+        for key in stale {
+            if let clip = clips.removeValue(forKey: key) {
+                try? FileManager.default.removeItem(at: clip.url)
+            }
+        }
+        lock.unlock()
+        pump()
+    }
+
+    /// Rendering became illegal (the app left the foreground) or possible again.
+    func engineAvailabilityChanged() {
+        if engine.canRenderNow {
+            pump()
+        } else {
+            engine.cancelRendering()
+        }
+    }
+
+    func stop() {
+        lock.lock()
+        generation += 1
+        request = nil
+        clips.removeAll()
+        failed.removeAll()
+        lock.unlock()
+        engine.cancelRendering()
+        purgeDirectory()
+    }
+
+    // MARK: - Reading
+
+    /// The clip for `index` if it is already on disk.
+    func clip(at index: Int) -> RenderedClip? {
+        lock.lock(); defer { lock.unlock() }
+        return clips[index]
+    }
+
+    /// Seconds of contiguous audio ready from the playhead forward. This is
+    /// the number that decides whether it is safe to let the screen lock.
+    var bufferedSeconds: TimeInterval {
+        lock.lock(); defer { lock.unlock() }
+        var total = 0.0
+        var index = playhead
+        while let clip = clips[index] {
+            total += clip.duration
+            index += 1
+        }
+        return total
+    }
+
+    var isIdle: Bool {
+        lock.lock(); defer { lock.unlock() }
+        return !working
+    }
+
+    // MARK: - Work loop
+
+    /// Render the next missing sentence, if one is wanted and allowed.
+    private func pump() {
+        lock.lock()
+        guard !working, let request else { lock.unlock(); return }
+        guard let next = nextIndexToRender(for: request) else { lock.unlock(); return }
+        working = true
+        let currentGeneration = generation
+        lock.unlock()
+
+        guard engine.canRenderNow else {
+            lock.lock(); working = false; lock.unlock()
+            return
+        }
+
+        scheduler.schedule { [weak self] in
+            guard let self else { return }
+            self.renderOne(index: next, request: request, generation: currentGeneration)
+        }
+    }
+
+    private func renderOne(index: Int, request: Request, generation currentGeneration: Int) {
+        var result: RenderedClip?
+        // Re-check immediately before submitting: the app can leave the
+        // foreground between scheduling and running, and for a GPU engine that
+        // window is the difference between a render and a terminated process.
+        if engine.canRenderNow {
+            let url = directory.appendingPathComponent(
+                "\(request.speechID.uuidString)-\(engine.identifier)-\(index).caf"
+            )
+            do {
+                try FileManager.default.createDirectory(
+                    at: directory, withIntermediateDirectories: true
+                )
+                let clip = try engine.render(
+                    sentence: request.sentences[index],
+                    voice: request.voice,
+                    rate: request.rate,
+                    to: url
+                )
+                result = RenderedClip(
+                    sentenceIndex: index,
+                    url: clip.url,
+                    duration: clip.duration,
+                    words: clip.words
+                )
+            } catch {
+                result = nil
+            }
+        }
+
+        lock.lock()
+        working = false
+        // A seek or a document change while this was rendering makes the
+        // result stale; drop it rather than poisoning the new buffer.
+        let stale = currentGeneration != generation
+        if stale {
+            lock.unlock()
+            if let result { try? FileManager.default.removeItem(at: result.url) }
+            return
+        }
+        if let result {
+            clips[index] = result
+        } else {
+            failed.insert(index)
+        }
+        lock.unlock()
+
+        if let result { onClipReady?(result) }
+        pump()
+    }
+
+    /// The first sentence at or after the playhead that is missing, still
+    /// inside the look-ahead window, and has not already failed.
+    private func nextIndexToRender(for request: Request) -> Int? {
+        var buffered = 0.0
+        var count = 0
+        var index = playhead
+        while index < request.sentences.count,
+              count < configuration.maxClipsAhead,
+              buffered < configuration.lookaheadSeconds {
+            if let clip = clips[index] {
+                buffered += clip.duration
+            } else if !failed.contains(index) {
+                return index
+            }
+            index += 1
+            count += 1
+        }
+        return nil
+    }
+
+    private func purgeDirectory() {
+        let directory = self.directory
+        DispatchQueue.global(qos: .utility).async {
+            guard let contents = try? FileManager.default.contentsOfDirectory(
+                at: directory, includingPropertiesForKeys: nil
+            ) else { return }
+            for file in contents {
+                try? FileManager.default.removeItem(at: file)
+            }
+        }
+    }
+}

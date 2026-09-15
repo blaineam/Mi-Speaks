@@ -14,6 +14,32 @@ across the Big 8.
 
 ## Unreleased
 
+### SpeechEngine seam + render-ahead buffer (shipped, not yet wired to playback)
+
+- **`SpeechEngine`** — the seam between "what speaks" and "what the reader does
+  with it". Engines produce `RenderedClip`s (a file, a duration and
+  `SpokenWord` timings) rather than answering "speak this now", because a
+  neural engine can only ever hand back audio it has already written down.
+- **`requiresPrerendering`** is the load-bearing flag.
+  `AVSpeechSynthesizer` says false — it is a system service and speaks fine
+  from the background, so the reader still drives it live and nothing about
+  today's playback changed. Any GPU-backed engine says true.
+- **`SystemSpeechEngine`** implements the protocol over `AVSpeechSynthesizer`,
+  capturing `willSpeakRangeOfSpeechString` markers during the write and
+  converting them to audio offsets — the technique the watch app already uses.
+  Voices that emit no markers fall back to character-weighted estimates, since
+  a drifting highlight beats no highlight.
+- **`RenderAheadBuffer`** keeps a look-ahead window of sentences rendered to
+  disk, evicts behind the playhead (deleting the files, not just forgetting
+  them), survives a failing sentence without wedging or retrying forever, and
+  discards in-flight work when the document, voice or position changes.
+- **It refuses to render whenever the engine says it may not**, and re-checks
+  immediately before submitting. For a Metal engine that window is the
+  difference between a render and a terminated process — submitting GPU work
+  from the background does not fail politely.
+- The scheduler is injectable, so the whole buffer is tested deterministically
+  against a mock engine with no audio synthesized. 21 tests; suite is 405/405.
+
 ### Phoneme supplement (shipped, dormant until Studio Voices exist)
 
 - **`PhonemeSupplement` + `Resources/phoneme-supplement.tsv`** — CMUdict
