@@ -29,6 +29,27 @@ someone evaluate the app before paying for it.
 - The installed Studio voices are published to the shared container at launch,
   so Ari can offer them by name instead of guessing what this device has.
 
+### The watch and the widget were never handed the catalog
+
+- **Two bundles shipped zero `.lproj` directories.** `Localizable.xcstrings` was a
+  member of exactly one target's Resources phase — the iOS app — and an app
+  extension and an embedded watchOS app are each their own bundle. Nothing in
+  either target passes an explicit `bundle:`, so every lookup fell through to the
+  key: a German watch said *Play*, *Pause*, *Speed*, *Voice*, *No speeches yet*,
+  and the German widget gallery said *Resume Reading*.
+- **Nothing needed translating.** All 34 strings — 24 on the watch, 10 in the
+  widget — were already in the catalog in all eight languages, because the iOS app
+  uses the same wording. They were simply unreachable. The watch half landed in
+  `b2a8088`; this adds the widget half, which that pass missed.
+- Found by auditing the **built bundles** rather than the catalog, which is the only
+  thing that shows it — the catalog was 100% complete the whole time and no
+  `SWIFT_EMIT_LOC_STRINGS` harvest of the app target would ever have flagged it.
+  Verified the same way: `Mi Speaks Widgets.appex` and `Mi Speaks Watch.app` now
+  each carry de/es/fr/it/ja/ko/pt-BR/zh-Hans, and the keys resolve —
+  *Resume Reading* → *Weiterlesen* / *読み上げを再開*, *Voice* → *Stimme* / *音声*.
+- The Share extension is deliberately left out: its UI is a storyboard and it has
+  zero localizable strings, which the same harvest confirms.
+
 ### Siri only understood English
 
 - **The App Shortcut phrases were never localized.** The UI reached eight

@@ -115,6 +115,11 @@ grows without limit.
 - **Mi Speaks Watch** — watchOS 26 app (embedded, runs independently)
 - **Mi SpeaksTests / Mi SpeaksUITests** — unit and UI tests
 
+`Localizable.xcstrings` is a member of the app, Widgets and Watch targets. Each
+is a separate bundle, so a target left out of that membership resolves nothing
+and renders English no matter how complete the catalog is — the Share extension
+is the deliberate exception, its UI is a storyboard with no localizable strings.
+
 ## Building
 
 Open `Mi Speaks.xcodeproj` with Xcode 26+. Unit tests:

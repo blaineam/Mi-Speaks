@@ -160,6 +160,7 @@
 		D280377A79CA53BEA0091524 /* SettingsIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 57D5D66FA71B833976E6A371 /* SettingsIntents.swift */; };
 		D4FFC2702B4B9A96F199B3C9 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 86AAD31923F3F11D476978BF /* Localizable.xcstrings */; };
 		0DFACE01A0000000000CA7E5 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 86AAD31923F3F11D476978BF /* Localizable.xcstrings */; };
+		0DFACE02A0000000000CA7E6 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 86AAD31923F3F11D476978BF /* Localizable.xcstrings */; };
 		0DA5C9022E7810B300AB1234 /* AppShortcuts.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 0DA5C9012E7810B300AB1234 /* AppShortcuts.xcstrings */; };
 		DD7EB1EBCEF24195ACFE57BF /* VoiceEntity.swift in Sources */ = {isa = PBXBuildFile; fileRef = D3FDDE082F2963FDB1103B4E /* VoiceEntity.swift */; };
 		E109EC79538D4D6885335C4A /* ProgressSyncStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 67BD030A19E86B88CD6492AD /* ProgressSyncStore.swift */; };
@@ -997,6 +998,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				D1BB62CD76370EDBFF766744 /* Assets.xcassets in Resources */,
+				0DFACE02A0000000000CA7E6 /* Localizable.xcstrings in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
