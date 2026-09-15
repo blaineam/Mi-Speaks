@@ -41,7 +41,7 @@ protocol ClipAudioOutput: AnyObject {
 /// `AVAudioPlayer`. `enableRate` gives pitch-corrected speed, so changing
 /// speed never re-renders — which matters when a buffer took real compute to
 /// fill.
-final class AVAudioPlayerOutput: NSObject, ClipAudioOutput, AVAudioPlayerDelegate {
+nonisolated final class AVAudioPlayerOutput: NSObject, ClipAudioOutput, AVAudioPlayerDelegate {
     private var player: AVAudioPlayer?
     var onFinish: (() -> Void)?
 
@@ -75,6 +75,7 @@ final class AVAudioPlayerOutput: NSObject, ClipAudioOutput, AVAudioPlayerDelegat
 /// Main-thread affine rather than `@MainActor`: `SpeakEasy` is not isolated and
 /// is driven from intents and the command centre as well as the UI, so every
 /// public method marshals itself instead of forcing hops on every caller.
+@MainActor
 final class ClipPlayer {
 
     /// What the reader needs to know. Kept as callbacks rather than
@@ -310,11 +311,11 @@ final class ClipPlayer {
     /// Run inline when already on the main thread, hop otherwise. Inline
     /// matters: deferring unconditionally adds a frame of latency to every
     /// sentence boundary and makes the sequencing untestable.
-    private static func onMain(_ work: @escaping () -> Void) {
+    private static func onMain(_ work: @escaping @MainActor () -> Void) {
         if Thread.isMainThread {
-            work()
+            MainActor.assumeIsolated { work() }
         } else {
-            DispatchQueue.main.async(execute: work)
+            Task { @MainActor in work() }
         }
     }
 

@@ -193,8 +193,9 @@ final class SystemSpeechEngine: NSObject, SpeechEngine {
 
 /// Captures `willSpeakRange` markers against the frame count written so far.
 private final class MarkerCollector: NSObject, AVSpeechSynthesizerDelegate {
-    private(set) var markers: [(frames: Int, range: NSRange)] = []
-    private var frames = 0
+    // Both guarded by `lock`.
+    nonisolated(unsafe) private(set) var markers: [(frames: Int, range: NSRange)] = []
+    nonisolated(unsafe) private var frames = 0
     private let lock = NSLock()
 
     func noteFrames(_ count: Int) {

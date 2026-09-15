@@ -72,7 +72,7 @@ enum StudioVoiceSource {
     /// Throws when this build has no such tag, which is the signal to fall
     /// back to a mirror rather than an error worth showing anyone.
     static func fetchFromODR(
-        onProgress: @escaping (Int64, Int64) -> Void
+        onProgress: @escaping @Sendable (Int64, Int64) -> Void
     ) async throws -> ODRAssets {
         let request = NSBundleResourceRequest(tags: [odrTag])
         request.loadingPriority = NSBundleResourceRequestLoadingPriorityUrgent

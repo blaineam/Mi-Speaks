@@ -46,6 +46,7 @@ final class MockWritingSynthesizer: SpeechSynthesizing {
     }
 }
 
+@MainActor
 final class TTSRendererTests: XCTestCase {
 
     var outputURL: URL!

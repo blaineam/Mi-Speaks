@@ -10,6 +10,7 @@ import PDFKit
 import XCTest
 @testable import Mi_Speaks
 
+@MainActor
 final class PDFStructureTests: XCTestCase {
 
     /// A multi-page PDF with known text per page.

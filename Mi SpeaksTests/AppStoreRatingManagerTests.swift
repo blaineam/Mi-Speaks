@@ -8,6 +8,7 @@
 import XCTest
 @testable import Mi_Speaks
 
+@MainActor
 final class AppStoreRatingManagerTests: XCTestCase {
 
     var ratingManager: AppStoreRatingManager!

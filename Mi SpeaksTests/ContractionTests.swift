@@ -17,6 +17,7 @@ import Misaki
 import XCTest
 @testable import Mi_Speaks
 
+@MainActor
 final class ContractionTests: XCTestCase {
 
     /// Cached per accent: each construction parses a 12 MB lexicon, and doing

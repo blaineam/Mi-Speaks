@@ -13,6 +13,7 @@
 
 import SwiftUI
 
+@MainActor
 struct StorageSettingsView: View {
 
     @StateObject private var installer = StudioVoiceInstaller()
@@ -22,43 +23,62 @@ struct StorageSettingsView: View {
     @State private var modelBytes: Int64 = 0
     @State private var confirmingModelRemoval = false
 
+    private func confirmModelRemoval() { confirmingModelRemoval = true }
+
+    private var clearModel: (@MainActor @Sendable () -> Void)? {
+        modelBytes > 0 ? confirmModelRemoval : nil
+    }
+    private var clearPDFsAction: (@MainActor @Sendable () -> Void)? {
+        pdfBytes > 0 ? clearPDFs : nil
+    }
+    private var clearPreparedAction: (@MainActor @Sendable () -> Void)? {
+        preparedBytes > 0 ? clearPrepared : nil
+    }
+
+    private var modelSection: some View {
+        Section {
+            row(
+                title: "Studio voice model",
+                detail: modelBytes > 0
+                    ? "The neural voices and their 28 voice packs."
+                    : "Not installed.",
+                bytes: modelBytes,
+                clear: clearModel
+            )
+        } footer: {
+            if modelBytes > 0 {
+                Text("Removing this switches Studio Voices back to your device's built-in voices. You can download it again at any time.")
+            }
+        }
+    }
+
+    private var filesSection: some View {
+        Section {
+            row(
+                title: "Imported PDFs",
+                detail: pdfBytes > 0
+                    ? "Kept so a speech can be shown on its original page."
+                    : "None.",
+                bytes: pdfBytes,
+                clear: clearPDFsAction
+            )
+            row(
+                title: "Prepared audio",
+                detail: preparedBytes > 0
+                    ? "Documents rendered ahead so they play with the screen off."
+                    : "None.",
+                bytes: preparedBytes,
+                clear: clearPreparedAction
+            )
+        } footer: {
+            Text("Clearing either of these loses no text — a PDF only needs re-importing to show pages again, and prepared audio can be re-rendered.")
+        }
+    }
+
     var body: some View {
         List {
-            Section {
-                row(
-                    title: "Studio voice model",
-                    detail: modelBytes > 0
-                        ? "The neural voices and their 28 voice packs."
-                        : "Not installed.",
-                    bytes: modelBytes,
-                    clear: modelBytes > 0 ? { confirmingModelRemoval = true } : nil
-                )
-            } footer: {
-                if modelBytes > 0 {
-                    Text("Removing this switches Studio Voices back to your device's built-in voices. You can download it again at any time.")
-                }
-            }
-
-            Section {
-                row(
-                    title: "Imported PDFs",
-                    detail: pdfBytes > 0
-                        ? "Kept so a speech can be shown on its original page."
-                        : "None.",
-                    bytes: pdfBytes,
-                    clear: pdfBytes > 0 ? clearPDFs : nil
-                )
-                row(
-                    title: "Prepared audio",
-                    detail: preparedBytes > 0
-                        ? "Documents rendered ahead so they play with the screen off."
-                        : "None.",
-                    bytes: preparedBytes,
-                    clear: preparedBytes > 0 ? clearPrepared : nil
-                )
-            } footer: {
-                Text("Clearing either of these loses no text — a PDF only needs re-importing to show pages again, and prepared audio can be re-rendered.")
-            }
+            modelSection
+            filesSection
         }
         .navigationTitle("Storage")
         .navigationBarTitleDisplayMode(.inline)
@@ -79,7 +99,7 @@ struct StorageSettingsView: View {
         title: LocalizedStringKey,
         detail: LocalizedStringKey,
         bytes: Int64,
-        clear: (() -> Void)?
+        clear: (@MainActor @Sendable () -> Void)?
     ) -> some View {
         HStack(alignment: .firstTextBaseline) {
             VStack(alignment: .leading, spacing: 2) {

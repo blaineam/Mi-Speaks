@@ -608,18 +608,18 @@ struct ContentView: View {
             Task {
                 var accumulatedText = ""
                 for item in selectedItems {
-                    await withCheckedContinuation { continuation in
+                    let recognized: String = await withCheckedContinuation { continuation in
                         Task {
                             if let data = try? await item.loadTransferable(type: Data.self), let uiImage = UIImage(data: data), let image = uiImage.cgImage {
                                 prep.image(image) { text in
-                                    accumulatedText += text
-                                    continuation.resume()
+                                    continuation.resume(returning: text)
                                 }
                             } else {
-                                continuation.resume()
+                                continuation.resume(returning: "")
                             }
                         }
                     }
+                    accumulatedText += recognized
                 }
 
                 await MainActor.run {

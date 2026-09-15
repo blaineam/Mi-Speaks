@@ -318,7 +318,7 @@ class ShareViewController: UIViewController {
         }
     }
 
-    func decodeNumericHTMLEntities(_ text: String) -> String {
+    nonisolated func decodeNumericHTMLEntities(_ text: String) -> String {
         var result = text
 
         // Decode decimal entities like &#8217;
@@ -358,7 +358,8 @@ class ShareViewController: UIViewController {
         return result
     }
 
-    func extractTextFromHTML(_ html: String) -> String {
+    // Pure string processing, called from the URLSession completion.
+    nonisolated func extractTextFromHTML(_ html: String) -> String {
         var text = html
 
         // Extract title from <title> tag BEFORE decoding entities
@@ -436,7 +437,7 @@ class ShareViewController: UIViewController {
         return text
     }
 
-    func decodeNamedHTMLEntities(_ text: String) -> String {
+    nonisolated func decodeNamedHTMLEntities(_ text: String) -> String {
         var result = text
 
         let entities: [(String, String)] = [

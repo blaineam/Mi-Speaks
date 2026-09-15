@@ -13,42 +13,42 @@ import UniformTypeIdentifiers
 /// Abstraction over `CSSearchableIndex` so tests can run hermetically
 /// without touching the real on-device Spotlight index.
 protocol SearchableIndexing {
-    func indexItems(_ items: [CSSearchableItem], completion: ((Error?) -> Void)?)
-    func deleteItems(withIdentifiers identifiers: [String], completion: ((Error?) -> Void)?)
-    func deleteItems(withDomainIdentifiers domainIdentifiers: [String], completion: ((Error?) -> Void)?)
+    func indexItems(_ items: [CSSearchableItem], completion: (@Sendable (Error?) -> Void)?)
+    func deleteItems(withIdentifiers identifiers: [String], completion: (@Sendable (Error?) -> Void)?)
+    func deleteItems(withDomainIdentifiers domainIdentifiers: [String], completion: (@Sendable (Error?) -> Void)?)
 }
 
 extension CSSearchableIndex: SearchableIndexing {
-    func indexItems(_ items: [CSSearchableItem], completion: ((Error?) -> Void)?) {
+    func indexItems(_ items: [CSSearchableItem], completion: (@Sendable (Error?) -> Void)?) {
         indexSearchableItems(items, completionHandler: completion)
     }
 
-    func deleteItems(withIdentifiers identifiers: [String], completion: ((Error?) -> Void)?) {
+    func deleteItems(withIdentifiers identifiers: [String], completion: (@Sendable (Error?) -> Void)?) {
         deleteSearchableItems(withIdentifiers: identifiers, completionHandler: completion)
     }
 
-    func deleteItems(withDomainIdentifiers domainIdentifiers: [String], completion: ((Error?) -> Void)?) {
+    func deleteItems(withDomainIdentifiers domainIdentifiers: [String], completion: (@Sendable (Error?) -> Void)?) {
         deleteSearchableItems(withDomainIdentifiers: domainIdentifiers, completionHandler: completion)
     }
 }
 
 /// Index that drops everything — used as the shared default under XCTest.
 final class NoOpSearchableIndex: SearchableIndexing {
-    func indexItems(_ items: [CSSearchableItem], completion: ((Error?) -> Void)?) {
+    func indexItems(_ items: [CSSearchableItem], completion: (@Sendable (Error?) -> Void)?) {
         completion?(nil)
     }
 
-    func deleteItems(withIdentifiers identifiers: [String], completion: ((Error?) -> Void)?) {
+    func deleteItems(withIdentifiers identifiers: [String], completion: (@Sendable (Error?) -> Void)?) {
         completion?(nil)
     }
 
-    func deleteItems(withDomainIdentifiers domainIdentifiers: [String], completion: ((Error?) -> Void)?) {
+    func deleteItems(withDomainIdentifiers domainIdentifiers: [String], completion: (@Sendable (Error?) -> Void)?) {
         completion?(nil)
     }
 }
 
 final class SpeechIndexer {
-    static let shared = SpeechIndexer()
+    nonisolated(unsafe) static let shared = SpeechIndexer()
 
     static let domainIdentifier = "com.blaineam.Mi-Speaks.speeches"
 

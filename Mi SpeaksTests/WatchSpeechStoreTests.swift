@@ -9,6 +9,7 @@
 import XCTest
 @testable import Mi_Speaks
 
+@MainActor
 final class WatchSpeechStoreTests: XCTestCase {
 
     var kvs: MockKeyValueStore!
@@ -154,6 +155,7 @@ final class WatchSpeechStoreTests: XCTestCase {
 
 /// The phone-side bulk mirror that lets the watch cold-load any speech:
 /// hash diffing (one-shot migration + incremental no-op) and batching.
+@MainActor
 final class SpeechCloudMirrorTests: XCTestCase {
 
     private func makeTexts(_ count: Int) -> [(id: UUID, text: String)] {

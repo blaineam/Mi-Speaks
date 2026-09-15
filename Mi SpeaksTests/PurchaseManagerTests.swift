@@ -150,6 +150,7 @@ final class PurchaseManagerTests: XCTestCase {
 
 // MARK: - Mock Tests for Isolated Logic
 
+@MainActor
 final class PurchaseManagerLogicTests: XCTestCase {
 
     // MARK: - Product Sorting Logic Tests

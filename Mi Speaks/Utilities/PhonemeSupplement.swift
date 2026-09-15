@@ -62,7 +62,7 @@ final class PhonemeSupplement {
         let source: Source
     }
 
-    static let shared = PhonemeSupplement()
+    nonisolated(unsafe) static let shared = PhonemeSupplement()
 
     /// word → Kokoro phonemes. Lowercased keys; lookup handles casing.
     private let entries: [String: String]

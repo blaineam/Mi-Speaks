@@ -18,6 +18,7 @@ import AppKit
 #endif
 
 /// Manager for requesting app store ratings in a user-friendly, non-invasive way
+@MainActor
 public class AppStoreRatingManager {
 
     // MARK: - Singleton

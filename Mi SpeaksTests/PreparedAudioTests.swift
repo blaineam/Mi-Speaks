@@ -11,6 +11,7 @@
 import XCTest
 @testable import Mi_Speaks
 
+@MainActor
 final class PreparedAudioStoreTests: XCTestCase {
 
     private let speechID = UUID()

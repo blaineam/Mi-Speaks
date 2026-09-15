@@ -9,6 +9,7 @@ import AVFoundation
 import XCTest
 @testable import Mi_Speaks
 
+@MainActor
 final class SpeakEasyTests: XCTestCase {
 
     var speakEasy: SpeakEasy!
@@ -346,6 +347,7 @@ final class SpeakEasyTests: XCTestCase {
 /// user-facing file. A `.m4a` destination must come out as real AAC/MPEG-4,
 /// not PCM in a CAF container with a misleading extension. These tests build
 /// PCM buffers directly — no speech is synthesized.
+@MainActor
 final class ExportContainerTests: XCTestCase {
 
     private var tempDir: URL!
@@ -446,6 +448,7 @@ final class ExportContainerTests: XCTestCase {
 
 // MARK: - String Split Extension Tests
 
+@MainActor
 final class StringSplitTests: XCTestCase {
 
     func testSplitShortString() {

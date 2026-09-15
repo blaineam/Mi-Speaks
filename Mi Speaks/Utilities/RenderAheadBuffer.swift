@@ -29,17 +29,17 @@ import Foundation
 /// Where render work runs. Injectable so tests can drive the buffer
 /// deterministically instead of waiting on a queue.
 protocol RenderScheduler {
-    func schedule(_ work: @escaping () -> Void)
+    func schedule(_ work: @escaping @Sendable () -> Void)
 }
 
 struct BackgroundRenderScheduler: RenderScheduler {
     private let queue = DispatchQueue(label: "com.blaineam.MiSpeaks.render", qos: .utility)
-    func schedule(_ work: @escaping () -> Void) { queue.async(execute: work) }
+    func schedule(_ work: @escaping @Sendable () -> Void) { queue.async(execute: work) }
 }
 
 /// Runs work inline. Tests only — never ship playback on this.
 struct ImmediateRenderScheduler: RenderScheduler {
-    func schedule(_ work: @escaping () -> Void) { work() }
+    func schedule(_ work: @escaping @Sendable () -> Void) { work() }
 }
 
 /// Holds work until `drain()` is called. Tests only, and the only way to
@@ -55,7 +55,7 @@ final class ManualRenderScheduler: RenderScheduler {
         return pending.count
     }
 
-    func schedule(_ work: @escaping () -> Void) {
+    func schedule(_ work: @escaping @Sendable () -> Void) {
         lock.lock(); pending.append(work); lock.unlock()
     }
 
@@ -79,7 +79,10 @@ final class ManualRenderScheduler: RenderScheduler {
     }
 }
 
-final class RenderAheadBuffer {
+/// Thread-safe by construction: every mutable field below is taken under
+/// `lock`, because the buffer is driven from the player on the main thread and
+/// from the render queue at the same time. `onClipReady` is wired once at setup.
+final class RenderAheadBuffer: @unchecked Sendable {
 
     struct Configuration {
         /// How far ahead of the playhead to stay rendered. Two minutes covers
@@ -132,7 +135,7 @@ final class RenderAheadBuffer {
     private var generation = 0
 
     /// Fired on the scheduler's thread whenever a clip becomes available.
-    var onClipReady: ((RenderedClip) -> Void)?
+    nonisolated(unsafe) var onClipReady: ((RenderedClip) -> Void)?
 
     init(
         engine: SpeechEngine,

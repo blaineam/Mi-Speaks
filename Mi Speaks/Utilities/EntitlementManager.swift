@@ -8,8 +8,9 @@
 import SwiftUI
 import StoreKit
 
+@MainActor
 class EntitlementManager: ObservableObject {
-    static let userDefaults = UserDefaults(suiteName: "group.com.blaineam.Mi-Speaks")!
+    nonisolated(unsafe) static let userDefaults = UserDefaults(suiteName: "group.com.blaineam.Mi-Speaks")!
 
     @AppStorage("hasPremium", store: userDefaults)
     var hasPremium: Bool = false
@@ -22,7 +23,7 @@ class EntitlementManager: ObservableObject {
         // than clearing it from a simulator with no purchases. Simulator-only
         // — see ScreenshotMode.grantsPremium.
         if ScreenshotMode.grantsPremium {
-            await MainActor.run { self.hasPremium = true }
+            self.hasPremium = true
             return
         }
         var foundActive = false
@@ -34,9 +35,7 @@ class EntitlementManager: ObservableObject {
             }
         }
         let isActive = foundActive
-        await MainActor.run {
-            self.hasPremium = isActive
-        }
+        self.hasPremium = isActive
     }
 }
 

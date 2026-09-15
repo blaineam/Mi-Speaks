@@ -8,6 +8,7 @@
 import XCTest
 @testable import Mi_Speaks
 
+@MainActor
 final class SpeechesManagerTests: XCTestCase {
 
     var speechesManager: SpeechesManager!

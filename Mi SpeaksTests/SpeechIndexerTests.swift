@@ -30,6 +30,7 @@ final class MockSearchableIndex: SearchableIndexing {
     }
 }
 
+@MainActor
 final class SpeechIndexerTests: XCTestCase {
 
     var mockIndex: MockSearchableIndex!

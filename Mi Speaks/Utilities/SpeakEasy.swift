@@ -26,17 +26,18 @@ struct SentenceSegment: Identifiable, Equatable {
     }
 }
 
-internal class SpeakEasy: NSObject, ObservableObject {
+@MainActor
+internal final class SpeakEasy: NSObject, ObservableObject {
     /// Shared engine so App Intents (Play/Pause/SetVoice/SetSpeed) drive the
     /// same synthesizer instance the UI observes.
     static let shared = SpeakEasy()
 
     /// UserDefaults key for the selected voice name (readable by intents).
-    static let selectedVoiceDefaultsKey = "MiSpeaks.SelectedVoice"
+    nonisolated static let selectedVoiceDefaultsKey = "MiSpeaks.SelectedVoice"
     /// UserDefaults key for the persisted playback speed.
     static let playbackSpeedDefaultsKey = "MiSpeaks.PlaybackSpeed"
     /// UserDefaults key for the picker's "Show All Languages" toggle.
-    static let showAllLanguagesDefaultsKey = "MiSpeaks.ShowAllLanguageVoices"
+    nonisolated static let showAllLanguagesDefaultsKey = "MiSpeaks.ShowAllLanguageVoices"
 
     internal var errorDescription: String? = nil
     @Published var speech: String = ""
@@ -136,7 +137,7 @@ internal class SpeakEasy: NSObject, ObservableObject {
     @Published var cursorPercentage: Int?
     @Published var exportProgress: Float = 0.0
     @Published var isExporting: Bool = false
-    private var shouldCancelExport: Bool = false
+    nonisolated(unsafe) private var shouldCancelExport: Bool = false
     @Published var sliderPosition: Float = 0.0
     @Published var attributedSpeech: AttributedString?
 
@@ -318,14 +319,14 @@ internal class SpeakEasy: NSObject, ObservableObject {
     /// Rebuild the picker list: locale-filtered (unless "Show All Languages"
     /// is on), personal voices only when authorized, local voices first.
     /// Callable from any queue; publishes on main.
-    private func refreshUsableVoices(personalVoicesAllowed: Bool) {
+    nonisolated private func refreshUsableVoices(personalVoicesAllowed: Bool) {
         let filteredVoices = VoiceCatalog.displayVoices(
             from: AVSpeechSynthesisVoice.speechVoices(),
             localeIdentifier: VoiceCatalog.preferredLanguageIdentifier(),
             showAllLanguages: UserDefaults.standard.bool(forKey: Self.showAllLanguagesDefaultsKey),
             personalVoicesAllowed: personalVoicesAllowed
         )
-        DispatchQueue.main.async {
+        Task { @MainActor in
             self.usableVoices = filteredVoices
             self.cachedVoiceNames = filteredVoices.map { $0.name }
         }
@@ -561,6 +562,17 @@ internal class SpeakEasy: NSObject, ObservableObject {
     }
     
     private func shareChunked(_ voice: String, fileURL: URL) {
+        // Snapshot everything the export needs while still on the main actor.
+        // `@Published` state (turbo, playbackSpeed) and the voice list must not
+        // be read from the export queue.
+        let resolvedVoice = voiceByName(name: voice)
+        let sentences = allSentences
+        let rate: Float = turbo
+            ? min(AVSpeechUtteranceMaximumSpeechRate, AVSpeechUtteranceDefaultSpeechRate * turboConstant)
+            : (playbackSpeed != 1.0
+                ? min(AVSpeechUtteranceMaximumSpeechRate, AVSpeechUtteranceDefaultSpeechRate * playbackSpeed)
+                : AVSpeechUtteranceDefaultSpeechRate)
+
         // Move off the main actor for audio processing
         DispatchQueue.global(qos: .userInitiated).async { [weak self] in
             guard let self = self else { return }
@@ -568,7 +580,7 @@ internal class SpeakEasy: NSObject, ObservableObject {
             let tempDir = FileManager.default.temporaryDirectory.appendingPathComponent("TTS_Export_\(UUID().uuidString)")
             
             do {
-                if #available(iOS 17.0, *), (self.voiceByName(name: voice).voiceTraits.contains(.isPersonalVoice) ) {
+                if #available(iOS 17.0, *), (resolvedVoice.voiceTraits.contains(.isPersonalVoice) ) {
                     throw String(localized: "Apple prohibts the use of your Personal Voice in this way.")
                 }
                 
@@ -580,7 +592,7 @@ internal class SpeakEasy: NSObject, ObservableObject {
                 
                 // Use the same processed sentences that playback uses
                 // Join all sentences and then split into chunks to ensure consistency
-                let fullProcessedText = self.allSentences.joined(separator: " ")
+                let fullProcessedText = sentences.joined(separator: " ")
                 
                 guard !fullProcessedText.isEmpty else {
                     throw String(localized: "No processed text available for export")
@@ -610,13 +622,8 @@ internal class SpeakEasy: NSObject, ObservableObject {
 
                     autoreleasepool {
                         let utterance = AVSpeechUtterance(string: chunk)
-                        utterance.voice = self.voiceByName(name: voice)
-                        
-                        if self.turbo {
-                            utterance.rate = min(AVSpeechUtteranceMaximumSpeechRate, AVSpeechUtteranceDefaultSpeechRate * self.turboConstant)
-                        } else if self.playbackSpeed != 1.0 {
-                            utterance.rate = min(AVSpeechUtteranceMaximumSpeechRate, AVSpeechUtteranceDefaultSpeechRate * self.playbackSpeed)
-                        }
+                        utterance.voice = resolvedVoice
+                        utterance.rate = rate
                         
                         try? FileManager.default.removeItem(at: chunkURL)
                         var chunkOutput: AVAudioFile?
@@ -761,7 +768,7 @@ internal class SpeakEasy: NSObject, ObservableObject {
     /// Output settings for the merged export file. A `.m4a` destination gets
     /// AAC so the container matches the extension; anything else keeps the
     /// chunks' PCM format (CAF).
-    internal static func exportSettings(for outputURL: URL, processingFormat: AVAudioFormat) -> [String: Any] {
+    nonisolated internal static func exportSettings(for outputURL: URL, processingFormat: AVAudioFormat) -> [String: Any] {
         guard outputURL.pathExtension.lowercased() == "m4a" else {
             return processingFormat.settings
         }
@@ -773,7 +780,7 @@ internal class SpeakEasy: NSObject, ObservableObject {
         ]
     }
 
-    internal func mergeAudioFilesSync(_ inputFiles: [URL], outputURL: URL) {
+    nonisolated internal func mergeAudioFilesSync(_ inputFiles: [URL], outputURL: URL) {
         do {
             try? FileManager.default.removeItem(at: outputURL)
 
@@ -931,13 +938,13 @@ internal class SpeakEasy: NSObject, ObservableObject {
         DispatchQueue.main.async { self.isPreparingStudioVoice = true }
         ForegroundState.shared.set(active: true)
 
+        let box = EngineBox(studioEngine)
         DispatchQueue.global(qos: .userInitiated).async { [weak self] in
-            guard let self else { return }
             // Parse the 2.6 MB supplement here too, so the first sentence does
             // not pay for it either.
             PhonemeSupplement.prepare()
-            _ = try? self.studioEngine.warmUp()
-            DispatchQueue.main.async { self.isPreparingStudioVoice = false }
+            _ = try? box.engine.warmUp()
+            Task { @MainActor in self?.isPreparingStudioVoice = false }
         }
     }
 
@@ -1069,7 +1076,7 @@ extension String: @retroactive LocalizedError {
     public var errorDescription: String? { return self }
 }
 
-extension SpeakEasy: AVSpeechSynthesizerDelegate {
+extension SpeakEasy: @preconcurrency AVSpeechSynthesizerDelegate {
     func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didStart utterance: AVSpeechUtterance) {
         self.isSpeaking = true
         self.isPaused = false

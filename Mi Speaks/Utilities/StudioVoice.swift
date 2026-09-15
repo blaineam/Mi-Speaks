@@ -204,7 +204,7 @@ enum StudioVoiceStore {
 /// ship dark and be switched on once it has been lived with — the live
 /// `AVSpeechSynthesizer` path stays the default and is untouched by it.
 enum StudioVoiceSettings {
-    private static let defaults = EntitlementManager.userDefaults
+    nonisolated(unsafe) private static let defaults = EntitlementManager.userDefaults
     private static let enabledKey = "MiSpeaks.studioVoicesEnabled"
 
     static var isEnabled: Bool {

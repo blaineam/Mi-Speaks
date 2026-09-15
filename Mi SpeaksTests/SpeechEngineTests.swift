@@ -46,6 +46,7 @@ private final class MockEngine: SpeechEngine {
 
 // MARK: - Buffer
 
+@MainActor
 final class RenderAheadBufferTests: XCTestCase {
 
     private var directory: URL!
@@ -201,6 +202,7 @@ final class RenderAheadBufferTests: XCTestCase {
 
 // MARK: - Timings
 
+@MainActor
 final class SystemSpeechEngineTests: XCTestCase {
 
     func testMarkersBecomeContiguousWordTimings() {

@@ -37,7 +37,8 @@ final class StudioVoiceLab: ObservableObject {
         "Elizabeth had never been more astonished than when Darcy followed them to Netherfield.",
     ]
 
-    private let engine: SpeechEngine = StudioEngine.make()
+    private let engineBox = EngineBox(StudioEngine.make())
+    private var engine: SpeechEngine { engineBox.engine }
     private lazy var buffer: RenderAheadBuffer = {
         let directory = FileManager.default.temporaryDirectory
             .appendingPathComponent("studio-lab", isDirectory: true)
@@ -67,8 +68,8 @@ final class StudioVoiceLab: ObservableObject {
         ForegroundState.shared.set(active: true)
 
         status = "warming up…"
-        Task.detached(priority: .userInitiated) { [engine] in
-            let elapsed = try? engine.warmUp()
+        Task.detached(priority: .userInitiated) { [engineBox] in
+            let elapsed = try? engineBox.engine.warmUp()
             await MainActor.run {
                 self.status = elapsed.map {
                     String(format: "warm-up %.2fs — rendering…", $0)
@@ -152,8 +153,8 @@ final class StudioVoiceLab: ObservableObject {
         }
         ForegroundState.shared.set(active: true)
         status = "rendering website samples…"
-        Task.detached(priority: .userInitiated) { [engine] in
-            WebsiteSampleRenderer.renderAll(engine: engine) { line in
+        Task.detached(priority: .userInitiated) { [engineBox] in
+            WebsiteSampleRenderer.renderAll(engine: engineBox.engine) { line in
                 Task { @MainActor in self.status = line }
             }
         }

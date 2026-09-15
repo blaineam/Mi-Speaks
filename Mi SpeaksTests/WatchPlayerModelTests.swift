@@ -61,6 +61,7 @@ final class MockSpeakingSynthesizer: SpeakingSynthesizer {
     }
 }
 
+@MainActor
 final class WatchPlayerModelTests: XCTestCase {
 
     var mock: MockSpeakingSynthesizer!
@@ -590,6 +591,7 @@ final class MockNowPlayingSink: NowPlayingUpdating {
     }
 }
 
+@MainActor
 final class NowPlayingMappingTests: XCTestCase {
 
     func testPlayingMapsRateOne() {

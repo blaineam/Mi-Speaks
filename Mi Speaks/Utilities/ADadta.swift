@@ -10,7 +10,7 @@ import CoreData
 import Foundation
 
 class ADadta {
-    static let shared = ADadta(destination: FileManager.default.url(forUbiquityContainerIdentifier: nil)?.appending(path: "Mi Speaks Documents") ?? FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0])
+    nonisolated(unsafe) static let shared = ADadta(destination: FileManager.default.url(forUbiquityContainerIdentifier: nil)?.appending(path: "Mi Speaks Documents") ?? FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0])
 
     private var Destination: URL
     init(destination: URL) {

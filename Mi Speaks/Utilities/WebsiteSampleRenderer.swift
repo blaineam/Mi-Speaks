@@ -64,8 +64,8 @@ enum WebsiteSampleRenderer {
             return
         }
         ForegroundState.shared.set(active: true)
-        UIApplication.shared.isIdleTimerDisabled = true
         Task { @MainActor in
+            UIApplication.shared.isIdleTimerDisabled = true
             // Fetch any pack this device is missing first. These five voices
             // are the ones the page publishes, so a missing pack is a reason
             // to go and get it, not a reason to render a different voice.

@@ -7,6 +7,7 @@
 
 import SwiftUI
 
+@MainActor
 class SpeechesManager: ObservableObject {
     /// Shared instance so App Intents and Spotlight indexing operate on the
     /// same in-memory list that the UI observes.
@@ -157,7 +158,7 @@ class SpeechesManager: ObservableObject {
                       !text.isEmpty else { return nil }
                 return (speech.id, text)
             }
-            SpeechCloudStore.shared.mirrorAll(texts: texts)
+            Task { @MainActor in SpeechCloudStore.shared.mirrorAll(texts: texts) }
         }
     }
 

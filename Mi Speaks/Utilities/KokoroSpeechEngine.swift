@@ -387,14 +387,15 @@ final class KokoroSpeechEngine: SpeechEngine {
 /// `UIApplication.applicationState` is main-thread only, but the render queue
 /// needs to consult it on every sentence, so the value is mirrored from
 /// notifications instead of being read across threads.
-final class ForegroundState {
+final class ForegroundState: @unchecked Sendable {
+    // `active` is guarded by `lock` below; `onChange` is wired once at startup.
     static let shared = ForegroundState()
 
     private let lock = NSLock()
     private var active: Bool
 
     /// Notified whenever the answer changes, so the buffer can start or stop.
-    var onChange: ((Bool) -> Void)?
+    nonisolated(unsafe) var onChange: ((Bool) -> Void)?
 
     init(initiallyActive: Bool = false) {
         active = initiallyActive

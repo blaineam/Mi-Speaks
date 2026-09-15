@@ -15,6 +15,7 @@
 import XCTest
 @testable import Mi_Speaks
 
+@MainActor
 final class WidgetBridgeTests: XCTestCase {
 
     private static let suiteName = "MiSpeaksTests.WidgetBridge"

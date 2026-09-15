@@ -9,6 +9,7 @@
 import XCTest
 @testable import Mi_Speaks
 
+@MainActor
 final class LastReadStoreTests: XCTestCase {
 
     private static let suiteName = "MiSpeaksTests.LastReadStore"

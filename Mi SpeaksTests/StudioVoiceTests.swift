@@ -10,6 +10,7 @@ import XCTest
 import Misaki
 @testable import Mi_Speaks
 
+@MainActor
 final class StudioVoiceCatalogTests: XCTestCase {
 
     func testCatalogIsTheTwentyEightEnglishVoices() {
@@ -69,6 +70,7 @@ final class StudioVoiceCatalogTests: XCTestCase {
     }
 }
 
+@MainActor
 final class StudioVoiceStoreTests: XCTestCase {
 
     func testModelCountsAsAbsentWhenNothingIsInstalled() {
@@ -89,6 +91,7 @@ final class StudioVoiceStoreTests: XCTestCase {
     }
 }
 
+@MainActor
 final class ForegroundStateTests: XCTestCase {
 
     func testStartsInactiveUntilToldOtherwise() {
@@ -108,6 +111,7 @@ final class ForegroundStateTests: XCTestCase {
     }
 }
 
+@MainActor
 final class KokoroEngineTests: XCTestCase {
 
     private func token(_ text: String, phonemes: String?, whitespace: String = " ") -> MToken {
@@ -300,6 +304,7 @@ final class KokoroEngineTests: XCTestCase {
     }
 }
 
+@MainActor
 final class StudioVoiceInstallerTests: XCTestCase {
 
     func testProgressFractionIsZeroBeforeATotalIsKnown() {
@@ -357,6 +362,7 @@ final class StudioVoiceInstallerTests: XCTestCase {
 /// render-ahead buffer each held their own engine, so two MLX forward passes
 /// could be in flight at once. Each peaks around 1.4 GB, and iOS jetsammed the
 /// app mid-preparation.
+@MainActor
 final class StudioEngineSharingTests: XCTestCase {
 
     /// One engine for the whole process. Three callers used to make three, and

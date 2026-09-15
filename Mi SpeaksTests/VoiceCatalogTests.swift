@@ -18,6 +18,7 @@ private struct StubVoice: VoiceDescribing, Equatable {
     var voiceQuality: AVSpeechSynthesisVoiceQuality = .default
 }
 
+@MainActor
 final class VoiceCatalogTests: XCTestCase {
 
     private let voices: [StubVoice] = [

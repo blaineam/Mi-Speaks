@@ -9,6 +9,7 @@ import XCTest
 import PDFKit
 @testable import Mi_Speaks
 
+@MainActor
 final class PreparationsTests: XCTestCase {
 
     var preparations: Preparations!

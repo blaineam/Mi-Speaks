@@ -27,6 +27,7 @@ final class MockKeyValueStore: KeyValueSyncing {
     }
 }
 
+@MainActor
 final class ProgressSyncStoreTests: XCTestCase {
 
     var kvs: MockKeyValueStore!

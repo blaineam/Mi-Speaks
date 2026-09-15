@@ -21,6 +21,7 @@ import Misaki
 import XCTest
 @testable import Mi_Speaks
 
+@MainActor
 final class HeteronymTests: XCTestCase {
 
     /// "ɛ" is the vowel of "red"; "i" is the vowel of "reed".

@@ -92,8 +92,9 @@ final class DocumentPreparer: ObservableObject {
                     }
 
                     let url = PreparedAudioStore.clipURL(for: key, index: index)
-                    let clip = try await Task.detached(priority: .utility) { [engine = self.engine] in
-                        PreparerBox(try engine.render(
+                    let box = EngineBox(self.engine)
+                    let clip = try await Task.detached(priority: .utility) {
+                        PreparerBox(try box.engine.render(
                             sentence: sentence, voice: voice, rate: 1, to: url
                         ))
                     }.value.value

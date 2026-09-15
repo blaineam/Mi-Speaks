@@ -105,7 +105,7 @@ final class PDFHighlightingView: UIView {
               let scrollView = pdfView.subviews.compactMap({ $0 as? UIScrollView }).first
         else { return }
         scrollObservation = scrollView.observe(\.contentOffset) { [weak self] _, _ in
-            self?.repaintHighlight()
+            MainActor.assumeIsolated { self?.repaintHighlight() }
         }
     }
 

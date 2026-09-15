@@ -53,6 +53,18 @@ enum StudioVoiceStub {
     }
 }
 
+/// Carries a `SpeechEngine` across a concurrency boundary.
+///
+/// `SpeechEngine` is deliberately NOT `Sendable`: the claim would be forced
+/// onto all eight conformers, and `SystemSpeechEngine` leaves `cancelled`
+/// unguarded. The engines actually handed to render queues — Kokoro and the
+/// simulator stub — serialise their renders behind their own locks, so the
+/// assertion is narrow and true at each site that uses this.
+struct EngineBox: @unchecked Sendable {
+    let engine: SpeechEngine
+    init(_ engine: SpeechEngine) { self.engine = engine }
+}
+
 /// The engine Mi Speaks should use for Studio voices in this process.
 enum StudioEngine {
 
@@ -73,7 +85,7 @@ enum StudioEngine {
     /// two renders in flight, and iOS jetsams the app; that is what crashed
     /// during Prepare for Offline. One engine, and `KokoroSpeechEngine`
     /// serialises renders internally.
-    static let shared: SpeechEngine = make()
+    nonisolated(unsafe) static let shared: SpeechEngine = make()
 
     /// A fresh engine. Only for tests and the DEBUG lab, which want to load and
     /// unload independently of the running app; everything shipping uses

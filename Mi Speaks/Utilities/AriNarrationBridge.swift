@@ -123,7 +123,7 @@ enum AriNarrationBridge {
         // WebsiteSampleRenderer does for its own headless render.
         await MainActor.run { ForegroundState.shared.set(active: true) }
 
-        let engine = StudioEngine.make()
+        let box = EngineBox(StudioEngine.make())
         let sentences = SentenceParser.parse(job.text).map(\.text)
         let pieces = sentences.isEmpty ? [job.text] : sentences
 
@@ -136,7 +136,7 @@ enum AriNarrationBridge {
             let clipURL = FileManager.default.temporaryDirectory
                 .appendingPathComponent("ari-narration-\(job.id)-\(index).caf")
             _ = try await Task.detached(priority: .userInitiated) {
-                try engine.render(sentence: trimmed, voice: voice, rate: rate, to: clipURL)
+                try box.engine.render(sentence: trimmed, voice: voice, rate: rate, to: clipURL)
             }.value
             clips.append(clipURL)
         }

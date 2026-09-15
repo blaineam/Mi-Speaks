@@ -8,6 +8,7 @@
 import XCTest
 @testable import Mi_Speaks
 
+@MainActor
 final class EntitlementManagerTests: XCTestCase {
 
     var entitlementManager: EntitlementManager!
@@ -125,6 +126,7 @@ final class EntitlementManagerTests: XCTestCase {
 /// The free tier used to be a 255-character cap, which meant an imported book
 /// arrived as two sentences. These cover what replaced it: unlimited length,
 /// a small saved library.
+@MainActor
 final class FreeTierTests: XCTestCase {
 
     func testPremiumSavesWithoutLimit() {

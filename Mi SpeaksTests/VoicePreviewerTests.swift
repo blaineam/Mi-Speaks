@@ -9,6 +9,7 @@ import AVFoundation
 import XCTest
 @testable import Mi_Speaks
 
+@MainActor
 final class VoicePreviewerTests: XCTestCase {
 
     var mock: MockSpeakingSynthesizer!

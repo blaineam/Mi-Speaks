@@ -20,6 +20,7 @@ import AVFoundation
 import Foundation
 import Kokoro
 
+@MainActor
 final class StudioVoicePreviewer: ObservableObject {
 
     /// The voice currently rendering or playing, for the picker's spinner.
@@ -50,16 +51,17 @@ final class StudioVoicePreviewer: ObservableObject {
         let sentence = String(localized: "Hi, I'm \(voice.spokenName).")
         let url = FileManager.default.temporaryDirectory
             .appendingPathComponent("studio-preview-\(voice.id).wav")
-        let engine = self.engine
-        let output = self.output
+        let box = EngineBox(engine)
+        let voiceID = voice.id
 
         DispatchQueue.global(qos: .userInitiated).async { [weak self] in
-            let rendered = (try? engine.render(
-                sentence: sentence, voice: voice.id, rate: 1, to: url
+            let rendered = (try? box.engine.render(
+                sentence: sentence, voice: voiceID, rate: 1, to: url
             )) != nil
 
-            DispatchQueue.main.async {
+            Task { @MainActor in
                 guard let self else { return }
+                let output = self.output
                 guard rendered else {
                     self.busyVoice = nil
                     return

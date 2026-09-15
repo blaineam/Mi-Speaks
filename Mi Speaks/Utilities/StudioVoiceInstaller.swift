@@ -362,17 +362,18 @@ final class StudioVoiceInstaller: ObservableObject {
 /// byte progress and hands back `resumeData` on cancellation.
 private final class FileDownloader: NSObject, URLSessionDownloadDelegate {
 
-    private var session: URLSession?
-    private var downloadTask: URLSessionDownloadTask?
-    private var continuation: CheckedContinuation<URL, Error>?
-    private var onProgress: ((Int64, Int64) -> Void)?
-    private var resumeData: Data?
+    // All five are touched only from URLSession's serial delegate queue.
+    nonisolated(unsafe) private var session: URLSession?
+    nonisolated(unsafe) private var downloadTask: URLSessionDownloadTask?
+    nonisolated(unsafe) private var continuation: CheckedContinuation<URL, Error>?
+    nonisolated(unsafe) private var onProgress: ((Int64, Int64) -> Void)?
+    nonisolated(unsafe) private var resumeData: Data?
     private let lock = NSLock()
 
     func download(
         from url: URL,
         to destination: URL,
-        onProgress: @escaping (Int64, Int64) -> Void
+        onProgress: @escaping @Sendable (Int64, Int64) -> Void
     ) async throws {
         self.onProgress = onProgress
         let configuration = URLSessionConfiguration.default

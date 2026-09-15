@@ -12,6 +12,7 @@
 import XCTest
 @testable import Mi_Speaks
 
+@MainActor
 final class ResumeReadingProviderTests: XCTestCase {
 
     private static let suiteName = "MiSpeaksTests.ResumeReadingProvider"
