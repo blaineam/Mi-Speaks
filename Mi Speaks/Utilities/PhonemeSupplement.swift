@@ -168,7 +168,7 @@ final class PhonemeSupplement {
                 end = text.index(after: end)
             }
             let word = String(text[index..<end])
-            if wanted.contains(Self.normalize(word)),
+            if Self.isImplicated(Self.normalize(word), by: wanted),
                let pronunciation = pronunciation(for: word, allowCompounds: allowCompounds) {
                 output += "[\(word)](/\(pronunciation.phonemes)/)"
             } else {
@@ -177,6 +177,32 @@ final class PhonemeSupplement {
             index = end
         }
         return output
+    }
+
+    /// Whether `key` is one of the words the caller could not resolve.
+    ///
+    /// Usually that is a plain membership test, but NLTagger hands some proper
+    /// nouns back in PIECES — "O'Brien" arrives as "O'B" + "rien" — and the
+    /// caller builds its unresolved set from those tokens. The pieces are never
+    /// in the dictionary; the whole name is. So a word also counts as
+    /// implicated when the unresolved fragments tile it exactly, which is how
+    /// the supplement gets offered the name it actually knows.
+    ///
+    /// Requiring an exact tiling (rather than "contains a fragment") is what
+    /// keeps an unrelated short fragment from annotating every word it happens
+    /// to prefix.
+    static func isImplicated(_ key: String, by wanted: Set<String>) -> Bool {
+        if wanted.contains(key) { return true }
+        guard !key.isEmpty else { return false }
+        var rest = Substring(key)
+        while !rest.isEmpty {
+            let piece = wanted
+                .filter { !$0.isEmpty && $0.count < key.count && rest.hasPrefix($0) }
+                .max(by: { $0.count < $1.count })
+            guard let piece else { return false }
+            rest = rest.dropFirst(piece.count)
+        }
+        return true
     }
 
     // MARK: - Derivation layers

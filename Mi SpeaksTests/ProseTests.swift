@@ -89,22 +89,27 @@ final class ProseTests: XCTestCase {
 
     /// The remaining gap, measured rather than assumed: NLTagger sometimes
     /// hands back a proper noun in fragments, and INCONSISTENTLY — "O'Brien"
-    /// arrives whole in "O'Brien and O'Connor arrived" but as O'B + rien in
-    /// "O'Brien arrived". Fragments are rejoined when they are adjacent in the
-    /// source, which fixes every contraction and possessive, but these
-    /// fragments are not adjacent slices by the time they reach that code, so
-    /// the name is still lost.
+    /// arrives whole in one sentence and as O'B + rien in another. It still
+    /// does — that is NLTagger, not something we control — but the name is no
+    /// longer lost to it: `annotate` now treats a word as unresolved when the
+    /// unresolved FRAGMENTS tile it exactly, so the whole name reaches the
+    /// supplement that has always held it.
     ///
-    /// The pronunciations exist — this is a tokenisation gap, not a data one —
-    /// which is what makes it worth pinning rather than forgetting.
-    func testTaggerStillFragmentsSomeProperNouns() throws {
+    /// This used to assert the loss, with a note to tighten it if the tagger
+    /// ever stopped fragmenting. The tagger did not stop; the pipeline stopped
+    /// caring, which is the better outcome and what this now pins.
+    func testFragmentedProperNounsAreRecovered() throws {
         XCTAssertNotNil(PhonemeSupplement.shared.pronunciation(for: "o'brien"))
         XCTAssertNotNil(PhonemeSupplement.shared.pronunciation(for: "o'connor"))
         XCTAssertNotNil(PhonemeSupplement.shared.pronunciation(for: "l'oreal"))
-        XCTAssertTrue(
-            try spoken("O'Brien arrived").contains(KokoroSpeechEngine.unknownMarker),
-            "the tagger stopped fragmenting this — tighten the expectation"
-        )
+
+        // The phrasing that fragments, and the phrasing that does not.
+        let alone = try spoken("O'Brien arrived")
+        XCTAssertTrue(alone.contains("ObɹˈIɪn"), "got [\(alone)]")
+        XCTAssertFalse(alone.contains(KokoroSpeechEngine.unknownMarker), "got [\(alone)]")
+
+        let pair = try spoken("O'Brien and O'Connor arrived")
+        XCTAssertTrue(pair.contains("ObɹˈIɪn") && pair.contains("Okˈɑnəɹ"), "got [\(pair)]")
     }
 
     /// The things a novel is actually made of. Numbers, money, abbreviations
@@ -119,25 +124,28 @@ final class ProseTests: XCTestCase {
         }
     }
 
-    /// Known limitation, pinned on purpose rather than left as a surprise: a
-    /// word carrying BOTH an apostrophe and an accent still comes out empty,
-    /// even though the supplement holds it (l'oreal → lɔɹiˈæl). Both features
-    /// work alone — "O'Brien" and "café" are fixed above — so this is the
-    /// inline-override markup, not the lookup. Rare enough in English prose to
-    /// leave for now; if this starts passing, the limitation is gone and the
-    /// expectation should be inverted, not deleted.
-    func testApostropheAndAccentTogetherIsAKnownGap() throws {
-        XCTAssertTrue(
-            try spoken("L'Oréal").isEmpty,
-            "this now works — invert the expectation and drop the caveat"
-        )
+    /// Was a known limitation: a word carrying BOTH an apostrophe and an
+    /// accent came out empty even though the supplement held it. The note said
+    /// to invert this rather than delete it if it ever started passing, so:
+    /// inverted. The fragment-tiling fix closed it too, because the failure was
+    /// never the markup — it was that the word never reached the supplement.
+    func testApostropheAndAccentTogetherNowWorks() throws {
+        let loreal = try spoken("L'Oréal")
+        XCTAssertFalse(loreal.isEmpty, "L'Oréal is being dropped again")
+        XCTAssertTrue(loreal.contains("lɔɹiˈæl"), "got [\(loreal)]")
     }
 
     /// The fix must not have cost anything: a word split by a hyphen, a period
     /// or a quote is still separate, because none of those are letters.
     func testSeparatorsStillSeparate() throws {
+        // "U.S." must stay TWO spoken letters. The original expectation here
+        // was "jˈuˌɛs", which is the welded one-word form and the opposite of
+        // what this test is named for — and unobtainable besides: the
+        // supplement's entry for "U.S." is "jˈuz", i.e. "use". Measured, the
+        // engine says [ðə jˈu.ˈɛs. nˈAvi], which is the letters kept apart.
         let navy = try spoken("the U.S. Navy")
-        XCTAssertTrue(navy.contains("jˈuˌɛs"), "got [\(navy)]")
+        XCTAssertTrue(navy.contains("jˈu") && navy.contains("ˈɛs"), "got [\(navy)]")
+        XCTAssertFalse(navy.contains("jˈuˌɛs"), "U.S. was welded into one word: [\(navy)]")
         let rock = try spoken("rock 'n' roll")
         XCTAssertTrue(rock.contains("ɹˈɑk") && rock.contains("ɹˈOl"), "got [\(rock)]")
     }

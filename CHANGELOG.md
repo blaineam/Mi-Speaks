@@ -9,6 +9,31 @@ read-along highlighting, chapter navigation, and a free tier that finally lets
 someone evaluate the app before paying for it.
 
 
+### O'Brien and O'Connor were being dropped
+
+- **A name the dictionary knows was still swallowed.** `NLTagger` hands some
+  proper nouns back in pieces — "O'Brien" arrives as `O'B` + `rien` — so the
+  unresolved set the engine builds is made of *fragments*. `annotate` then asked
+  whether the whole word was in that set, which it never is, and returned the
+  text untouched. The supplement holds `O'Brien → ObɹˈIɪn` the entire time and
+  was simply never asked. Measured, not guessed: the first pass produced
+  `[ ænd  əɹˈIvd]` — two empty slots where the names should be.
+- Fixed by treating a word as unresolved when the unresolved fragments **tile it
+  exactly**. Exact tiling rather than "contains a fragment", so a short fragment
+  cannot annotate every longer word it happens to prefix. "O'Brien and O'Connor
+  arrived" now says `ObɹˈIɪn ænd Okˈɑnəɹ əɹˈIvd`.
+- **This also closed the L'Oréal gap**, which was pinned as a known limitation
+  and blamed on the inline-override markup. It was never the markup: a word with
+  both an apostrophe and an accent fragmented the same way and never reached the
+  supplement either. Both tripwire tests were written to fail when their
+  limitation was fixed, and both did; they are inverted now rather than deleted,
+  exactly as their notes asked.
+- One expectation was wrong rather than the code: `testSeparatorsStillSeparate`
+  asserted that "U.S." produces `jˈuˌɛs` — the *welded* one-word form, the
+  opposite of the separation the test is named for, and unobtainable anyway
+  since the supplement's entry is `jˈuz` ("use"). It now requires both letters
+  present and the welded form absent.
+
 ### Swift 6 language mode
 
 - **The whole project moved to Swift 6** (`SWIFT_VERSION` 6.0 across all twelve
