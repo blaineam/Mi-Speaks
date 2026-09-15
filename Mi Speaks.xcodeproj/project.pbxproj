@@ -3,39 +3,45 @@
 	archiveVersion = 1;
 	classes = {
 	};
-	objectVersion = 56;
+	objectVersion = 60;
 	objects = {
 
 /* Begin PBXBuildFile section */
+		B11E0001AB10C0DE0001AB10 /* af_alloy.npy in Resources */ = {isa = PBXBuildFile; fileRef = B11E0000AB10C0DE0000AB10 /* af_alloy.npy */; settings = {ASSET_TAGS = (studio-voices, ); }; };
+		B11E0003AB10C0DE0003AB10 /* af_aoede.npy in Resources */ = {isa = PBXBuildFile; fileRef = B11E0002AB10C0DE0002AB10 /* af_aoede.npy */; settings = {ASSET_TAGS = (studio-voices, ); }; };
+		B11E0005AB10C0DE0005AB10 /* af_bella.npy in Resources */ = {isa = PBXBuildFile; fileRef = B11E0004AB10C0DE0004AB10 /* af_bella.npy */; settings = {ASSET_TAGS = (studio-voices, ); }; };
+		B11E0007AB10C0DE0007AB10 /* af_heart.npy in Resources */ = {isa = PBXBuildFile; fileRef = B11E0006AB10C0DE0006AB10 /* af_heart.npy */; settings = {ASSET_TAGS = (studio-voices, ); }; };
+		B11E0009AB10C0DE0009AB10 /* af_jessica.npy in Resources */ = {isa = PBXBuildFile; fileRef = B11E0008AB10C0DE0008AB10 /* af_jessica.npy */; settings = {ASSET_TAGS = (studio-voices, ); }; };
+		B11E000BAB10C0DE000BAB10 /* af_kore.npy in Resources */ = {isa = PBXBuildFile; fileRef = B11E000AAB10C0DE000AAB10 /* af_kore.npy */; settings = {ASSET_TAGS = (studio-voices, ); }; };
+		B11E000DAB10C0DE000DAB10 /* af_nicole.npy in Resources */ = {isa = PBXBuildFile; fileRef = B11E000CAB10C0DE000CAB10 /* af_nicole.npy */; settings = {ASSET_TAGS = (studio-voices, ); }; };
+		B11E000FAB10C0DE000FAB10 /* af_nova.npy in Resources */ = {isa = PBXBuildFile; fileRef = B11E000EAB10C0DE000EAB10 /* af_nova.npy */; settings = {ASSET_TAGS = (studio-voices, ); }; };
+		B11E0011AB10C0DE0011AB10 /* af_river.npy in Resources */ = {isa = PBXBuildFile; fileRef = B11E0010AB10C0DE0010AB10 /* af_river.npy */; settings = {ASSET_TAGS = (studio-voices, ); }; };
+		B11E0013AB10C0DE0013AB10 /* af_sarah.npy in Resources */ = {isa = PBXBuildFile; fileRef = B11E0012AB10C0DE0012AB10 /* af_sarah.npy */; settings = {ASSET_TAGS = (studio-voices, ); }; };
+		B11E0015AB10C0DE0015AB10 /* af_sky.npy in Resources */ = {isa = PBXBuildFile; fileRef = B11E0014AB10C0DE0014AB10 /* af_sky.npy */; settings = {ASSET_TAGS = (studio-voices, ); }; };
+		B11E0017AB10C0DE0017AB10 /* am_adam.npy in Resources */ = {isa = PBXBuildFile; fileRef = B11E0016AB10C0DE0016AB10 /* am_adam.npy */; settings = {ASSET_TAGS = (studio-voices, ); }; };
+		B11E0019AB10C0DE0019AB10 /* am_echo.npy in Resources */ = {isa = PBXBuildFile; fileRef = B11E0018AB10C0DE0018AB10 /* am_echo.npy */; settings = {ASSET_TAGS = (studio-voices, ); }; };
+		B11E001BAB10C0DE001BAB10 /* am_eric.npy in Resources */ = {isa = PBXBuildFile; fileRef = B11E001AAB10C0DE001AAB10 /* am_eric.npy */; settings = {ASSET_TAGS = (studio-voices, ); }; };
+		B11E001DAB10C0DE001DAB10 /* am_fenrir.npy in Resources */ = {isa = PBXBuildFile; fileRef = B11E001CAB10C0DE001CAB10 /* am_fenrir.npy */; settings = {ASSET_TAGS = (studio-voices, ); }; };
+		B11E001FAB10C0DE001FAB10 /* am_liam.npy in Resources */ = {isa = PBXBuildFile; fileRef = B11E001EAB10C0DE001EAB10 /* am_liam.npy */; settings = {ASSET_TAGS = (studio-voices, ); }; };
+		B11E0021AB10C0DE0021AB10 /* am_michael.npy in Resources */ = {isa = PBXBuildFile; fileRef = B11E0020AB10C0DE0020AB10 /* am_michael.npy */; settings = {ASSET_TAGS = (studio-voices, ); }; };
+		B11E0023AB10C0DE0023AB10 /* am_onyx.npy in Resources */ = {isa = PBXBuildFile; fileRef = B11E0022AB10C0DE0022AB10 /* am_onyx.npy */; settings = {ASSET_TAGS = (studio-voices, ); }; };
+		B11E0025AB10C0DE0025AB10 /* am_puck.npy in Resources */ = {isa = PBXBuildFile; fileRef = B11E0024AB10C0DE0024AB10 /* am_puck.npy */; settings = {ASSET_TAGS = (studio-voices, ); }; };
+		B11E0027AB10C0DE0027AB10 /* am_santa.npy in Resources */ = {isa = PBXBuildFile; fileRef = B11E0026AB10C0DE0026AB10 /* am_santa.npy */; settings = {ASSET_TAGS = (studio-voices, ); }; };
+		B11E0029AB10C0DE0029AB10 /* bf_alice.npy in Resources */ = {isa = PBXBuildFile; fileRef = B11E0028AB10C0DE0028AB10 /* bf_alice.npy */; settings = {ASSET_TAGS = (studio-voices, ); }; };
+		B11E002BAB10C0DE002BAB10 /* bf_emma.npy in Resources */ = {isa = PBXBuildFile; fileRef = B11E002AAB10C0DE002AAB10 /* bf_emma.npy */; settings = {ASSET_TAGS = (studio-voices, ); }; };
+		B11E002DAB10C0DE002DAB10 /* bf_isabella.npy in Resources */ = {isa = PBXBuildFile; fileRef = B11E002CAB10C0DE002CAB10 /* bf_isabella.npy */; settings = {ASSET_TAGS = (studio-voices, ); }; };
+		B11E002FAB10C0DE002FAB10 /* bf_lily.npy in Resources */ = {isa = PBXBuildFile; fileRef = B11E002EAB10C0DE002EAB10 /* bf_lily.npy */; settings = {ASSET_TAGS = (studio-voices, ); }; };
+		B11E0031AB10C0DE0031AB10 /* bm_daniel.npy in Resources */ = {isa = PBXBuildFile; fileRef = B11E0030AB10C0DE0030AB10 /* bm_daniel.npy */; settings = {ASSET_TAGS = (studio-voices, ); }; };
+		B11E0033AB10C0DE0033AB10 /* bm_fable.npy in Resources */ = {isa = PBXBuildFile; fileRef = B11E0032AB10C0DE0032AB10 /* bm_fable.npy */; settings = {ASSET_TAGS = (studio-voices, ); }; };
+		B11E0035AB10C0DE0035AB10 /* bm_george.npy in Resources */ = {isa = PBXBuildFile; fileRef = B11E0034AB10C0DE0034AB10 /* bm_george.npy */; settings = {ASSET_TAGS = (studio-voices, ); }; };
+		B11E0037AB10C0DE0037AB10 /* bm_lewis.npy in Resources */ = {isa = PBXBuildFile; fileRef = B11E0036AB10C0DE0036AB10 /* bm_lewis.npy */; settings = {ASSET_TAGS = (studio-voices, ); }; };
+		B11E0039AB10C0DE0039AB10 /* config.json in Resources */ = {isa = PBXBuildFile; fileRef = B11E0038AB10C0DE0038AB10 /* config.json */; settings = {ASSET_TAGS = (studio-voices, ); }; };
+		B11E003BAB10C0DE003BAB10 /* kokoro-v1_0.safetensors in Resources */ = {isa = PBXBuildFile; fileRef = B11E003AAB10C0DE003AAB10 /* kokoro-v1_0.safetensors */; settings = {ASSET_TAGS = (studio-voices, ); }; };
 		03BCF23C049D9A242A00BB1C /* WatchSpeechStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2421E6AC42706D3EBAFDB8CA /* WatchSpeechStoreTests.swift */; };
 		080E1E9310BD7C731F59A455 /* SpeechCloudStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC87F3ABB42864B22FE850B4 /* SpeechCloudStore.swift */; };
 		0D2F44D32A6624FB006A5C05 /* EntitlementManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0D2F44D22A6624FB006A5C05 /* EntitlementManager.swift */; };
 		0D2F44D52A662553006A5C05 /* PurchaseManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0D2F44D42A662553006A5C05 /* PurchaseManager.swift */; };
 		0D2F44D72A662DB6006A5C05 /* Mi Speaks.storekit in Resources */ = {isa = PBXBuildFile; fileRef = 0D2F44D62A662DB6006A5C05 /* Mi Speaks.storekit */; };
-		B11D0011AB10C0DE0011AB10 /* phoneme-supplement.tsv in Resources */ = {isa = PBXBuildFile; fileRef = B11D0010AB10C0DE0010AB10 /* phoneme-supplement.tsv */; };
-		B11D0013AB10C0DE0013AB10 /* PhonemeSupplement.swift in Sources */ = {isa = PBXBuildFile; fileRef = B11D0012AB10C0DE0012AB10 /* PhonemeSupplement.swift */; };
-		B11D0021AB10C0DE0021AB10 /* SpeechEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = B11D0020AB10C0DE0020AB10 /* SpeechEngine.swift */; };
-		B11D0041AB10C0DE0041AB10 /* StudioVoice.swift in Sources */ = {isa = PBXBuildFile; fileRef = B11D0040AB10C0DE0040AB10 /* StudioVoice.swift */; };
-		B11D0043AB10C0DE0043AB10 /* KokoroSpeechEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = B11D0042AB10C0DE0042AB10 /* KokoroSpeechEngine.swift */; };
-		B11D0051AB10C0DE0051AB10 /* StudioVoiceInstaller.swift in Sources */ = {isa = PBXBuildFile; fileRef = B11D0050AB10C0DE0050AB10 /* StudioVoiceInstaller.swift */; };
-		B11D0053AB10C0DE0053AB10 /* StudioVoiceLabView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B11D0052AB10C0DE0052AB10 /* StudioVoiceLabView.swift */; };
-		B11D0061AB10C0DE0061AB10 /* ClipPlayer.swift in Sources */ = {isa = PBXBuildFile; fileRef = B11D0060AB10C0DE0060AB10 /* ClipPlayer.swift */; };
-		B11D0071AB10C0DE0071AB10 /* StudioVoicePreviewer.swift in Sources */ = {isa = PBXBuildFile; fileRef = B11D0070AB10C0DE0070AB10 /* StudioVoicePreviewer.swift */; };
-		B11D0081AB10C0DE0081AB10 /* PDFStructure.swift in Sources */ = {isa = PBXBuildFile; fileRef = B11D0080AB10C0DE0080AB10 /* PDFStructure.swift */; };
-		B11D0091AB10C0DE0091AB10 /* StudioVoiceSource.swift in Sources */ = {isa = PBXBuildFile; fileRef = B11D0090AB10C0DE0090AB10 /* StudioVoiceSource.swift */; };
-		B11D008AAB10C0DE008AAB10 /* PDFStructure.swift in Sources */ = {isa = PBXBuildFile; fileRef = B11D0080AB10C0DE0080AB10 /* PDFStructure.swift */; };
-		B11D0083AB10C0DE0083AB10 /* PDFStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = B11D0082AB10C0DE0082AB10 /* PDFStore.swift */; };
-		B11D0085AB10C0DE0085AB10 /* PDFPageReaderView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B11D0084AB10C0DE0084AB10 /* PDFPageReaderView.swift */; };
-		B11D0087AB10C0DE0087AB10 /* ChapterListView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B11D0086AB10C0DE0086AB10 /* ChapterListView.swift */; };
-		B11D0089AB10C0DE0089AB10 /* PDFStructureTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B11D0088AB10C0DE0088AB10 /* PDFStructureTests.swift */; };
-		B11D0063AB10C0DE0063AB10 /* ClipPlayerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B11D0062AB10C0DE0062AB10 /* ClipPlayerTests.swift */; };
-		B11D0023AB10C0DE0023AB10 /* SystemSpeechEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = B11D0022AB10C0DE0022AB10 /* SystemSpeechEngine.swift */; };
-		B11D0025AB10C0DE0025AB10 /* RenderAheadBuffer.swift in Sources */ = {isa = PBXBuildFile; fileRef = B11D0024AB10C0DE0024AB10 /* RenderAheadBuffer.swift */; };
-		B11D0027AB10C0DE0027AB10 /* SpeechEngineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B11D0026AB10C0DE0026AB10 /* SpeechEngineTests.swift */; };
-		B11D0045AB10C0DE0045AB10 /* StudioVoiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B11D0044AB10C0DE0044AB10 /* StudioVoiceTests.swift */; };
-		B11D0048AB10C0DE0048AB10 /* Kokoro in Frameworks */ = {isa = PBXBuildFile; productRef = B11D0046AB10C0DE0046AB10 /* Kokoro */; };
-		B11D0049AB10C0DE0049AB10 /* Misaki in Frameworks */ = {isa = PBXBuildFile; productRef = B11D0047AB10C0DE0047AB10 /* Misaki */; };
-		B11D0015AB10C0DE0015AB10 /* PhonemeSupplementTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B11D0014AB10C0DE0014AB10 /* PhonemeSupplementTests.swift */; };
 		0D2F44DC2A663216006A5C05 /* PremiumView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0D2F44DB2A663216006A5C05 /* PremiumView.swift */; };
 		0D4F51422BB5196F00E4B84B /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 0D4F51412BB5196F00E4B84B /* PrivacyInfo.xcprivacy */; };
 		0D4F51432BB5196F00E4B84B /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 0D4F51412BB5196F00E4B84B /* PrivacyInfo.xcprivacy */; };
@@ -53,6 +59,8 @@
 		0DC7D7BE2A6355A20065EE97 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0DC7D7BD2A6355A20065EE97 /* ContentView.swift */; };
 		0DC7D7C02A6355A50065EE97 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 0DC7D7BF2A6355A50065EE97 /* Assets.xcassets */; };
 		0DC7D7C32A6355A50065EE97 /* Preview Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 0DC7D7C22A6355A50065EE97 /* Preview Assets.xcassets */; };
+		0DEEA78F30599DE3007A88ED /* Kokoro in Frameworks */ = {isa = PBXBuildFile; productRef = B11D0046AB10C0DE0046AB10 /* Kokoro */; };
+		0DEEA79030599DE3007A88ED /* Misaki in Frameworks */ = {isa = PBXBuildFile; productRef = B11D0047AB10C0DE0047AB10 /* Misaki */; };
 		0DFC24412A6641D8001AECB8 /* HelpView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0DFC24402A6641D8001AECB8 /* HelpView.swift */; };
 		0E9C02986019436358E16FBF /* SpeechModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC09F0F6E18EBE95DF8AA38F /* SpeechModel.swift */; };
 		1A4C7C09B8E523FFA511C919 /* SentenceParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = EFE95A26ACB08FB6DC39743A /* SentenceParser.swift */; };
@@ -95,6 +103,32 @@
 		B11D0004AB10C0DE0004AB10 /* VoicePreviewer.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0DE0002AB10C0DE0002AB10 /* VoicePreviewer.swift */; };
 		B11D0005AB10C0DE0005AB10 /* VoiceCatalogTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0DE0003AB10C0DE0003AB10 /* VoiceCatalogTests.swift */; };
 		B11D0006AB10C0DE0006AB10 /* VoicePreviewerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0DE0004AB10C0DE0004AB10 /* VoicePreviewerTests.swift */; };
+		B11D0011AB10C0DE0011AB10 /* phoneme-supplement.tsv in Resources */ = {isa = PBXBuildFile; fileRef = B11D0010AB10C0DE0010AB10 /* phoneme-supplement.tsv */; };
+		B11D0013AB10C0DE0013AB10 /* PhonemeSupplement.swift in Sources */ = {isa = PBXBuildFile; fileRef = B11D0012AB10C0DE0012AB10 /* PhonemeSupplement.swift */; };
+		B11D0015AB10C0DE0015AB10 /* PhonemeSupplementTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B11D0014AB10C0DE0014AB10 /* PhonemeSupplementTests.swift */; };
+		B11D0021AB10C0DE0021AB10 /* SpeechEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = B11D0020AB10C0DE0020AB10 /* SpeechEngine.swift */; };
+		B11D0023AB10C0DE0023AB10 /* SystemSpeechEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = B11D0022AB10C0DE0022AB10 /* SystemSpeechEngine.swift */; };
+		B11D0025AB10C0DE0025AB10 /* RenderAheadBuffer.swift in Sources */ = {isa = PBXBuildFile; fileRef = B11D0024AB10C0DE0024AB10 /* RenderAheadBuffer.swift */; };
+		B11D0027AB10C0DE0027AB10 /* SpeechEngineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B11D0026AB10C0DE0026AB10 /* SpeechEngineTests.swift */; };
+		B11D0033AB10C0DE0033AB10 /* Kokoro in Frameworks */ = {isa = PBXBuildFile; productRef = B11D0031AB10C0DE0031AB10 /* Kokoro */; };
+		B11D0034AB10C0DE0034AB10 /* Misaki in Frameworks */ = {isa = PBXBuildFile; productRef = B11D0032AB10C0DE0032AB10 /* Misaki */; };
+		B11D0041AB10C0DE0041AB10 /* StudioVoice.swift in Sources */ = {isa = PBXBuildFile; fileRef = B11D0040AB10C0DE0040AB10 /* StudioVoice.swift */; };
+		B11D0043AB10C0DE0043AB10 /* KokoroSpeechEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = B11D0042AB10C0DE0042AB10 /* KokoroSpeechEngine.swift */; };
+		B11D0045AB10C0DE0045AB10 /* StudioVoiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B11D0044AB10C0DE0044AB10 /* StudioVoiceTests.swift */; };
+		B11D0048AB10C0DE0048AB10 /* Kokoro in Frameworks */ = {isa = PBXBuildFile; productRef = B11D0046AB10C0DE0046AB10 /* Kokoro */; };
+		B11D0049AB10C0DE0049AB10 /* Misaki in Frameworks */ = {isa = PBXBuildFile; productRef = B11D0047AB10C0DE0047AB10 /* Misaki */; };
+		B11D0051AB10C0DE0051AB10 /* StudioVoiceInstaller.swift in Sources */ = {isa = PBXBuildFile; fileRef = B11D0050AB10C0DE0050AB10 /* StudioVoiceInstaller.swift */; };
+		B11D0053AB10C0DE0053AB10 /* StudioVoiceLabView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B11D0052AB10C0DE0052AB10 /* StudioVoiceLabView.swift */; };
+		B11D0061AB10C0DE0061AB10 /* ClipPlayer.swift in Sources */ = {isa = PBXBuildFile; fileRef = B11D0060AB10C0DE0060AB10 /* ClipPlayer.swift */; };
+		B11D0063AB10C0DE0063AB10 /* ClipPlayerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B11D0062AB10C0DE0062AB10 /* ClipPlayerTests.swift */; };
+		B11D0071AB10C0DE0071AB10 /* StudioVoicePreviewer.swift in Sources */ = {isa = PBXBuildFile; fileRef = B11D0070AB10C0DE0070AB10 /* StudioVoicePreviewer.swift */; };
+		B11D0081AB10C0DE0081AB10 /* PDFStructure.swift in Sources */ = {isa = PBXBuildFile; fileRef = B11D0080AB10C0DE0080AB10 /* PDFStructure.swift */; };
+		B11D0083AB10C0DE0083AB10 /* PDFStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = B11D0082AB10C0DE0082AB10 /* PDFStore.swift */; };
+		B11D0085AB10C0DE0085AB10 /* PDFPageReaderView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B11D0084AB10C0DE0084AB10 /* PDFPageReaderView.swift */; };
+		B11D0087AB10C0DE0087AB10 /* ChapterListView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B11D0086AB10C0DE0086AB10 /* ChapterListView.swift */; };
+		B11D0089AB10C0DE0089AB10 /* PDFStructureTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B11D0088AB10C0DE0088AB10 /* PDFStructureTests.swift */; };
+		B11D008AAB10C0DE008AAB10 /* PDFStructure.swift in Sources */ = {isa = PBXBuildFile; fileRef = B11D0080AB10C0DE0080AB10 /* PDFStructure.swift */; };
+		B11D0091AB10C0DE0091AB10 /* StudioVoiceSource.swift in Sources */ = {isa = PBXBuildFile; fileRef = B11D0090AB10C0DE0090AB10 /* StudioVoiceSource.swift */; };
 		B131FE67F301710FFF065919 /* SpeechCloudStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC87F3ABB42864B22FE850B4 /* SpeechCloudStore.swift */; };
 		B1C744383A070A1AA1D28444 /* TTSRenderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2261326978C23B3AF88E1816 /* TTSRenderer.swift */; };
 		B37E2F2576920BC2AA102F2D /* AppRouter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10DD7EDA0025D32B18D7A5F8 /* AppRouter.swift */; };
@@ -120,8 +154,6 @@
 		E109EC79538D4D6885335C4A /* ProgressSyncStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 67BD030A19E86B88CD6492AD /* ProgressSyncStore.swift */; };
 		F2B4A479116ECB638EBC996F /* WatchSpeechStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D18F0295A5A92DF2AC77482 /* WatchSpeechStore.swift */; };
 		F80B598E265E214D0CABE4F0 /* MillerKit in Frameworks */ = {isa = PBXBuildFile; productRef = A78DF890EC908604B3F15DDE /* MillerKit */; };
-		B11D0033AB10C0DE0033AB10 /* Kokoro in Frameworks */ = {isa = PBXBuildFile; productRef = B11D0031AB10C0DE0031AB10 /* Kokoro */; };
-		B11D0034AB10C0DE0034AB10 /* Misaki in Frameworks */ = {isa = PBXBuildFile; productRef = B11D0032AB10C0DE0032AB10 /* Misaki */; };
 		F978A25C41A5316EE5C0EEB9 /* AppRouter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10DD7EDA0025D32B18D7A5F8 /* AppRouter.swift */; };
 /* End PBXBuildFile section */
 
@@ -200,32 +232,41 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		B11E0000AB10C0DE0000AB10 /* af_alloy.npy */ = {isa = PBXFileReference; lastKnownFileType = file; path = af_alloy.npy; sourceTree = "<group>"; };
+		B11E0002AB10C0DE0002AB10 /* af_aoede.npy */ = {isa = PBXFileReference; lastKnownFileType = file; path = af_aoede.npy; sourceTree = "<group>"; };
+		B11E0004AB10C0DE0004AB10 /* af_bella.npy */ = {isa = PBXFileReference; lastKnownFileType = file; path = af_bella.npy; sourceTree = "<group>"; };
+		B11E0006AB10C0DE0006AB10 /* af_heart.npy */ = {isa = PBXFileReference; lastKnownFileType = file; path = af_heart.npy; sourceTree = "<group>"; };
+		B11E0008AB10C0DE0008AB10 /* af_jessica.npy */ = {isa = PBXFileReference; lastKnownFileType = file; path = af_jessica.npy; sourceTree = "<group>"; };
+		B11E000AAB10C0DE000AAB10 /* af_kore.npy */ = {isa = PBXFileReference; lastKnownFileType = file; path = af_kore.npy; sourceTree = "<group>"; };
+		B11E000CAB10C0DE000CAB10 /* af_nicole.npy */ = {isa = PBXFileReference; lastKnownFileType = file; path = af_nicole.npy; sourceTree = "<group>"; };
+		B11E000EAB10C0DE000EAB10 /* af_nova.npy */ = {isa = PBXFileReference; lastKnownFileType = file; path = af_nova.npy; sourceTree = "<group>"; };
+		B11E0010AB10C0DE0010AB10 /* af_river.npy */ = {isa = PBXFileReference; lastKnownFileType = file; path = af_river.npy; sourceTree = "<group>"; };
+		B11E0012AB10C0DE0012AB10 /* af_sarah.npy */ = {isa = PBXFileReference; lastKnownFileType = file; path = af_sarah.npy; sourceTree = "<group>"; };
+		B11E0014AB10C0DE0014AB10 /* af_sky.npy */ = {isa = PBXFileReference; lastKnownFileType = file; path = af_sky.npy; sourceTree = "<group>"; };
+		B11E0016AB10C0DE0016AB10 /* am_adam.npy */ = {isa = PBXFileReference; lastKnownFileType = file; path = am_adam.npy; sourceTree = "<group>"; };
+		B11E0018AB10C0DE0018AB10 /* am_echo.npy */ = {isa = PBXFileReference; lastKnownFileType = file; path = am_echo.npy; sourceTree = "<group>"; };
+		B11E001AAB10C0DE001AAB10 /* am_eric.npy */ = {isa = PBXFileReference; lastKnownFileType = file; path = am_eric.npy; sourceTree = "<group>"; };
+		B11E001CAB10C0DE001CAB10 /* am_fenrir.npy */ = {isa = PBXFileReference; lastKnownFileType = file; path = am_fenrir.npy; sourceTree = "<group>"; };
+		B11E001EAB10C0DE001EAB10 /* am_liam.npy */ = {isa = PBXFileReference; lastKnownFileType = file; path = am_liam.npy; sourceTree = "<group>"; };
+		B11E0020AB10C0DE0020AB10 /* am_michael.npy */ = {isa = PBXFileReference; lastKnownFileType = file; path = am_michael.npy; sourceTree = "<group>"; };
+		B11E0022AB10C0DE0022AB10 /* am_onyx.npy */ = {isa = PBXFileReference; lastKnownFileType = file; path = am_onyx.npy; sourceTree = "<group>"; };
+		B11E0024AB10C0DE0024AB10 /* am_puck.npy */ = {isa = PBXFileReference; lastKnownFileType = file; path = am_puck.npy; sourceTree = "<group>"; };
+		B11E0026AB10C0DE0026AB10 /* am_santa.npy */ = {isa = PBXFileReference; lastKnownFileType = file; path = am_santa.npy; sourceTree = "<group>"; };
+		B11E0028AB10C0DE0028AB10 /* bf_alice.npy */ = {isa = PBXFileReference; lastKnownFileType = file; path = bf_alice.npy; sourceTree = "<group>"; };
+		B11E002AAB10C0DE002AAB10 /* bf_emma.npy */ = {isa = PBXFileReference; lastKnownFileType = file; path = bf_emma.npy; sourceTree = "<group>"; };
+		B11E002CAB10C0DE002CAB10 /* bf_isabella.npy */ = {isa = PBXFileReference; lastKnownFileType = file; path = bf_isabella.npy; sourceTree = "<group>"; };
+		B11E002EAB10C0DE002EAB10 /* bf_lily.npy */ = {isa = PBXFileReference; lastKnownFileType = file; path = bf_lily.npy; sourceTree = "<group>"; };
+		B11E0030AB10C0DE0030AB10 /* bm_daniel.npy */ = {isa = PBXFileReference; lastKnownFileType = file; path = bm_daniel.npy; sourceTree = "<group>"; };
+		B11E0032AB10C0DE0032AB10 /* bm_fable.npy */ = {isa = PBXFileReference; lastKnownFileType = file; path = bm_fable.npy; sourceTree = "<group>"; };
+		B11E0034AB10C0DE0034AB10 /* bm_george.npy */ = {isa = PBXFileReference; lastKnownFileType = file; path = bm_george.npy; sourceTree = "<group>"; };
+		B11E0036AB10C0DE0036AB10 /* bm_lewis.npy */ = {isa = PBXFileReference; lastKnownFileType = file; path = bm_lewis.npy; sourceTree = "<group>"; };
+		B11E0038AB10C0DE0038AB10 /* config.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = config.json; sourceTree = "<group>"; };
+		B11E003AAB10C0DE003AAB10 /* kokoro-v1_0.safetensors */ = {isa = PBXFileReference; lastKnownFileType = file; path = kokoro-v1_0.safetensors; sourceTree = "<group>"; };
 		09629773FE892C3681EABE38 /* IntentEntitiesTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = IntentEntitiesTests.swift; sourceTree = "<group>"; };
 		0D1E41AC2BB604A3003BAB50 /* Mi-Speaks-Share-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = "Mi-Speaks-Share-Info.plist"; sourceTree = SOURCE_ROOT; };
 		0D2F44D22A6624FB006A5C05 /* EntitlementManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EntitlementManager.swift; sourceTree = "<group>"; };
 		0D2F44D42A662553006A5C05 /* PurchaseManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PurchaseManager.swift; sourceTree = "<group>"; };
 		0D2F44D62A662DB6006A5C05 /* Mi Speaks.storekit */ = {isa = PBXFileReference; lastKnownFileType = text; path = "Mi Speaks.storekit"; sourceTree = "<group>"; };
-		B11D0010AB10C0DE0010AB10 /* phoneme-supplement.tsv */ = {isa = PBXFileReference; lastKnownFileType = text.tab-separated-values; path = "phoneme-supplement.tsv"; sourceTree = "<group>"; };
-		B11D0012AB10C0DE0012AB10 /* PhonemeSupplement.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PhonemeSupplement.swift; sourceTree = "<group>"; };
-		B11D0020AB10C0DE0020AB10 /* SpeechEngine.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SpeechEngine.swift; sourceTree = "<group>"; };
-		B11D0040AB10C0DE0040AB10 /* StudioVoice.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = StudioVoice.swift; sourceTree = "<group>"; };
-		B11D0042AB10C0DE0042AB10 /* KokoroSpeechEngine.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = KokoroSpeechEngine.swift; sourceTree = "<group>"; };
-		B11D0050AB10C0DE0050AB10 /* StudioVoiceInstaller.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = StudioVoiceInstaller.swift; sourceTree = "<group>"; };
-		B11D0052AB10C0DE0052AB10 /* StudioVoiceLabView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = StudioVoiceLabView.swift; sourceTree = "<group>"; };
-		B11D0060AB10C0DE0060AB10 /* ClipPlayer.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ClipPlayer.swift; sourceTree = "<group>"; };
-		B11D0070AB10C0DE0070AB10 /* StudioVoicePreviewer.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = StudioVoicePreviewer.swift; sourceTree = "<group>"; };
-		B11D0080AB10C0DE0080AB10 /* PDFStructure.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PDFStructure.swift; sourceTree = "<group>"; };
-		B11D0090AB10C0DE0090AB10 /* StudioVoiceSource.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = StudioVoiceSource.swift; sourceTree = "<group>"; };
-		B11D0082AB10C0DE0082AB10 /* PDFStore.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PDFStore.swift; sourceTree = "<group>"; };
-		B11D0084AB10C0DE0084AB10 /* PDFPageReaderView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PDFPageReaderView.swift; sourceTree = "<group>"; };
-		B11D0086AB10C0DE0086AB10 /* ChapterListView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ChapterListView.swift; sourceTree = "<group>"; };
-		B11D0088AB10C0DE0088AB10 /* PDFStructureTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PDFStructureTests.swift; sourceTree = "<group>"; };
-		B11D0062AB10C0DE0062AB10 /* ClipPlayerTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ClipPlayerTests.swift; sourceTree = "<group>"; };
-		B11D0022AB10C0DE0022AB10 /* SystemSpeechEngine.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SystemSpeechEngine.swift; sourceTree = "<group>"; };
-		B11D0024AB10C0DE0024AB10 /* RenderAheadBuffer.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = RenderAheadBuffer.swift; sourceTree = "<group>"; };
-		B11D0026AB10C0DE0026AB10 /* SpeechEngineTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SpeechEngineTests.swift; sourceTree = "<group>"; };
-		B11D0044AB10C0DE0044AB10 /* StudioVoiceTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = StudioVoiceTests.swift; sourceTree = "<group>"; };
-		B11D0014AB10C0DE0014AB10 /* PhonemeSupplementTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PhonemeSupplementTests.swift; sourceTree = "<group>"; };
 		0D2F44DB2A663216006A5C05 /* PremiumView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PremiumView.swift; sourceTree = "<group>"; };
 		0D4F51412BB5196F00E4B84B /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		0D52A28A2A63C68F0066A298 /* Logo.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = Logo.png; sourceTree = "<group>"; };
@@ -266,7 +307,7 @@
 		7A4DC3A2B3930BBC89DDA313 /* WatchPlayerView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WatchPlayerView.swift; sourceTree = "<group>"; };
 		7BF933E4A637AA6D42542BA7 /* PlaybackIntents.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PlaybackIntents.swift; sourceTree = "<group>"; };
 		7F4B2B84BCD9AA830EE652DD /* Assets.xcassets */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
-		86AAD31923F3F11D476978BF /* Localizable.xcstrings */ = {isa = PBXFileReference; includeInIndex = 1; path = Localizable.xcstrings; sourceTree = "<group>"; };
+		86AAD31923F3F11D476978BF /* Localizable.xcstrings */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
 		9A3948F1C404AEFA3BA2C439 /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		A2130EF8E9B394ABAAE14F50 /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS18.0.sdk/System/Library/Frameworks/Foundation.framework; sourceTree = DEVELOPER_DIR; };
 		A4C9E5392960438A945C17DF /* AppStoreRatingManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppStoreRatingManager.swift; sourceTree = "<group>"; };
@@ -286,6 +327,27 @@
 		AB10C0DE0002AB10C0DE0002 /* LastReadStoreTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LastReadStoreTests.swift; sourceTree = "<group>"; };
 		AB10C0DE0008AB10C0DE0008 /* ResumeReadingProviderTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ResumeReadingProviderTests.swift; sourceTree = "<group>"; };
 		AB10C0DE9002AB10C0DE9002 /* WidgetBridgeTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WidgetBridgeTests.swift; sourceTree = "<group>"; };
+		B11D0010AB10C0DE0010AB10 /* phoneme-supplement.tsv */ = {isa = PBXFileReference; lastKnownFileType = "text.tab-separated-values"; path = "phoneme-supplement.tsv"; sourceTree = "<group>"; };
+		B11D0012AB10C0DE0012AB10 /* PhonemeSupplement.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PhonemeSupplement.swift; sourceTree = "<group>"; };
+		B11D0014AB10C0DE0014AB10 /* PhonemeSupplementTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PhonemeSupplementTests.swift; sourceTree = "<group>"; };
+		B11D0020AB10C0DE0020AB10 /* SpeechEngine.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SpeechEngine.swift; sourceTree = "<group>"; };
+		B11D0022AB10C0DE0022AB10 /* SystemSpeechEngine.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SystemSpeechEngine.swift; sourceTree = "<group>"; };
+		B11D0024AB10C0DE0024AB10 /* RenderAheadBuffer.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = RenderAheadBuffer.swift; sourceTree = "<group>"; };
+		B11D0026AB10C0DE0026AB10 /* SpeechEngineTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SpeechEngineTests.swift; sourceTree = "<group>"; };
+		B11D0040AB10C0DE0040AB10 /* StudioVoice.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = StudioVoice.swift; sourceTree = "<group>"; };
+		B11D0042AB10C0DE0042AB10 /* KokoroSpeechEngine.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = KokoroSpeechEngine.swift; sourceTree = "<group>"; };
+		B11D0044AB10C0DE0044AB10 /* StudioVoiceTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = StudioVoiceTests.swift; sourceTree = "<group>"; };
+		B11D0050AB10C0DE0050AB10 /* StudioVoiceInstaller.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = StudioVoiceInstaller.swift; sourceTree = "<group>"; };
+		B11D0052AB10C0DE0052AB10 /* StudioVoiceLabView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = StudioVoiceLabView.swift; sourceTree = "<group>"; };
+		B11D0060AB10C0DE0060AB10 /* ClipPlayer.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ClipPlayer.swift; sourceTree = "<group>"; };
+		B11D0062AB10C0DE0062AB10 /* ClipPlayerTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ClipPlayerTests.swift; sourceTree = "<group>"; };
+		B11D0070AB10C0DE0070AB10 /* StudioVoicePreviewer.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = StudioVoicePreviewer.swift; sourceTree = "<group>"; };
+		B11D0080AB10C0DE0080AB10 /* PDFStructure.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PDFStructure.swift; sourceTree = "<group>"; };
+		B11D0082AB10C0DE0082AB10 /* PDFStore.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PDFStore.swift; sourceTree = "<group>"; };
+		B11D0084AB10C0DE0084AB10 /* PDFPageReaderView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PDFPageReaderView.swift; sourceTree = "<group>"; };
+		B11D0086AB10C0DE0086AB10 /* ChapterListView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ChapterListView.swift; sourceTree = "<group>"; };
+		B11D0088AB10C0DE0088AB10 /* PDFStructureTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PDFStructureTests.swift; sourceTree = "<group>"; };
+		B11D0090AB10C0DE0090AB10 /* StudioVoiceSource.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = StudioVoiceSource.swift; sourceTree = "<group>"; };
 		B2D6C1BE291BDD7ADFF2842A /* RenderIntents.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = RenderIntents.swift; sourceTree = "<group>"; };
 		B7BFFFDC71736C3BA3DD02D7 /* WatchSpeechListView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WatchSpeechListView.swift; sourceTree = "<group>"; };
 		BC40D3322A7426E000418728 /* SpeechesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpeechesView.swift; sourceTree = "<group>"; };
@@ -322,6 +384,8 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				0DEEA79030599DE3007A88ED /* Misaki in Frameworks */,
+				0DEEA78F30599DE3007A88ED /* Kokoro in Frameworks */,
 				F80B598E265E214D0CABE4F0 /* MillerKit in Frameworks */,
 				B11D0033AB10C0DE0033AB10 /* Kokoro in Frameworks */,
 				B11D0034AB10C0DE0034AB10 /* Misaki in Frameworks */,
@@ -361,6 +425,43 @@
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
+		B11E0384AB10C0DE0384AB10 /* StudioVoices */ = {
+			isa = PBXGroup;
+			children = (
+				B11E0000AB10C0DE0000AB10 /* af_alloy.npy */,
+				B11E0002AB10C0DE0002AB10 /* af_aoede.npy */,
+				B11E0004AB10C0DE0004AB10 /* af_bella.npy */,
+				B11E0006AB10C0DE0006AB10 /* af_heart.npy */,
+				B11E0008AB10C0DE0008AB10 /* af_jessica.npy */,
+				B11E000AAB10C0DE000AAB10 /* af_kore.npy */,
+				B11E000CAB10C0DE000CAB10 /* af_nicole.npy */,
+				B11E000EAB10C0DE000EAB10 /* af_nova.npy */,
+				B11E0010AB10C0DE0010AB10 /* af_river.npy */,
+				B11E0012AB10C0DE0012AB10 /* af_sarah.npy */,
+				B11E0014AB10C0DE0014AB10 /* af_sky.npy */,
+				B11E0016AB10C0DE0016AB10 /* am_adam.npy */,
+				B11E0018AB10C0DE0018AB10 /* am_echo.npy */,
+				B11E001AAB10C0DE001AAB10 /* am_eric.npy */,
+				B11E001CAB10C0DE001CAB10 /* am_fenrir.npy */,
+				B11E001EAB10C0DE001EAB10 /* am_liam.npy */,
+				B11E0020AB10C0DE0020AB10 /* am_michael.npy */,
+				B11E0022AB10C0DE0022AB10 /* am_onyx.npy */,
+				B11E0024AB10C0DE0024AB10 /* am_puck.npy */,
+				B11E0026AB10C0DE0026AB10 /* am_santa.npy */,
+				B11E0028AB10C0DE0028AB10 /* bf_alice.npy */,
+				B11E002AAB10C0DE002AAB10 /* bf_emma.npy */,
+				B11E002CAB10C0DE002CAB10 /* bf_isabella.npy */,
+				B11E002EAB10C0DE002EAB10 /* bf_lily.npy */,
+				B11E0030AB10C0DE0030AB10 /* bm_daniel.npy */,
+				B11E0032AB10C0DE0032AB10 /* bm_fable.npy */,
+				B11E0034AB10C0DE0034AB10 /* bm_george.npy */,
+				B11E0036AB10C0DE0036AB10 /* bm_lewis.npy */,
+				B11E0038AB10C0DE0038AB10 /* config.json */,
+				B11E003AAB10C0DE003AAB10 /* kokoro-v1_0.safetensors */,
+			);
+			path = Resources/StudioVoices;
+			sourceTree = "<group>";
+		};
 		0CEC10DFD33B199694D3726F /* iOS */ = {
 			isa = PBXGroup;
 			children = (
@@ -464,6 +565,7 @@
 			isa = PBXGroup;
 			children = (
 				0D4F51412BB5196F00E4B84B /* PrivacyInfo.xcprivacy */,
+				B11E0384AB10C0DE0384AB10 /* StudioVoices */,
 				0DC7D7BA2A6355A20065EE97 /* Mi Speaks */,
 				0D80B1EC2A6590FD00224DB8 /* Mi Speaks Share */,
 				AABBCC401122334400556677 /* Mi SpeaksTests */,
@@ -520,7 +622,6 @@
 				62016D294878577F39C266AD /* Info.plist */,
 				6E404DB53A41371BB01024D6 /* Mi Speaks Widgets.entitlements */,
 			);
-			name = "Mi Speaks Widgets";
 			path = "Mi Speaks Widgets";
 			sourceTree = "<group>";
 		};
@@ -536,7 +637,6 @@
 				A626265870517A573A6BC266 /* Mi Speaks Watch.entitlements */,
 				7F4B2B84BCD9AA830EE652DD /* Assets.xcassets */,
 			);
-			name = "Mi Speaks Watch";
 			path = "Mi Speaks Watch";
 			sourceTree = "<group>";
 		};
@@ -551,7 +651,6 @@
 				57D5D66FA71B833976E6A371 /* SettingsIntents.swift */,
 				508D70FAE5B06EBDB885EA5D /* MiSpeaksShortcuts.swift */,
 			);
-			name = AppIntents;
 			path = AppIntents;
 			sourceTree = "<group>";
 		};
@@ -774,6 +873,9 @@
 				"pt-BR",
 				it,
 			);
+			knownAssetTags = (
+				studio-voices,
+			);
 			mainGroup = 0DC7D7AF2A6355A20065EE97;
 			packageReferences = (
 				34FB8F9146B83411F203C207 /* XCRemoteSwiftPackageReference "MillerKit" */,
@@ -811,6 +913,36 @@
 				0DC7D7C32A6355A50065EE97 /* Preview Assets.xcassets in Resources */,
 				0D2F44D72A662DB6006A5C05 /* Mi Speaks.storekit in Resources */,
 				B11D0011AB10C0DE0011AB10 /* phoneme-supplement.tsv in Resources */,
+				B11E0001AB10C0DE0001AB10 /* af_alloy.npy in Resources */,
+				B11E0003AB10C0DE0003AB10 /* af_aoede.npy in Resources */,
+				B11E0005AB10C0DE0005AB10 /* af_bella.npy in Resources */,
+				B11E0007AB10C0DE0007AB10 /* af_heart.npy in Resources */,
+				B11E0009AB10C0DE0009AB10 /* af_jessica.npy in Resources */,
+				B11E000BAB10C0DE000BAB10 /* af_kore.npy in Resources */,
+				B11E000DAB10C0DE000DAB10 /* af_nicole.npy in Resources */,
+				B11E000FAB10C0DE000FAB10 /* af_nova.npy in Resources */,
+				B11E0011AB10C0DE0011AB10 /* af_river.npy in Resources */,
+				B11E0013AB10C0DE0013AB10 /* af_sarah.npy in Resources */,
+				B11E0015AB10C0DE0015AB10 /* af_sky.npy in Resources */,
+				B11E0017AB10C0DE0017AB10 /* am_adam.npy in Resources */,
+				B11E0019AB10C0DE0019AB10 /* am_echo.npy in Resources */,
+				B11E001BAB10C0DE001BAB10 /* am_eric.npy in Resources */,
+				B11E001DAB10C0DE001DAB10 /* am_fenrir.npy in Resources */,
+				B11E001FAB10C0DE001FAB10 /* am_liam.npy in Resources */,
+				B11E0021AB10C0DE0021AB10 /* am_michael.npy in Resources */,
+				B11E0023AB10C0DE0023AB10 /* am_onyx.npy in Resources */,
+				B11E0025AB10C0DE0025AB10 /* am_puck.npy in Resources */,
+				B11E0027AB10C0DE0027AB10 /* am_santa.npy in Resources */,
+				B11E0029AB10C0DE0029AB10 /* bf_alice.npy in Resources */,
+				B11E002BAB10C0DE002BAB10 /* bf_emma.npy in Resources */,
+				B11E002DAB10C0DE002DAB10 /* bf_isabella.npy in Resources */,
+				B11E002FAB10C0DE002FAB10 /* bf_lily.npy in Resources */,
+				B11E0031AB10C0DE0031AB10 /* bm_daniel.npy in Resources */,
+				B11E0033AB10C0DE0033AB10 /* bm_fable.npy in Resources */,
+				B11E0035AB10C0DE0035AB10 /* bm_george.npy in Resources */,
+				B11E0037AB10C0DE0037AB10 /* bm_lewis.npy in Resources */,
+				B11E0039AB10C0DE0039AB10 /* config.json in Resources */,
+				B11E003BAB10C0DE003BAB10 /* kokoro-v1_0.safetensors in Resources */,
 				0DC5CD602E790CB100CBEE89 /* MiSpeaks.icon in Resources */,
 				0D4F51422BB5196F00E4B84B /* PrivacyInfo.xcprivacy in Resources */,
 				0DC7D7C02A6355A50065EE97 /* Assets.xcassets in Resources */,
