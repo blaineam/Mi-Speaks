@@ -65,40 +65,27 @@ local build directory; a build side-loaded with `devicectl` may not resolve it
 at all. So "it fell back to the mirror on my phone" is expected behaviour for
 a hand-installed build, not a bug — judge ODR from TestFlight.
 
-### Remaining: the mirror fallback needs a home
+### Mirror hosting: decided — none, with a cold copy in hand
 
-**`blaineam/Mi-Speaks` is a PRIVATE repo, so a Release asset on it cannot be
-the mirror** — downloads from a private repo's releases require an
-authenticated token, and the app has none (and should not carry one). Pick
-one:
+**Owner call, 2026-09-15: leave HuggingFace as the sole fallback.** A Release
+asset on `blaineam/Mi-Speaks` was never viable anyway — the repo is private,
+and downloads from a private repo's releases need a token the app has none of
+and should not carry.
 
-- [ ] **A separate public repo for the assets**, e.g.
-      `blaineam/mi-speaks-voices`, holding only the model, its LICENSE and an
-      attribution NOTICE. Keeps the app source private, gives a stable public
-      URL, costs nothing. Redistribution is permitted — Kokoro-82M is
-      Apache-2.0 — provided the licence and attribution travel with it.
-- [ ] **wemiller.com / R2 / S3.** Fully under your control, no second repo,
-      but it is bandwidth you pay for if the fallback ever gets used in anger.
-- [ ] **Nothing.** With ODR working, Apple hosts the assets for every normal
-      install, so the mirror only matters when ODR fails. Leaving HuggingFace
-      as the sole fallback is a defensible choice — it is now a backstop
-      rather than the critical path.
+This is a reasonable place to stop because ODR changed the risk. Apple now
+serves the model to every normal install, so the public URL is a backstop
+rather than the critical path.
 
-Whichever is chosen, put its base URL first in `StudioVoiceSource.mirrors`.
+**The insurance:** a complete, checksum-verified copy of all 30 files lives in
+iCloud Drive at **"Mi Speaks Voice Model"**, in exactly the layout a host
+needs (`config.json`, `kokoro-v1_0.safetensors`, `voices/*.npy`), alongside
+`SHA256SUMS`, the Apache-2.0 `LICENSE`, and a README with the hosting steps.
+All 30 files verified against their digests when it was created.
 
-- [ ] Decide whether to keep the HuggingFace URL as a last resort or drop it.
-
-### The cost of ODR, stated plainly
-
-ODR content must be present at BUILD time, so ~325 MB is fetched into the
-working copy before every archive — including every Xcode Cloud run — and
-uploaded to Apple with the app. The fetch script caches by checksum so a
-warm machine pays nothing, but a cold Xcode Cloud runner pays the download
-every time, and App Store Connect uploads get correspondingly larger.
-
-If that proves annoying, the GitHub Release path alone removes the original
-risk: the third party stops being in the critical path the moment our mirror
-is first in the list. ODR is the nicer end state, not a prerequisite.
+If the HuggingFace repo ever disappears: put that folder behind any plain
+HTTPS base, add the URL to the FRONT of `StudioVoiceSource.mirrors`, ship an
+update. Nothing else changes — the installer already walks mirrors in order
+and verifies checksums on arrival.
 
 ## 1. App Store Connect
 

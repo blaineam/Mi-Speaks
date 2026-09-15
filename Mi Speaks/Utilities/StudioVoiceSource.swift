@@ -31,11 +31,20 @@ enum StudioVoiceSource {
     /// `fetchFromODR` fails and the mirrors take over.
     static let odrTag = "studio-voices"
 
-    /// Tried in order. The first entry should be ours; see
-    /// `docs/studio-voices-launch.md`.
+    /// Tried in order, when ODR is unavailable.
+    ///
+    /// **Deliberately just the community repo (owner call, 2026-09-15.)** With
+    /// the asset pack configured, Apple serves these files to every normal
+    /// install, so this list is a backstop rather than the critical path, and
+    /// standing up hosting against a risk ODR has largely retired would be
+    /// paying for bandwidth and maintenance up front.
+    ///
+    /// A verified cold copy of every file lives in iCloud Drive under
+    /// "Mi Speaks Voice Model", laid out exactly as a host needs it. If this
+    /// URL ever goes away, putting that folder behind any plain HTTPS base and
+    /// adding it to the FRONT of this list is the whole fix — the installer
+    /// already tries mirrors in order and verifies checksums on arrival.
     static let mirrors: [String] = [
-        // TODO: replace with the GitHub Release asset base once uploaded, e.g.
-        // "https://github.com/blaineam/Mi-Speaks/releases/download/studio-voices-v1"
         "https://huggingface.co/mweinbach/Kokoro-82M-Swift/resolve/main/MLX_GPU",
     ]
 
