@@ -27,13 +27,13 @@ FREE, WITH NO TIME LIMIT
 + Read documents of any length
 + Import text, PDFs, photos of pages, and anything from the share sheet
 + Live word highlighting, background playback, lock screen controls
++ PDF page view and chapter navigation
 + Keep 3 documents in your library, each remembering where you left off
 + Resume Reading widget on the home and lock screen
 + Works completely offline
 
 PREMIUM ADDS
 * Studio Voices — all 28, on device
-* PDF page view and chapter navigation
 * An unlimited library, in sync across iPhone, iPad and Apple Watch
 * Every playback speed from 0.5x to 2x, plus Turbo
 * Export anything to an audio file you can keep
