@@ -14,6 +14,29 @@ across the Big 8.
 
 ## Unreleased
 
+### Kokoro spike — Studio Voices research (no app code yet)
+
+`docs/kokoro-spike/` holds the findings, a verified CMUdict→Kokoro phoneme
+converter, and a reference word-timing implementation. Nothing under `docs/` is
+compiled; the app still speaks only through `AVSpeechSynthesizer`.
+
+Headlines: **RTF 0.081 on an M4 Pro (12.3× faster than real time)**, cold load
+0.48 s, licensing clean (Apache-2.0 throughout, genuinely no espeak-ng), and
+**exact word timings are achievable without forking** — `KModel.Output` already
+carries the duration predictor's per-phoneme frame counts and Misaki already
+returns per-word tokens; `KPipeline` just discards both.
+
+The blocker found: Kokoro's bundled G2P has **no out-of-vocabulary fallback and
+silently deletes unknown words** rather than mispronouncing them. Measured at
+**2.03% of Pride and Prejudice** — `Darcy` 425×, `Bennet` 332×, `Bingley` 306×.
+Adding CMUdict (BSD-2, 77k new entries, 0.5 MB gzipped) takes that to 0.437%,
+and morphology plus compound splitting to 0.157%. Proven end to end through
+Misaki's own `[word](/phonemes/)` override syntax with timings intact.
+
+Still unmeasured: **on-device RTF and battery** — no physical iPhone was
+connected. The stack does compile for `arm64-apple-ios`. That measurement is
+the remaining go/no-go.
+
 ### Free tier, pricing and voice quality (unreleased)
 
 The app had **no subscribers at all**. Two causes, both addressed here.
