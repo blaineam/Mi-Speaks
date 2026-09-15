@@ -18,6 +18,7 @@
 //  "I downloaded the voices, why is this one still downloading?"
 //
 
+import CryptoKit
 import Foundation
 
 @MainActor
@@ -40,9 +41,30 @@ final class StudioVoiceInstaller: ObservableObject {
         }
     }
 
-    /// Community mirror of the MLX-converted weights. Upstream Kokoro-82M is
-    /// PyTorch; these are the same Apache-2.0 weights in safetensors form.
-    static let baseURL = "https://huggingface.co/mweinbach/Kokoro-82M-Swift/resolve/main/MLX_GPU"
+    /// Where the weights come from, tried in order.
+    ///
+    /// **This list is a ship blocker until the first entry is ours.** The
+    /// HuggingFace repo is one individual's account with a few hundred
+    /// downloads; if it is renamed or deleted, every new install loses the
+    /// ability to get voices. The weights are Apache-2.0, so redistribution is
+    /// permitted with attribution — see `docs/studio-voices-launch.md`.
+    nonisolated static let baseURLs = [
+        "https://huggingface.co/mweinbach/Kokoro-82M-Swift/resolve/main/MLX_GPU",
+    ]
+
+    /// SHA-256 of the files that must be exactly right.
+    ///
+    /// The model is verified because a corrupted or altered safetensors fails
+    /// deep inside MLX with something unhelpful, and because a download from a
+    /// third party should not be trusted on filename alone. Voice packs are
+    /// not hashed yet: a wrong pack sounds wrong rather than breaking, and
+    /// pinning 28 more hashes by hand invites a stale list.
+    nonisolated static let expectedHashes: [String: String] = [
+        "kokoro-v1_0.safetensors":
+            "e910a0d08651e767910c0ba46cee19f40fc28ce1a774c6f2c4c626fe156c87a6",
+        "config.json":
+            "5abb01e2403b072bf03d04fde160443e209d7a0dad49a423be15196b9b43c17f",
+    ]
 
     @Published private(set) var phase: Phase = .notInstalled
     @Published private(set) var installedVoices: Set<String> = []
@@ -148,17 +170,56 @@ final class StudioVoiceInstaller: ObservableObject {
     }
 
     private func fetch(_ remote: String, to destination: URL) async throws {
-        guard let url = URL(string: "\(Self.baseURL)/\(remote)") else {
-            throw SpeechEngineError.renderFailed("Bad URL for \(remote)")
-        }
-        let downloader = FileDownloader()
-        self.downloader = downloader
-        defer { self.downloader = nil }
-        try await downloader.download(from: url, to: destination) { [weak self] completed, total in
-            Task { @MainActor in
-                self?.phase = .downloading(completed: completed, total: total)
+        var lastError: Error?
+        for base in Self.baseURLs {
+            guard let url = URL(string: "\(base)/\(remote)") else { continue }
+            do {
+                let downloader = FileDownloader()
+                self.downloader = downloader
+                defer { self.downloader = nil }
+                try await downloader.download(from: url, to: destination) { [weak self] completed, total in
+                    Task { @MainActor in
+                        self?.phase = .downloading(completed: completed, total: total)
+                    }
+                }
+                try Self.verify(destination, named: remote)
+                return
+            } catch is CancellationError {
+                throw CancellationError()
+            } catch {
+                // Try the next mirror rather than failing the whole install on
+                // one unreachable host.
+                lastError = error
+                try? FileManager.default.removeItem(at: destination)
             }
         }
+        throw lastError ?? SpeechEngineError.renderFailed("Could not download \(remote)")
+    }
+
+    /// Check a downloaded file against its expected digest, deleting it on a
+    /// mismatch so a bad file is never left behind looking installed.
+    nonisolated static func verify(_ url: URL, named remote: String) throws {
+        let key = (remote as NSString).lastPathComponent
+        guard let expected = expectedHashes[key] else { return }
+        let actual = try sha256(of: url)
+        guard actual == expected else {
+            try? FileManager.default.removeItem(at: url)
+            throw SpeechEngineError.renderFailed(
+                String(localized: "The downloaded voice model did not match its checksum. Please try again.")
+            )
+        }
+    }
+
+    /// Streamed, because the model is 310 MB and reading it into memory to
+    /// hash it would be its own bug.
+    nonisolated static func sha256(of url: URL) throws -> String {
+        let handle = try FileHandle(forReadingFrom: url)
+        defer { try? handle.close() }
+        var hasher = SHA256()
+        while let chunk = try handle.read(upToCount: 1 << 20), !chunk.isEmpty {
+            hasher.update(data: chunk)
+        }
+        return hasher.finalize().map { String(format: "%02x", $0) }.joined()
     }
 
     nonisolated static func describe(_ error: Error) -> String {

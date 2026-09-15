@@ -22,6 +22,37 @@ something to point at, where 1.7 would not.
       there beyond confirming it lands above the current 34.
 - [ ] CHANGELOG gets a `## [2.0.0]` heading when the version bumps.
 
+## 0.5 SHIP BLOCKER: we do not host the voice model
+
+The 310 MB model and the 28 voice packs are downloaded from
+`huggingface.co/mweinbach/Kokoro-82M-Swift` — **one individual's account, a few
+hundred downloads, no institutional backing.** If it is renamed, emptied or
+rate-limited, every NEW install of Mi Speaks loses the ability to get voices.
+Existing installs keep working, which makes it the kind of failure that is
+invisible until it is widespread.
+
+The weights are Apache-2.0, so redistributing them ourselves is permitted with
+attribution. Three options, best first:
+
+- [ ] **On-demand resources (ODR).** Apple hosts the files, up to 2 GB per tag,
+      no bandwidth cost, no third party, and it is the mechanism iOS provides
+      for exactly this. Adds build-time asset-pack configuration and
+      `NSBundleResourceRequest` plumbing. Correct answer for an App Store app.
+- [ ] **Our own hosting** — a GitHub Release asset (free, 2 GB per file, and
+      the pattern the Haven site already uses) or R2/S3 behind wemiller.com.
+      Simplest change: it is one entry at the front of
+      `StudioVoiceInstaller.baseURLs`, which is already a fallback list.
+- [ ] Leave HuggingFace first and ours as fallback. Cheapest, and still leaves
+      first-run reliability in someone else's hands.
+
+Done already: the installer verifies the model and config against pinned
+**SHA-256** digests and deletes anything that does not match, so a corrupted
+or altered download cannot be left behind looking installed. `baseURLs` is a
+list tried in order, so adding a mirror is a one-line change.
+
+- [ ] Pin voice-pack hashes too, or decide deliberately not to (a wrong pack
+      sounds wrong rather than breaking).
+
 ## 1. App Store Connect
 
 - [ ] **Description** rewritten around the voice. The current copy leads with
