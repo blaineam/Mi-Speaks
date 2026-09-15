@@ -2353,6 +2353,58 @@
         }
       }
     },
+    "Because they are generated rather than spoken live, Mi Speaks renders several minutes ahead while you read. That is why playback usually keeps going when the screen locks, and why a brand-new document takes a moment to get going.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Da sie erzeugt und nicht live gesprochen werden, rendert Mi Speaks beim Lesen mehrere Minuten im Voraus. Deshalb läuft die Wiedergabe meist weiter, wenn der Bildschirm sperrt, und deshalb braucht ein ganz neues Dokument einen Moment zum Starten."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Como se generan en lugar de hablarse en directo, Mi Speaks procesa varios minutos por adelantado mientras lees. Por eso la reproducción suele continuar al bloquearse la pantalla y por eso un documento nuevo tarda un momento en arrancar."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comme elle est générée plutôt que lue en direct, Mi Speaks prépare plusieurs minutes d'avance pendant votre lecture. C'est pourquoi la lecture se poursuit généralement quand l'écran se verrouille, et pourquoi un document tout neuf met un instant à démarrer."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Poiché sono generate anziché lette dal vivo, Mi Speaks elabora diversi minuti in anticipo mentre leggi. Per questo la riproduzione di solito continua a schermo bloccato, e per questo un documento nuovo impiega un attimo ad avviarsi."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "読み上げ音声はライブではなく生成されるため、Mi Speaks は読んでいる間に数分先まで生成します。画面がロックされても再生が続くのはそのためで、開いたばかりの書類は再生開始に少し時間がかかります。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "실시간 발화가 아니라 생성 방식이므로, Mi Speaks는 읽는 동안 몇 분 분량을 미리 렌더링합니다. 그래서 화면이 잠겨도 대개 재생이 계속되고, 새 문서는 시작하는 데 잠시 걸립니다."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Como são geradas em vez de faladas ao vivo, o Mi Speaks renderiza vários minutos à frente enquanto você lê. Por isso a reprodução costuma continuar com a tela bloqueada, e por isso um documento novo demora um instante para engrenar."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "由于语音是生成的而非实时朗读，Mi Speaks 会在你阅读时提前渲染几分钟内容。因此锁屏后通常仍可继续播放，而全新文档需要片刻才能开始。"
+          }
+        }
+      }
+    },
     "Before we start": {
       "localizations": {
         "de": {
@@ -3393,6 +3445,58 @@
         }
       }
     },
+    "Couldn't assemble the narration.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sprachausgabe konnte nicht erstellt werden."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo componer la narración."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impossible de composer la narration."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impossibile comporre la narrazione."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "読み上げを構成できませんでした。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "내레이션을 구성하지 못했습니다."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Não foi possível montar a narração."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法生成旁白。"
+          }
+        }
+      }
+    },
     "Deactivate Turbo Mode": {
       "localizations": {
         "zh-Hans": {
@@ -3705,6 +3809,58 @@
         }
       }
     },
+    "Documents rendered ahead so they play with the screen off.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dokumente im Voraus gerendert, damit sie bei ausgeschaltetem Bildschirm laufen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Documentos procesados por adelantado para reproducirse con la pantalla apagada."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Documents préparés d'avance pour une lecture écran éteint."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Documenti elaborati in anticipo, così suonano a schermo spento."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "先に生成済みの書類。画面オフでも再生できます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "미리 렌더링한 문서는 화면을 꺼도 재생됩니다."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Documentos renderizados à frente para tocar com a tela apagada."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已提前渲染文档，可在息屏时播放。"
+          }
+        }
+      }
+    },
     "Done": {
       "localizations": {
         "zh-Hans": {
@@ -3753,6 +3909,58 @@
           "stringUnit": {
             "state": "translated",
             "value": "Fine"
+          }
+        }
+      }
+    },
+    "Download %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ laden"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Descargar %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Télécharger %@"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scarica %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ をダウンロード"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 다운로드"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Baixar %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下载 %@"
           }
         }
       }
@@ -7501,6 +7709,58 @@
         }
       }
     },
+    "Neural voices rendered on this device. Tap %@ to add a voice you don't have yet — each one is about 510 KB. Audio is prepared ahead while Mi Speaks is open, so it keeps playing when the screen locks.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neuronale Stimmen, auf diesem Gerät gerendert. Tippe auf %@, um eine fehlende Stimme hinzuzufügen – je etwa 510 KB. Audio wird im Voraus vorbereitet, solange Mi Speaks geöffnet ist, und läuft so bei gesperrtem Bildschirm weiter."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voces neuronales generadas en este dispositivo. Toca %@ para añadir una voz que aún no tengas: cada una ocupa unos 510 KB. El audio se prepara por adelantado mientras Mi Speaks está abierto, así sigue sonando al bloquearse la pantalla."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voix neuronales générées sur cet appareil. Touchez %@ pour ajouter une voix manquante — environ 510 Ko chacune. L'audio est préparé d'avance tant que Mi Speaks est ouvert, la lecture continue donc écran verrouillé."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voci neurali elaborate su questo dispositivo. Tocca %@ per aggiungere una voce che non hai ancora: circa 510 KB ciascuna. L'audio viene preparato in anticipo mentre Mi Speaks è aperta, così continua a suonare a schermo bloccato."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このデバイスで生成するニューラル音声。未追加の音声は %@ をタップして追加できます（各約 510 KB）。Mi Speaks を開いている間に音声を先行生成するため、画面がロックされても再生が続きます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 기기에서 렌더링되는 신경망 음성입니다. 아직 없는 음성을 추가하려면 %@을(를) 탭하세요. 각각 약 510 KB입니다. Mi Speaks가 열려 있는 동안 오디오를 미리 준비하므로 화면이 잠겨도 재생이 계속됩니다."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vozes neurais renderizadas neste dispositivo. Toque em %@ para adicionar uma voz que você ainda não tem — cada uma tem cerca de 510 KB. O áudio é preparado à frente enquanto o Mi Speaks está aberto, então continua tocando com a tela bloqueada."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在本机渲染的神经网络语音。点按 %@ 可添加尚未拥有的语音，每个约 510 KB。Mi Speaks 打开时会提前准备音频，因此锁屏后仍能继续播放。"
+          }
+        }
+      }
+    },
     "Next sentence": {
       "localizations": {
         "de": {
@@ -8801,6 +9061,58 @@
         }
       }
     },
+    "Paused at %lld of %lld — preparing needs Mi Speaks open and on screen.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pausiert bei %1$lld von %2$lld – zum Vorbereiten muss Mi Speaks geöffnet und sichtbar sein."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En pausa en %1$lld de %2$lld: para prepararlo, Mi Speaks debe estar abierto y en pantalla."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En pause à %lld sur %lld — la préparation exige Mi Speaks ouvert et à l'écran."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In pausa a %lld di %lld: per preparare, Mi Speaks deve restare aperta e in primo piano."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%2$lld 中 %1$lld で一時停止 — 生成には Mi Speaks を開いて表示しておく必要があります。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld/%2$lld에서 일시 정지됨 — 준비하려면 Mi Speaks가 화면에 열려 있어야 합니다."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pausado em %lld de %lld — preparar exige o Mi Speaks aberto e na tela."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已在第 %1$lld/%2$lld 处暂停 — 准备需保持 Mi Speaks 打开并显示在屏幕上。"
+          }
+        }
+      }
+    },
     "Paused at %lld of %lld — preparing needs Mi Speaks open.": {
       "localizations": {
         "de": {
@@ -9889,6 +10201,110 @@
           "stringUnit": {
             "state": "translated",
             "value": "高级音色每个 100–300 MB，建议在 Wi-Fi 下下载。无论哪种方式，数据都不会离开设备 — Mi Speaks 始终离线朗读。"
+          }
+        }
+      }
+    },
+    "Prepare Full Document": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ganzes Dokument vorbereiten"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preparar documento completo"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Préparer tout le document"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prepara tutto il documento"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "書類全体を準備"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "문서 전체 준비"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preparar Documento Inteiro"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "预先准备整篇文档"
+          }
+        }
+      }
+    },
+    "Prepare Full Document renders every sentence up front. After that there is nothing left to generate, so it plays to the end with the screen locked, in another app, or on a flight. Without it, playback continues only as far as Mi Speaks managed to render before you put the phone down.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "„Ganzes Dokument vorbereiten“ rendert jeden Satz vorab. Danach bleibt nichts mehr zu erzeugen, also läuft es bis zum Ende – bei gesperrtem Bildschirm, in einer anderen App oder im Flugzeug. Ohne das läuft die Wiedergabe nur so weit, wie Mi Speaks rendern konnte, bevor du das Gerät weggelegt hast."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preparar documento completo procesa todas las frases de antemano. Después no queda nada por generar, así que se reproduce hasta el final con la pantalla bloqueada, en otra app o en un vuelo. Sin esta opción, la reproducción solo llega hasta donde Mi Speaks alcanzó a procesar antes de que dejaras el teléfono."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Préparer tout le document génère chaque phrase à l'avance. Ensuite, il n'y a plus rien à générer : la lecture va jusqu'au bout écran verrouillé, dans une autre app ou en avion. Sans cela, la lecture ne va que jusqu'où Mi Speaks a pu générer avant que vous posiez le téléphone."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prepara tutto il documento elabora subito ogni frase. Dopo non resta nulla da generare, quindi si riproduce fino alla fine a schermo bloccato, in un'altra app o in aereo. Senza, la riproduzione prosegue solo fin dove Mi Speaks è riuscita a elaborare prima che posassi il telefono."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「書類全体を準備」はすべての文を先に生成します。生成すべきものが残らないため、画面ロック中も、他のアプリでも、飛行機内でも最後まで再生できます。使わない場合は、端末を置くまでに Mi Speaks が生成できた範囲までしか再生されません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "문서 전체 준비는 모든 문장을 미리 렌더링합니다. 이후에는 생성할 것이 없으므로 화면이 잠겨 있거나 다른 앱을 쓰거나 비행 중에도 끝까지 재생됩니다. 사용하지 않으면 기기를 내려놓기 전까지 Mi Speaks가 렌더링한 만큼만 재생됩니다."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preparar Documento Inteiro renderiza cada frase de antemão. Depois disso não resta nada a gerar, então ele toca até o fim com a tela bloqueada, em outro app ou em um voo. Sem isso, a reprodução continua apenas até onde o Mi Speaks conseguiu renderizar antes de você largar o telefone."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「预先准备整篇文档」会预先渲染每一句话。之后无需再生成，因此锁屏、切换到其他 App 或在飞机上都能播放到结尾。若不使用，播放只能进行到你放下手机前 Mi Speaks 已渲染的位置。"
           }
         }
       }
@@ -11033,6 +11449,58 @@
           "stringUnit": {
             "state": "translated",
             "value": "可离线收听"
+          }
+        }
+      }
+    },
+    "Ready — plays with the screen off": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bereit – läuft bei ausgeschaltetem Bildschirm"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Listo: se reproduce con la pantalla apagada"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prêt — lecture écran éteint"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pronto: si riproduce a schermo spento"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "準備完了 — 画面オフでも再生"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "준비됨 — 화면을 꺼도 재생"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pronto — toca com a tela apagada"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已就绪 — 可在息屏时播放"
           }
         }
       }
@@ -14105,6 +14573,110 @@
         }
       }
     },
+    "Studio Voices do not need a connection at any point once that download is done — the limit is different. Generating them uses the graphics processor, and iOS does not allow that while an app is off screen, so Mi Speaks can only render while it is open and in front of you.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Studio-Stimmen brauchen nach dem Download zu keinem Zeitpunkt eine Verbindung – die Einschränkung ist eine andere. Ihre Erzeugung nutzt den Grafikprozessor, und iOS erlaubt das nicht, wenn eine App im Hintergrund ist. Mi Speaks kann also nur rendern, solange es geöffnet und sichtbar ist."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Las voces Studio no necesitan conexión en ningún momento una vez hecha esa descarga; el límite es otro. Generarlas usa el procesador gráfico, e iOS no lo permite mientras una app está fuera de pantalla, así que Mi Speaks solo puede procesar cuando está abierta y a la vista."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les Voix Studio n'ont besoin d'aucune connexion une fois ce téléchargement terminé — la limite est ailleurs. Leur génération utilise le processeur graphique, et iOS l'interdit lorsqu'une app est hors écran : Mi Speaks ne peut donc générer que s'il est ouvert et devant vous."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le Voci Studio non richiedono una connessione in nessun momento una volta completato il download: il limite è un altro. Generarle usa il processore grafico, e iOS non lo consente quando un'app non è a schermo, quindi Mi Speaks può elaborare solo mentre è aperta e davanti a te."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Studio Voices はダウンロードが完了すれば接続は一切不要ですが、別の制限があります。生成にはグラフィックプロセッサを使い、iOS は画面外のアプリにその使用を許可しないため、Mi Speaks を開いて表示している間しか生成できません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Studio Voices는 다운로드가 끝나면 어떤 경우에도 연결이 필요 없습니다 — 제한 사항이 다릅니다. 생성에는 그래픽 프로세서를 사용하는데, iOS는 앱이 화면에서 벗어나면 이를 허용하지 않으므로 Mi Speaks는 열려 있고 화면에 표시될 때만 렌더링할 수 있습니다."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "As Studio Voices não precisam de conexão em momento algum depois que o download termina — o limite é outro. Gerá-las usa o processador gráfico, e o iOS não permite isso enquanto o app está fora da tela, então o Mi Speaks só renderiza quando está aberto e à sua frente."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Studio 语音下载完成后全程无需联网，限制在别处：生成时要用图形处理器，而 iOS 不允许 App 在后台使用，因此 Mi Speaks 只能在打开并显示在屏幕上时渲染。"
+          }
+        }
+      }
+    },
+    "Studio Voices need a Mi Speaks subscription.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Studio-Stimmen erfordern ein Mi Speaks-Abo."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Las voces Studio requieren una suscripción a Mi Speaks."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les Voix Studio nécessitent un abonnement Mi Speaks."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le Voci Studio richiedono un abbonamento a Mi Speaks."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Studio Voices には Mi Speaks のサブスクリプションが必要です。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Studio Voices에는 Mi Speaks 구독이 필요합니다."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "As Studio Voices exigem uma assinatura do Mi Speaks."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Studio 语音需要订阅 Mi Speaks。"
+          }
+        }
+      }
+    },
     "Studio Voices need a one-time download of %@. Wi-Fi recommended.": {
       "localizations": {
         "de": {
@@ -16129,6 +16701,58 @@
           "stringUnit": {
             "state": "translated",
             "value": "Non c'è nulla da riprodurre. Importa o scrivi prima del testo in Mi Speaks."
+          }
+        }
+      }
+    },
+    "There was nothing to read.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Es gab nichts zu lesen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No había nada que leer."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il n'y avait rien à lire."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Non c'era nulla da leggere."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "読み上げる内容がありませんでした。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "읽을 내용이 없습니다."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Não havia nada para ler."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没有可朗读的内容。"
           }
         }
       }

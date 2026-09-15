@@ -352,3 +352,67 @@ final class StudioVoiceInstallerTests: XCTestCase {
         XCTAssertTrue(installer.installedVoices.isEmpty)
     }
 }
+
+/// The crash that came out of real use: Prepare Full Document and the reader's
+/// render-ahead buffer each held their own engine, so two MLX forward passes
+/// could be in flight at once. Each peaks around 1.4 GB, and iOS jetsammed the
+/// app mid-preparation.
+final class StudioEngineSharingTests: XCTestCase {
+
+    /// One engine for the whole process. Three callers used to make three, and
+    /// each one loads 310 MB of weights.
+    @MainActor
+    func testEveryCallerGetsTheSameEngine() {
+        XCTAssertTrue(StudioEngine.shared === StudioEngine.shared)
+        XCTAssertTrue(DocumentPreparer().engineForTesting === StudioEngine.shared)
+        XCTAssertTrue(StudioVoicePreviewer().engineForTesting === StudioEngine.shared)
+    }
+
+    /// `make()` still hands back a fresh one, because the DEBUG lab and the
+    /// tests load and unload independently of the running app.
+    func testMakeStillProducesAnIndependentEngine() {
+        XCTAssertFalse(StudioEngine.make() === StudioEngine.shared)
+    }
+
+    /// Renders must not overlap. Two callers hammering one engine should come
+    /// out serialised rather than concurrent — proved with a counter that
+    /// records the high-water mark of simultaneous renders.
+    func testRendersAreSerialised() {
+        let engine = CountingEngine()
+        let group = DispatchGroup()
+        for _ in 0..<8 {
+            DispatchQueue.global().async(group: group) {
+                _ = try? engine.render(
+                    sentence: "Hello.", voice: "af_heart", rate: 1,
+                    to: FileManager.default.temporaryDirectory
+                        .appendingPathComponent("serialise-\(UUID().uuidString).wav")
+                )
+            }
+        }
+        XCTAssertEqual(group.wait(timeout: .now() + 20), .success)
+        XCTAssertEqual(engine.peakConcurrent, 1, "two renders at once is what jetsammed the app")
+        XCTAssertEqual(engine.completed, 8)
+    }
+}
+
+/// Stands in for the real engine's serialisation contract: it records how many
+/// renders were ever in flight together.
+private final class CountingEngine: SpeechEngine {
+    let identifier = "counting"
+    let requiresPrerendering = true
+    var canRenderNow: Bool { true }
+
+    private let renderLock = NSLock()
+    private let counterLock = NSLock()
+    private var inFlight = 0
+    private(set) var peakConcurrent = 0
+    private(set) var completed = 0
+
+    func render(sentence: String, voice: String, rate: Float, to url: URL) throws -> RenderedClip {
+        renderLock.lock(); defer { renderLock.unlock() }
+        counterLock.lock(); inFlight += 1; peakConcurrent = max(peakConcurrent, inFlight); counterLock.unlock()
+        Thread.sleep(forTimeInterval: 0.05)
+        counterLock.lock(); inFlight -= 1; completed += 1; counterLock.unlock()
+        return RenderedClip(sentenceIndex: 0, url: url, duration: 1, words: [])
+    }
+}

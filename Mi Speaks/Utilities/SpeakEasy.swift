@@ -92,7 +92,7 @@ internal class SpeakEasy: NSObject, ObservableObject {
     @Published var isPreparingStudioVoice = false
     private var hasWarmedStudio = false
 
-    private lazy var studioEngine: SpeechEngine = StudioEngine.make()
+    private lazy var studioEngine: SpeechEngine = StudioEngine.shared
     private lazy var clipPlayer: ClipPlayer = {
         let directory = FileManager.default.temporaryDirectory
             .appendingPathComponent("studio-clips", isDirectory: true)

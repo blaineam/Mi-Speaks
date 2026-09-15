@@ -43,9 +43,14 @@ final class DocumentPreparer: ObservableObject {
     private let engine: SpeechEngine
     private var task: Task<Void, Never>?
 
-    init(engine: SpeechEngine = StudioEngine.make()) {
+    init(engine: SpeechEngine = StudioEngine.shared) {
         self.engine = engine
     }
+
+    #if DEBUG
+    /// For the test that pins one engine per process.
+    var engineForTesting: AnyObject { engine }
+    #endif
 
     var isRunning: Bool {
         if case .preparing = phase { return true }

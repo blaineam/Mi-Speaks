@@ -789,12 +789,12 @@ struct ContentView: View {
             }
             .padding(.bottom, 4)
         case let .paused(done, total):
-            Text("Paused at \(done) of \(total) — preparing needs Mi Speaks open.")
+            Text("Paused at \(done) of \(total) — preparing needs Mi Speaks open and on screen.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .padding(.bottom, 4)
         case .finished:
-            Label("Ready to listen offline", systemImage: "checkmark.circle.fill")
+            Label("Ready — plays with the screen off", systemImage: "checkmark.circle.fill")
                 .font(.caption)
                 .foregroundStyle(.green)
                 .padding(.bottom, 4)
@@ -809,7 +809,7 @@ struct ContentView: View {
                     voice: selectedVoiceName
                 )
             } label: {
-                Label("Prepare for Offline", systemImage: "arrow.down.circle")
+                Label("Prepare Full Document", systemImage: "square.and.arrow.down.on.square")
                     .font(.caption.weight(.semibold))
             }
             .padding(.bottom, 4)
@@ -1444,7 +1444,12 @@ struct VoicePickerView: View {
                 ForEach(StudioVoice.all) { studio in
                     HStack {
                         Button {
-                            guard installer.installedVoices.contains(studio.id) else { return }
+                            // A voice that is not here yet is a download, not a
+                            // dead row: tapping it fetches the 510 KB pack.
+                            guard installer.installedVoices.contains(studio.id) else {
+                                installer.installVoicePack(studio.id)
+                                return
+                            }
                             selectedVoice = studio.id
                             dismiss()
                         } label: {
@@ -1465,8 +1470,16 @@ struct VoicePickerView: View {
                                 Spacer()
                                 if selectedVoice == studio.id {
                                     Image(systemName: "checkmark").foregroundStyle(Color.accentColor)
-                                } else if !installer.installedVoices.contains(studio.id) {
+                                } else if installer.downloadingVoice == studio.id {
                                     ProgressView().controlSize(.mini)
+                                } else if !installer.installedVoices.contains(studio.id) {
+                                    // Not a spinner. A spinner here promised
+                                    // progress that nothing was making — after a
+                                    // partial install it span for ever on every
+                                    // voice the device happened not to have.
+                                    Image(systemName: "arrow.down.circle")
+                                        .foregroundStyle(Color.accentColor)
+                                        .accessibilityLabel("Download \(studio.displayName)")
                                 }
                             }
                         }
@@ -1492,7 +1505,7 @@ struct VoicePickerView: View {
             Text("Studio Voices")
         } footer: {
             if entitlementManager.hasPremium, StudioVoiceStore.isModelInstalled {
-                Text("Neural voices rendered on this device. Audio is prepared ahead while Mi Speaks is open, so it keeps playing when the screen locks.")
+                Text("Neural voices rendered on this device. Tap \(Image(systemName: "arrow.down.circle")) to add a voice you don't have yet — each one is about 510 KB. Audio is prepared ahead while Mi Speaks is open, so it keeps playing when the screen locks.")
             }
         }
     }

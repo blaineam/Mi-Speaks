@@ -52,6 +52,12 @@ final class KokoroSpeechEngine: SpeechEngine {
     private let foreground: ForegroundState
     private let supplement: PhonemeSupplement
     private let lock = NSLock()
+    /// Held for the whole of a render (and of `warmUp`), so only one forward
+    /// pass is ever in flight. MLX peaks around 1.4 GB per render; two at once
+    /// gets the app jetsammed, which is what happened when the reader's buffer
+    /// and Prepare for Offline rendered at the same time. Always taken OUTSIDE
+    /// `lock`, never the other way round.
+    private let renderLock = NSLock()
     private var model: KModel?
     private var voices: VoiceLoader?
     private var g2pByAccent: [StudioVoice.Accent: G2P] = [:]
@@ -117,6 +123,7 @@ final class KokoroSpeechEngine: SpeechEngine {
     @discardableResult
     func warmUp() throws -> TimeInterval {
         guard Self.isSupported else { throw SpeechEngineError.notPermittedRightNow }
+        renderLock.lock(); defer { renderLock.unlock() }
         let started = Date()
         let (model, voices, g2p) = try loaded(for: .american)
         // A one-word forward is enough to force kernel compilation.
@@ -148,6 +155,14 @@ final class KokoroSpeechEngine: SpeechEngine {
         // foreground between being scheduled and actually running, and for a
         // Metal engine that window is the difference between a render and a
         // terminated process.
+        guard foreground.isActive else { throw SpeechEngineError.notPermittedRightNow }
+
+        // Serialise here rather than asking every caller to co-operate: the
+        // render-ahead buffer, Prepare for Offline and the voice previewer are
+        // independent of each other and all legitimately want to render.
+        renderLock.lock(); defer { renderLock.unlock() }
+        // Re-check after waiting — the app may have been backgrounded while
+        // this render sat in the queue, and submitting then is fatal.
         guard foreground.isActive else { throw SpeechEngineError.notPermittedRightNow }
 
         lock.lock(); cancelled = false; lock.unlock()

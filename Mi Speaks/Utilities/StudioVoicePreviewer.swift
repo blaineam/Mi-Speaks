@@ -28,9 +28,14 @@ final class StudioVoicePreviewer: ObservableObject {
     private let engine: SpeechEngine
     private let output = AVAudioPlayerOutput()
 
-    init(engine: SpeechEngine = StudioEngine.make()) {
+    init(engine: SpeechEngine = StudioEngine.shared) {
         self.engine = engine
     }
+
+    #if DEBUG
+    /// For the test that pins one engine per process.
+    var engineForTesting: AnyObject { engine }
+    #endif
 
     var isAvailable: Bool {
         StudioEngine.isAvailable && StudioVoiceStore.isModelInstalled

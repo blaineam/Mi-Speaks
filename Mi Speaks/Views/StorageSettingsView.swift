@@ -7,7 +7,7 @@
 //  Three things now occupy real space, and until this screen existed there was
 //  no way to see any of them, let alone reclaim them: the Studio Voices model
 //  (~325 MB), imported PDFs kept so a speech can be shown on its own page, and
-//  audio prepared for offline listening. Offering a number without a way to
+//  audio prepared ahead of playback. Offering a number without a way to
 //  act on it would just be worrying, so each row can be cleared.
 //
 
@@ -51,7 +51,7 @@ struct StorageSettingsView: View {
                 row(
                     title: "Prepared audio",
                     detail: preparedBytes > 0
-                        ? "Documents rendered ahead for offline listening."
+                        ? "Documents rendered ahead so they play with the screen off."
                         : "None.",
                     bytes: preparedBytes,
                     clear: preparedBytes > 0 ? clearPrepared : nil

@@ -68,6 +68,11 @@ final class StudioVoiceInstaller: ObservableObject {
 
     @Published private(set) var phase: Phase = .notInstalled
     @Published private(set) var installedVoices: Set<String> = []
+    /// The single voice pack being fetched right now, if any. The picker used
+    /// to show a spinner on every voice it did not have, which means 26
+    /// spinners that spin for ever after a partial install — nothing was
+    /// downloading them. A spinner has to name something actually in progress.
+    @Published private(set) var downloadingVoice: String?
 
     private var downloader: FileDownloader?
     private var task: Task<Void, Never>?
@@ -142,10 +147,11 @@ final class StudioVoiceInstaller: ObservableObject {
 
     /// Fetch one voice pack (or both halves of a blend).
     func installVoicePack(_ id: String) {
-        guard !isBusy else { return }
-        phase = .downloading(completed: 0, total: 0)
+        guard !isBusy, downloadingVoice == nil else { return }
+        downloadingVoice = id
         task = Task { [weak self] in
             guard let self else { return }
+            defer { self.downloadingVoice = nil }
             do {
                 try await self.fetchVoice(id)
                 self.refresh()

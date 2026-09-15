@@ -63,7 +63,7 @@ enum WebsiteSampleRenderer {
             Swift.print("WEBSITE-SAMPLES FAILED: voice model not installed at \(StudioVoiceStore.root.path)")
             return
         }
-        let engine = StudioEngine.make()
+        let engine = StudioEngine.shared
         ForegroundState.shared.set(active: true)
         UIApplication.shared.isIdleTimerDisabled = true
         Task { @MainActor in

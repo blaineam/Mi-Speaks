@@ -65,6 +65,19 @@ enum StudioEngine {
         KokoroSpeechEngine.isSupported || StudioVoiceStub.isActive
     }
 
+    /// The ONE Studio engine in the process.
+    ///
+    /// It used to be one per caller — the reader, Prepare for Offline and the
+    /// voice previewer each made their own — and each one loads 310 MB of
+    /// weights and peaks around 1.4 GB while rendering. Three copies resident,
+    /// two renders in flight, and iOS jetsams the app; that is what crashed
+    /// during Prepare for Offline. One engine, and `KokoroSpeechEngine`
+    /// serialises renders internally.
+    static let shared: SpeechEngine = make()
+
+    /// A fresh engine. Only for tests and the DEBUG lab, which want to load and
+    /// unload independently of the running app; everything shipping uses
+    /// `shared`.
     static func make() -> SpeechEngine {
         StudioVoiceStub.isActive ? StubStudioEngine() : KokoroSpeechEngine()
     }
