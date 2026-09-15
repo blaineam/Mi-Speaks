@@ -51,18 +51,18 @@ final class TTSRendererTests: XCTestCase {
 
     var outputURL: URL!
 
-    override func setUp() {
-        super.setUp()
+    override func setUp() async throws {
+        try await super.setUp()
         outputURL = FileManager.default.temporaryDirectory
             .appendingPathComponent("tts-test-\(UUID().uuidString).caf")
     }
 
-    override func tearDown() {
+    override func tearDown() async throws {
         if let outputURL {
             try? FileManager.default.removeItem(at: outputURL)
         }
         outputURL = nil
-        super.tearDown()
+        try await super.tearDown()
     }
 
     func testRenderWritesAudioFile() throws {

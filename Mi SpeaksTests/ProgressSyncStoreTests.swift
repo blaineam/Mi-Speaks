@@ -33,16 +33,16 @@ final class ProgressSyncStoreTests: XCTestCase {
     var kvs: MockKeyValueStore!
     var store: ProgressSyncStore!
 
-    override func setUp() {
-        super.setUp()
+    override func setUp() async throws {
+        try await super.setUp()
         kvs = MockKeyValueStore()
         store = ProgressSyncStore(store: kvs)
     }
 
-    override func tearDown() {
+    override func tearDown() async throws {
         kvs = nil
         store = nil
-        super.tearDown()
+        try await super.tearDown()
     }
 
     // MARK: - Last-writer-wins merge (pure)

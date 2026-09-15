@@ -14,13 +14,13 @@ final class EntitlementManagerTests: XCTestCase {
     var entitlementManager: EntitlementManager!
     let testUserDefaults = UserDefaults(suiteName: "group.com.blaineam.Mi-Speaks.test")!
 
-    override func setUpWithError() throws {
+    override func setUp() async throws {
         entitlementManager = EntitlementManager()
         // Reset premium status for tests
         EntitlementManager.userDefaults.set(false, forKey: "hasPremium")
     }
 
-    override func tearDownWithError() throws {
+    override func tearDown() async throws {
         // Reset state after tests
         EntitlementManager.userDefaults.set(false, forKey: "hasPremium")
         entitlementManager = nil

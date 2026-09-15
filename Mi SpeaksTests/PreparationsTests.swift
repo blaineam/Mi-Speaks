@@ -14,11 +14,11 @@ final class PreparationsTests: XCTestCase {
 
     var preparations: Preparations!
 
-    override func setUpWithError() throws {
+    override func setUp() async throws {
         preparations = Preparations()
     }
 
-    override func tearDownWithError() throws {
+    override func tearDown() async throws {
         preparations = nil
     }
 

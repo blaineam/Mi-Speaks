@@ -55,7 +55,7 @@ final class RenderAheadBufferTests: XCTestCase {
 
     private let sentences = (0..<40).map { "Sentence number \($0)." }
 
-    override func setUpWithError() throws {
+    override func setUp() async throws {
         directory = FileManager.default.temporaryDirectory
             .appendingPathComponent("render-tests-\(UUID().uuidString)")
         engine = MockEngine()
@@ -67,7 +67,7 @@ final class RenderAheadBufferTests: XCTestCase {
         )
     }
 
-    override func tearDownWithError() throws {
+    override func tearDown() async throws {
         buffer.stop()
         try? FileManager.default.removeItem(at: directory)
     }

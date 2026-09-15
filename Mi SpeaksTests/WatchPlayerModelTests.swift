@@ -68,16 +68,16 @@ final class WatchPlayerModelTests: XCTestCase {
     var player: WatchPlayerModel!
     let text = "First sentence here. Second one follows! Third ends it."
 
-    override func setUp() {
-        super.setUp()
+    override func setUp() async throws {
+        try await super.setUp()
         mock = MockSpeakingSynthesizer()
         player = WatchPlayerModel(synthesizer: mock)
     }
 
-    override func tearDown() {
+    override func tearDown() async throws {
         mock = nil
         player = nil
-        super.tearDown()
+        try await super.tearDown()
     }
 
     // MARK: - Loading

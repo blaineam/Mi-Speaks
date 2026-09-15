@@ -36,16 +36,16 @@ final class SpeechIndexerTests: XCTestCase {
     var mockIndex: MockSearchableIndex!
     var indexer: SpeechIndexer!
 
-    override func setUp() {
-        super.setUp()
+    override func setUp() async throws {
+        try await super.setUp()
         mockIndex = MockSearchableIndex()
         indexer = SpeechIndexer(index: mockIndex)
     }
 
-    override func tearDown() {
+    override func tearDown() async throws {
         mockIndex = nil
         indexer = nil
-        super.tearDown()
+        try await super.tearDown()
     }
 
     // MARK: - Title derivation

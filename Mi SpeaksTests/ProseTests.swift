@@ -62,8 +62,8 @@ final class ProseTests: XCTestCase {
         XCTAssertFalse(actual.isEmpty, "\"\(text)\" produced nothing", file: file, line: line)
     }
 
-    override func setUp() {
-        super.setUp()
+    override func setUp() async throws {
+        try await super.setUp()
         PhonemeSupplement.prepare()
     }
 

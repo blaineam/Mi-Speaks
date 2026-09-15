@@ -20,12 +20,12 @@ final class AppStoreRatingManagerTests: XCTestCase {
     let hasRequestedReviewKey = "AppStoreRating_HasRequestedReview"
     let lastReviewRequestDateKey = "AppStoreRating_LastReviewRequestDate"
 
-    override func setUpWithError() throws {
+    override func setUp() async throws {
         ratingManager = AppStoreRatingManager.shared
         ratingManager.resetForTesting()
     }
 
-    override func tearDownWithError() throws {
+    override func tearDown() async throws {
         ratingManager.resetForTesting()
     }
 

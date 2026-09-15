@@ -19,8 +19,8 @@ final class ResumeReadingProviderTests: XCTestCase {
     private var defaults: UserDefaults!
     private var provider: ResumeReadingProvider!
 
-    override func setUp() {
-        super.setUp()
+    override func setUp() async throws {
+        try await super.setUp()
         defaults = UserDefaults(suiteName: Self.suiteName)
         defaults.removePersistentDomain(forName: Self.suiteName)
         var provider = ResumeReadingProvider()
@@ -29,11 +29,11 @@ final class ResumeReadingProviderTests: XCTestCase {
         self.provider = provider
     }
 
-    override func tearDown() {
+    override func tearDown() async throws {
         defaults.removePersistentDomain(forName: Self.suiteName)
         defaults = nil
         provider = nil
-        super.tearDown()
+        try await super.tearDown()
     }
 
     private let speechID = UUID(uuidString: "BBBBBBBB-1111-2222-3333-444444444444")!

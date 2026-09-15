@@ -21,16 +21,16 @@ final class WidgetBridgeTests: XCTestCase {
     private static let suiteName = "MiSpeaksTests.WidgetBridge"
     private var defaults: UserDefaults!
 
-    override func setUp() {
-        super.setUp()
+    override func setUp() async throws {
+        try await super.setUp()
         defaults = UserDefaults(suiteName: Self.suiteName)
         defaults.removePersistentDomain(forName: Self.suiteName)
     }
 
-    override func tearDown() {
+    override func tearDown() async throws {
         defaults.removePersistentDomain(forName: Self.suiteName)
         defaults = nil
-        super.tearDown()
+        try await super.tearDown()
     }
 
     private let speechID = UUID(uuidString: "CCCCCCCC-1111-2222-3333-444444444444")!

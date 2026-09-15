@@ -13,7 +13,7 @@ final class SpeechesManagerTests: XCTestCase {
 
     var speechesManager: SpeechesManager!
 
-    override func setUpWithError() throws {
+    override func setUp() async throws {
         speechesManager = SpeechesManager()
         // Clear any existing speeches for clean test state
         while !speechesManager.speeches.isEmpty {
@@ -21,7 +21,7 @@ final class SpeechesManagerTests: XCTestCase {
         }
     }
 
-    override func tearDownWithError() throws {
+    override func tearDown() async throws {
         // Clean up test data
         while !speechesManager.speeches.isEmpty {
             speechesManager.remove(at: 0)

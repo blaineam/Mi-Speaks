@@ -15,13 +15,13 @@ final class PurchaseManagerTests: XCTestCase {
     var entitlementManager: EntitlementManager!
     var purchaseManager: PurchaseManager!
 
-    override func setUpWithError() throws {
+    override func setUp() async throws {
         entitlementManager = EntitlementManager()
         entitlementManager.hasPremium = false
         purchaseManager = PurchaseManager(entitlementManager: entitlementManager)
     }
 
-    override func tearDownWithError() throws {
+    override func tearDown() async throws {
         entitlementManager.hasPremium = false
         purchaseManager = nil
         entitlementManager = nil

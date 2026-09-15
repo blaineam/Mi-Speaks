@@ -16,7 +16,7 @@ final class PhonemeSupplementTests: XCTestCase {
 
     private var supplement: PhonemeSupplement!
 
-    override func setUpWithError() throws {
+    override func setUp() async throws {
         // Bundle.main under XCTest is the test host (the app), which is where
         // the resource is copied.
         supplement = PhonemeSupplement()

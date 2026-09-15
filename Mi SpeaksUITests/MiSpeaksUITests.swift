@@ -7,17 +7,18 @@
 
 import XCTest
 
+@MainActor
 final class MiSpeaksUITests: XCTestCase {
 
     var app: XCUIApplication!
 
-    override func setUpWithError() throws {
+    override func setUp() async throws {
         continueAfterFailure = false
         app = XCUIApplication()
         app.launch()
     }
 
-    override func tearDownWithError() throws {
+    override func tearDown() async throws {
         app = nil
     }
 
@@ -332,17 +333,18 @@ final class MiSpeaksUITests: XCTestCase {
 /// blank window-locking sheet — the whole app rendered white. Anything that
 /// opens the guide must therefore be driven from a real interaction and must
 /// leave the app interactive afterwards.
+@MainActor
 final class VoiceQualityUITests: XCTestCase {
 
     private var app: XCUIApplication!
 
-    override func setUpWithError() throws {
+    override func setUp() async throws {
         continueAfterFailure = false
         app = XCUIApplication()
         app.launch()
     }
 
-    override func tearDownWithError() throws {
+    override func tearDown() async throws {
         app = nil
     }
 

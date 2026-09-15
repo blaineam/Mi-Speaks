@@ -15,16 +15,16 @@ final class VoicePreviewerTests: XCTestCase {
     var mock: MockSpeakingSynthesizer!
     var previewer: VoicePreviewer!
 
-    override func setUp() {
-        super.setUp()
+    override func setUp() async throws {
+        try await super.setUp()
         mock = MockSpeakingSynthesizer()
         previewer = VoicePreviewer(synthesizer: mock)
     }
 
-    override func tearDown() {
+    override func tearDown() async throws {
         previewer = nil
         mock = nil
-        super.tearDown()
+        try await super.tearDown()
     }
 
     func testSampleTextNamesTheVoice() {

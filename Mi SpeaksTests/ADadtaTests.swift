@@ -14,7 +14,7 @@ final class ADadtaTests: XCTestCase {
     var testStorage: ADadta!
     var testDirectory: URL!
 
-    override func setUpWithError() throws {
+    override func setUp() async throws {
         // Create a unique test directory for each test
         testDirectory = FileManager.default.temporaryDirectory
             .appendingPathComponent("ADadtaTests_\(UUID().uuidString)")
@@ -23,7 +23,7 @@ final class ADadtaTests: XCTestCase {
         testStorage = ADadta(destination: testDirectory)
     }
 
-    override func tearDownWithError() throws {
+    override func tearDown() async throws {
         // Clean up test directory
         try? FileManager.default.removeItem(at: testDirectory)
         testStorage = nil
@@ -328,9 +328,14 @@ final class ADadtaTests: XCTestCase {
         let expectation = XCTestExpectation(description: "Concurrent writes")
         expectation.expectedFulfillmentCount = 10
 
+        // This test exists to hammer one store from ten queues at once, so the
+        // crossing is the point — carry it over deliberately rather than
+        // capturing the main-actor test case itself.
+        struct StorageBox: @unchecked Sendable { let storage: ADadta }
+        let box = StorageBox(storage: testStorage)
         for i in 0..<10 {
             DispatchQueue.global().async {
-                self.testStorage.store("Value \(i)", forKey: "concurrent_\(i)")
+                box.storage.store("Value \(i)", forKey: "concurrent_\(i)")
                 expectation.fulfill()
             }
         }

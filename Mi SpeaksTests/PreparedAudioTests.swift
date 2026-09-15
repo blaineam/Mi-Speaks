@@ -16,7 +16,7 @@ final class PreparedAudioStoreTests: XCTestCase {
 
     private let speechID = UUID()
 
-    override func tearDownWithError() throws {
+    override func tearDown() async throws {
         PreparedAudioStore.removeAll()
     }
 

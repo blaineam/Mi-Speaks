@@ -15,16 +15,16 @@ final class LastReadStoreTests: XCTestCase {
     private static let suiteName = "MiSpeaksTests.LastReadStore"
     private var defaults: UserDefaults!
 
-    override func setUp() {
-        super.setUp()
+    override func setUp() async throws {
+        try await super.setUp()
         defaults = UserDefaults(suiteName: Self.suiteName)
         defaults.removePersistentDomain(forName: Self.suiteName)
     }
 
-    override func tearDown() {
+    override func tearDown() async throws {
         defaults.removePersistentDomain(forName: Self.suiteName)
         defaults = nil
-        super.tearDown()
+        try await super.tearDown()
     }
 
     private func makeInfo(progress: Int = 42) -> LastReadInfo {

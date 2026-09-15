@@ -85,7 +85,7 @@ final class ClipPlayerTests: XCTestCase {
     private var finishedCount = 0
     private var stalledCount = 0
 
-    override func setUpWithError() throws {
+    override func setUp() async throws {
         directory = FileManager.default.temporaryDirectory
             .appendingPathComponent("clip-tests-\(UUID().uuidString)")
         sentences = (0..<8).map { "Sentence \($0) here." }
@@ -112,7 +112,7 @@ final class ClipPlayerTests: XCTestCase {
         )
     }
 
-    override func tearDownWithError() throws {
+    override func tearDown() async throws {
         player.stop()
         try? FileManager.default.removeItem(at: directory)
     }
