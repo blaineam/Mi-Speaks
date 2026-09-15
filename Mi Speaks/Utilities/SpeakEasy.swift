@@ -1061,6 +1061,28 @@ internal final class SpeakEasy: NSObject, ObservableObject {
         self.attributedSpeech?.backgroundColor = .clear
     }
     
+    /// Move the read head to an absolute character offset and, if something was
+    /// already playing, carry on from there.
+    ///
+    /// Used by the page reader's tap-to-jump: the slider gives you a percentage
+    /// of a document, which is no way to find a paragraph you can see.
+    func setPlaybackPosition(character: Int, voice: String) {
+        let wasPlaying = isSpeaking && !isPaused
+        if isSpeaking || isPaused { stop() }
+        playbackPosition = min(max(0, character), totalCharacters)
+        sliderPosition = totalCharacters > 0
+            ? Float(playbackPosition) / Float(totalCharacters)
+            : 0
+        currentSentenceIndex = findSentenceIndex(for: playbackPosition)
+        updateVisibleSentences()
+        guard wasPlaying else { return }
+        // stop() is asynchronous through the synthesizer delegate, so starting
+        // again in the same turn races it and the old utterance wins.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { [weak self] in
+            self?.speak(voice)
+        }
+    }
+
     func setPlaybackPosition(percentage: Float) {
         let newPosition = Int(Float(totalCharacters) * percentage)
         playbackPosition = min(max(0, newPosition), totalCharacters)

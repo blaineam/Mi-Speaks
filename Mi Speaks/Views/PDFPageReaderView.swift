@@ -31,16 +31,22 @@ struct PDFPageReaderView: UIViewRepresentable {
     /// Bumped by the caller to force a jump to a chapter or page.
     let jumpToken: Int
     let jumpTarget: Int?
+    /// Absolute character offset of a word the reader tapped. Reading a page is
+    /// not only listening — you see the paragraph you actually want and expect
+    /// to be able to start there.
+    let onTapWord: (Int) -> Void
 
     func makeUIView(context: Context) -> PDFHighlightingView {
         let view = PDFHighlightingView()
         view.load(documentURL)
         view.apply(structure: structure)
+        view.onTapWord = onTapWord
         return view
     }
 
     func updateUIView(_ view: PDFHighlightingView, context: Context) {
         view.apply(structure: structure)
+        view.onTapWord = onTapWord
         if view.lastJumpToken != jumpToken, let jumpTarget {
             view.lastJumpToken = jumpToken
             view.jump(toCharacter: jumpTarget)
@@ -64,6 +70,7 @@ final class PDFHighlightingView: UIView {
     private var highlightedRange: NSRange?
     private var scrollObservation: NSKeyValueObservation?
     var lastJumpToken = 0
+    var onTapWord: ((Int) -> Void)?
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -84,6 +91,34 @@ final class PDFHighlightingView: UIView {
             ?? UIColor.systemPink.withAlphaComponent(0.45).cgColor
         highlightLayer.zPosition = 10
         layer.addSublayer(highlightLayer)
+
+        // Tap a word to read from there. Added to the PDFView itself rather
+        // than the container so it shares the hit-testing PDFKit already does,
+        // and set not to cancel touches so selection and scrolling still work.
+        let tap = UITapGestureRecognizer(target: self, action: #selector(handleTap))
+        tap.cancelsTouchesInView = false
+        pdfView.addGestureRecognizer(tap)
+    }
+
+    /// Map a tap to the character under it, then out to an absolute offset in
+    /// the speech text — the same space the highlight and the playback position
+    /// use, so "start here" needs no further translation.
+    @objc private func handleTap(_ gesture: UITapGestureRecognizer) {
+        guard let onTapWord else { return }
+        let point = gesture.location(in: pdfView)
+        guard let page = pdfView.page(for: point, nearest: true),
+              let document = pdfView.document
+        else { return }
+        let pageIndex = document.index(for: page)
+        guard pageIndex != NSNotFound,
+              let start = structure.location(ofPage: pageIndex)
+        else { return }
+        let pagePoint = pdfView.convert(point, to: page)
+        let character = page.characterIndex(at: pagePoint)
+        // -1 when the tap landed in a margin rather than on text. Jumping to
+        // the top of the page then would be worse than doing nothing.
+        guard character >= 0 else { return }
+        onTapWord(start + character)
     }
 
     @available(*, unavailable)

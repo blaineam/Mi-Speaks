@@ -52,6 +52,9 @@ struct ContentView: View {
     @State private var pdfJumpToken = 0
     @State private var pdfJumpTarget: Int?
     @StateObject private var preparer = DocumentPreparer()
+    /// Also held here, not just in the picker: the reader has to be able to say
+    /// that the chosen voice isn't downloaded, and to fetch it.
+    @StateObject private var installer = StudioVoiceInstaller()
     /// True while this device has nothing but Compact voices in the user's
     /// language — the state in which the app sounds its worst.
     @State private var needsBetterVoice = false
@@ -141,27 +144,6 @@ struct ContentView: View {
                 Spacer()
             }
             .font(.title)
-            if StudioVoiceSettings.canUse(
-                voice: selectedVoiceName, hasPremium: entitlementManager.hasPremium
-            ), !spek.speech.isEmpty, !spek.isPreparingStudioVoice {
-                offlinePrepareRow
-            }
-            if spek.isPreparingStudioVoice {
-                HStack(spacing: 10) {
-                    ProgressView().controlSize(.small)
-                    Text("Preparing the Studio voice…")
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.bottom, 4)
-            } else if spek.studioAudioRanOut {
-                Text("Prepared audio ran out. Open Mi Speaks to keep listening.")
-                    .font(.footnote)
-                    .foregroundStyle(.orange)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.bottom, 4)
-            }
             if needsBetterVoice && !didDismissVoiceBanner && !StudioVoiceStore.isModelInstalled {
                 betterVoicesBanner
             }
@@ -172,7 +154,10 @@ struct ContentView: View {
                     wordLocation: spek.playbackPosition,
                     wordLength: spek.currentWordInSentence?.length ?? 0,
                     jumpToken: pdfJumpToken,
-                    jumpTarget: pdfJumpTarget
+                    jumpTarget: pdfJumpTarget,
+                    onTapWord: { character in
+                        spek.setPlaybackPosition(character: character, voice: selectedVoiceName)
+                    }
                 )
                 .clipShape(RoundedRectangle(cornerRadius: 12))
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -296,6 +281,10 @@ struct ContentView: View {
                     focused = true
                 }
             }
+            // Above the transport, so it is in reach in every mode — the page
+            // reader replaces the sentence list AND its slider, and preparing a
+            // document matters most when you are reading one.
+            voiceStatusStrip
             HStack {
                 Button(action: {
                     if spek.isSpeaking && !spek.isPaused {
@@ -770,6 +759,74 @@ struct ContentView: View {
         }
     }
     
+    /// Everything the Studio voice has to say about itself, in ONE row, next to
+    /// the transport — because all of it is about playback, and none of it is a
+    /// primary action.
+    ///
+    /// These used to be five separate strips stacked under the toolbar at the
+    /// top of the screen: the prepare control, the missing-pack warning, the
+    /// warming-up spinner, the ran-out notice and the better-voices banner.
+    /// They pushed the text down, the layout jumped by whole rows as state
+    /// changed, and the prepare control in particular read as a stray link
+    /// floating under the icons. At most one of them is ever worth saying, so
+    /// this shows the most urgent and nothing else.
+    @ViewBuilder
+    private var voiceStatusStrip: some View {
+        Group {
+            if spek.isPreparingStudioVoice {
+                Label {
+                    Text("Preparing the Studio voice…")
+                } icon: {
+                    ProgressView().controlSize(.mini)
+                }
+                .foregroundStyle(.secondary)
+            } else if spek.studioAudioRanOut {
+                Label("Prepared audio ran out. Open Mi Speaks to keep listening.",
+                      systemImage: "exclamationmark.triangle.fill")
+                    .foregroundStyle(.orange)
+            } else {
+                missingVoiceRow
+                if StudioVoiceSettings.canUse(
+                    voice: selectedVoiceName, hasPremium: entitlementManager.hasPremium
+                ), !spek.speech.isEmpty {
+                    offlinePrepareRow
+                }
+            }
+        }
+        .font(.caption)
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    /// Shown when the chosen Studio voice has no pack on this device. Silence
+    /// or a silent substitution is the wrong answer to a 510 KB download.
+    @ViewBuilder
+    private var missingVoiceRow: some View {
+        if entitlementManager.hasPremium,
+           StudioVoiceSettings.isEnabled,
+           StudioEngine.isAvailable,
+           StudioVoiceStore.isModelInstalled,
+           StudioVoice.isStudioVoice(selectedVoiceName),
+           !StudioVoiceStore.isVoiceInstalled(selectedVoiceName),
+           let voice = StudioVoice.components(of: selectedVoiceName).first {
+            HStack(spacing: 10) {
+                if installer.downloadingVoice == voice.id {
+                    ProgressView().controlSize(.small)
+                    Text("Downloading \(voice.displayName)…")
+                        .foregroundStyle(.secondary)
+                } else {
+                    Image(systemName: "exclamationmark.triangle.fill")
+                        .foregroundStyle(.orange)
+                    Text("\(voice.displayName) isn't downloaded — reading in a system voice.")
+                        .foregroundStyle(.secondary)
+                    Spacer()
+                    Button("Get it") { installer.installVoicePack(voice.id) }
+                        .font(.caption.weight(.semibold))
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
     /// Render the whole document now so it plays without the app open.
     ///
     /// Rendering is only legal while the app is foreground, so this is what
@@ -787,32 +844,35 @@ struct ContentView: View {
                 Spacer()
                 Button("Stop") { preparer.cancel() }.font(.caption)
             }
-            .padding(.bottom, 4)
         case let .paused(done, total):
             Text("Paused at \(done) of \(total) — preparing needs Mi Speaks open and on screen.")
-                .font(.caption)
                 .foregroundStyle(.secondary)
-                .padding(.bottom, 4)
         case .finished:
             Label("Ready — plays with the screen off", systemImage: "checkmark.circle.fill")
-                .font(.caption)
                 .foregroundStyle(.green)
-                .padding(.bottom, 4)
         case let .failed(message):
-            Text(message).font(.caption).foregroundStyle(.orange).padding(.bottom, 4)
+            Text(message).foregroundStyle(.orange)
         case .idle:
-            Button {
-                preparer.prepare(
-                    speechID: spek.speechId,
-                    text: spek.speech,
-                    sentences: SentenceParser.parse(spek.speech).map(\.text),
-                    voice: selectedVoiceName
-                )
-            } label: {
-                Label("Prepare Full Document", systemImage: "square.and.arrow.down.on.square")
-                    .font(.caption.weight(.semibold))
+            // A real control rather than a bare tinted label. It sat under the
+            // toolbar looking like a stray link; it is an action, so it looks
+            // like one — and it sits on the right, away from the reading area.
+            HStack {
+                Spacer()
+                Button {
+                    preparer.prepare(
+                        speechID: spek.speechId,
+                        text: spek.speech,
+                        sentences: SentenceParser.parse(spek.speech).map(\.text),
+                        voice: selectedVoiceName
+                    )
+                } label: {
+                    Label("Prepare Full Document", systemImage: "square.and.arrow.down.on.square")
+                        .font(.caption.weight(.semibold))
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.small)
+                .clipShape(Capsule())
             }
-            .padding(.bottom, 4)
         }
     }
 
