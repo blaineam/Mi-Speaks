@@ -257,7 +257,18 @@ struct WatchPlayerView: View {
         let qaAutoPlay = ProcessInfo.processInfo.arguments.contains("-MiSpeaksQAAutoPlay")
         if WatchScreenshotMode.scene == "player", !qaAutoPlay {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.7) {
-                player.primeForScreenshot(sentenceIndex: 2, highlighting: "lifelike")
+                // Localized: primeForScreenshot falls back to "first 8
+                // characters" when the word is absent, which in German put the
+                // highlight across "Wähle ei" — a mid-word box that reads as a
+                // rendering bug in a store screenshot. Each translation names a
+                // word that actually occurs in its own sentence 2.
+                player.primeForScreenshot(
+                    sentenceIndex: 2,
+                    highlighting: String(
+                        localized: "lifelike",
+                        comment: "Watch screenshot: word highlighted mid-read. MUST appear verbatim in sentence 2 of the first demo speech for this language."
+                    )
+                )
             }
         }
         #if DEBUG

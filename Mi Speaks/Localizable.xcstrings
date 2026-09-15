@@ -5057,6 +5057,59 @@
         }
       }
     },
+    "Field Notes from the Trail.\nThe ridge opened up just past the third switchback, and the whole valley appeared at once. We stopped counting miles and started counting hawks.": {
+      "comment": "Watch screenshot demo library. Fictional; first line is the derived title.",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notizen vom Weg.\nGleich hinter der dritten Kehre öffnete sich der Grat, und das ganze Tal lag auf einmal da. Wir hörten auf, Kilometer zu zählen, und begannen, Falken zu zählen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apuntes del sendero.\nLa cresta se abrió justo pasada la tercera curva y el valle entero apareció de golpe. Dejamos de contar kilómetros y empezamos a contar halcones."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Carnet de sentier.\nLa crête s'est ouverte juste après le troisième lacet, et toute la vallée est apparue d'un coup. Nous avons cessé de compter les kilomètres pour compter les faucons."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Appunti dal sentiero.\nLa cresta si è aperta subito dopo il terzo tornante e l'intera valle è apparsa tutta insieme. Abbiamo smesso di contare i chilometri e iniziato a contare i falchi."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "山道の記録。\n三つ目の折り返しを過ぎたところで尾根が開け、谷がいちどに姿を見せました。距離を数えるのをやめて、鷹を数えはじめました。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "오솔길에서 쓴 기록.\n세 번째 굽이를 막 지나자 능선이 열리고 골짜기 전체가 한눈에 들어왔습니다. 우리는 거리를 세는 대신 매를 세기 시작했습니다."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notas da trilha.\nA crista se abriu logo depois da terceira curva e o vale inteiro apareceu de uma vez. Paramos de contar quilômetros e começamos a contar gaviões."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "步道随记。\n过了第三个之字弯，山脊豁然开朗，整条山谷一下子出现在眼前。我们不再数里程，开始数鹰。"
+          }
+        }
+      }
+    },
     "File": {
       "localizations": {
         "zh-Hans": {
@@ -6977,6 +7030,59 @@
           "stringUnit": {
             "state": "translated",
             "value": "Libreria"
+          }
+        }
+      }
+    },
+    "Listen Anywhere.\nMi Speaks reads anything aloud, right from your wrist. Choose a voice you love and watch the words light up as lifelike speech follows along. Long reads sync from your iPhone, and your place is saved across every device. Press play on a walk, on the commute, or while dinner simmers.": {
+      "comment": "Watch screenshot demo library. Fictional; first line is the derived title.",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Überall hören.\nMi Speaks liest alles vor, direkt von deinem Handgelenk. Wähle eine Stimme, die dir gefällt, und sieh zu, wie die Wörter aufleuchten, während lebensechte Sprache mitläuft. Lange Texte werden von deinem iPhone synchronisiert, und deine Stelle bleibt auf allen Geräten gespeichert. Drück auf Wiedergabe beim Spazieren, auf dem Weg zur Arbeit oder während das Essen köchelt."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escucha donde sea.\nMi Speaks lee cualquier texto en voz alta, desde tu muñeca. Elige una voz que te encante y mira cómo se iluminan las palabras mientras una voz realista las acompaña. Las lecturas largas se sincronizan desde tu iPhone y tu posición se guarda en todos tus dispositivos. Dale al play paseando, camino al trabajo o mientras se hace la cena."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Écoutez partout.\nMi Speaks lit tout à voix haute, directement depuis votre poignet. Choisissez une voix que vous aimez et regardez les mots s'illuminer au fil d'une voix d'un naturel saisissant. Les longues lectures se synchronisent depuis votre iPhone et votre place est conservée sur tous vos appareils. Lancez la lecture en marchant, dans les transports ou pendant que le dîner mijote."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ascolta ovunque.\nMi Speaks legge qualsiasi testo ad alta voce, direttamente dal polso. Scegli una voce che ami e guarda le parole illuminarsi mentre una voce realistica le segue. Le letture lunghe si sincronizzano dall'iPhone e il tuo punto viene salvato su ogni dispositivo. Premi play mentre cammini, in viaggio o mentre la cena sobbolle."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "どこでも聴ける。\nMi Speaks は、どんなテキストも手首から読み上げます。お気に入りの声を選べば、生き生きとした音声に合わせて言葉が光ります。長い文章は iPhone から同期され、読んだ位置はすべてのデバイスで保存されます。散歩中も、通勤中も、夕食を煮込む間にも再生できます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "어디서나 들으세요.\nMi Speaks는 손목에서 바로 모든 텍스트를 읽어 줍니다. 마음에 드는 음성을 고르면 생생한 음성에 맞춰 단어가 빛납니다. 긴 글은 iPhone에서 동기화되고, 읽던 위치는 모든 기기에 저장됩니다. 산책할 때도, 출퇴근길에도, 저녁이 끓는 동안에도 재생하세요."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ouça em qualquer lugar.\nO Mi Speaks lê qualquer texto em voz alta, direto do seu pulso. Escolha uma voz que você ame e veja as palavras se acenderem enquanto uma fala realista acompanha. Leituras longas sincronizam do seu iPhone e seu ponto fica salvo em todos os aparelhos. Toque play numa caminhada, no trajeto ou enquanto o jantar apura."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "随时随地聆听。\nMi Speaks 能在你的手腕上朗读任何文字。选一个你喜欢的声音，看着词句随逼真的语音逐一亮起。长篇内容从 iPhone 同步，阅读进度在所有设备上保存。散步时、通勤路上，或等晚饭慢炖时，都可以按下播放。"
           }
         }
       }
@@ -16237,6 +16343,59 @@
         }
       }
     },
+    "The Art of Slow Mornings.\nThere is a quiet kind of magic in the hour before the day begins. A kettle hums, light moves across the table, and nothing needs you yet.": {
+      "comment": "Watch screenshot demo library. Fictional; first line is the derived title.",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Kunst langsamer Morgen.\nIn der Stunde, bevor der Tag beginnt, liegt eine stille Art von Zauber. Ein Wasserkessel summt, Licht wandert über den Tisch, und noch braucht dich nichts."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El arte de las mañanas lentas.\nHay una magia silenciosa en la hora anterior a que empiece el día. Silba un hervidor, la luz recorre la mesa y todavía nada te necesita."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L'art des matins lents.\nIl y a une magie tranquille dans l'heure qui précède le début du jour. Une bouilloire chantonne, la lumière glisse sur la table, et rien n'a encore besoin de vous."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L'arte delle mattine lente.\nC'è una magia silenziosa nell'ora prima che il giorno cominci. Un bollitore canticchia, la luce scorre sul tavolo e niente ha ancora bisogno di te."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ゆるやかな朝の過ごし方。\n一日が始まる前の時間には、静かな魔法があります。やかんが鳴り、光がテーブルを渡り、まだ何もあなたを必要としません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "느린 아침의 기술.\n하루가 시작되기 전 그 시간에는 조용한 마법이 있습니다. 주전자가 울고, 빛이 식탁을 가로지르고, 아직 아무것도 당신을 찾지 않습니다."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A arte das manhãs lentas.\nHá uma magia silenciosa na hora antes de o dia começar. Uma chaleira canta, a luz atravessa a mesa e nada ainda precisa de você."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "慢早晨的艺术。\n在一天开始之前的那个小时里，有一种安静的魔力。水壶轻鸣，光线掠过桌面，还没有什么需要你。"
+          }
+        }
+      }
+    },
     "The bundled voice model is incomplete.": {
       "localizations": {
         "de": {
@@ -18729,6 +18888,59 @@
           "stringUnit": {
             "state": "translated",
             "value": "例如：设置界面、存储按钮"
+          }
+        }
+      }
+    },
+    "lifelike": {
+      "comment": "Watch screenshot: word highlighted mid-read. MUST appear verbatim in sentence 2 of the first demo speech for this language.",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "lebensechte"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "realista"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "saisissant"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "realistica"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "生き生き"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "생생한"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "realista"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "逼真"
           }
         }
       }

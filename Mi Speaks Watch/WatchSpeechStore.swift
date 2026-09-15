@@ -39,25 +39,38 @@ enum WatchScreenshotMode {
 
     /// Fictional demo library: (id, text, fraction already read). The first
     /// line doubles as the derived title, so keep it short.
-    static let demoSpeeches: [(id: UUID, text: String, progress: Double)] = [
-        (playerSpeechID,
-         "Listen Anywhere.\n"
-         + "Mi Speaks reads anything aloud, right from your wrist. "
-         + "Choose a voice you love and watch the words light up as lifelike speech follows along. "
-         + "Long reads sync from your iPhone, and your place is saved across every device. "
-         + "Press play on a walk, on the commute, or while dinner simmers.",
-         0.10),
-        (UUID(uuidString: "AAAAAAAA-0000-0000-0000-000000000002")!,
-         "The Art of Slow Mornings.\n"
-         + "There is a quiet kind of magic in the hour before the day begins. "
-         + "A kettle hums, light moves across the table, and nothing needs you yet.",
-         0.62),
-        (UUID(uuidString: "AAAAAAAA-0000-0000-0000-000000000003")!,
-         "Field Notes from the Trail.\n"
-         + "The ridge opened up just past the third switchback, and the whole valley appeared at once. "
-         + "We stopped counting miles and started counting hawks.",
-         0.07)
-    ]
+    ///
+    /// Localized, like the iPhone's `ScreenshotMode.sampleCopy`: these are the
+    /// only words on the watch's screenshot scenes. The chrome around them is
+    /// two icons and a percentage, so an English demo library made a German or
+    /// Japanese capture look untranslated no matter what the app did.
+    static var demoSpeeches: [(id: UUID, text: String, progress: Double)] {
+        [
+            (playerSpeechID,
+             String(localized: """
+                Listen Anywhere.
+                Mi Speaks reads anything aloud, right from your wrist. \
+                Choose a voice you love and watch the words light up as lifelike speech follows along. \
+                Long reads sync from your iPhone, and your place is saved across every device. \
+                Press play on a walk, on the commute, or while dinner simmers.
+                """),
+             0.10),
+            (UUID(uuidString: "AAAAAAAA-0000-0000-0000-000000000002")!,
+             String(localized: """
+                The Art of Slow Mornings.
+                There is a quiet kind of magic in the hour before the day begins. \
+                A kettle hums, light moves across the table, and nothing needs you yet.
+                """),
+             0.62),
+            (UUID(uuidString: "AAAAAAAA-0000-0000-0000-000000000003")!,
+             String(localized: """
+                Field Notes from the Trail.
+                The ridge opened up just past the third switchback, and the whole valley appeared at once. \
+                We stopped counting miles and started counting hawks.
+                """),
+             0.07)
+        ]
+    }
 }
 
 final class WatchSpeechStore: ObservableObject {
