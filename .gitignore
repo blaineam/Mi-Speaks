@@ -13,3 +13,8 @@ screenshots/
 # On-demand-resource staging: ~325MB of model weights fetched by
 # scripts/fetch-studio-voices.sh, never committed.
 Resources/StudioVoices/
+# ...and the same path as a SYMLINK, which the trailing slash above does not
+# match. Building in a git worktree needs one (a clean checkout cannot build
+# the app target at all without these assets), and `git add -A` will commit
+# it — an absolute path into someone's home directory — unless it is listed.
+Resources/StudioVoices
