@@ -72,6 +72,14 @@ enum AriNarrationBridge {
 
     static func run(jobID: String) async {
         guard let inbox, let output else { return }
+
+        // Republished on every request, not only at launch. The list is built
+        // from what is installed on disk, and a voice downloaded after launch —
+        // which is the normal case on a fresh install, where the weights arrive
+        // a minute in — would otherwise stay invisible to Ari until the next
+        // cold start. Observed exactly that: launch at 13:05 wrote an empty
+        // list, the voices landed at 13:06, and Ari saw none of them.
+        publishVoices()
         let request = inbox.appendingPathComponent("\(jobID).json")
         guard let data = try? Data(contentsOf: request),
               var job = try? JSONDecoder().decode(Job.self, from: data) else { return }
@@ -191,8 +199,9 @@ enum AriNarrationBridge {
 
     /// Publishes the installed Studio voices so Ari can offer them by name.
     ///
-    /// Written on launch rather than asked for, because Ari has no way to query
-    /// this app and a list it cannot see is a list it will not offer.
+    /// Written on launch and again before answering any request, because Ari
+    /// has no way to query this app and a list it cannot see is a list it will
+    /// not offer.
     static func publishVoices() {
         guard let container = FileManager.default
             .containerURL(forSecurityApplicationGroupIdentifier: appGroup) else { return }
