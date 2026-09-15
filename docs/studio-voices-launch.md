@@ -49,17 +49,43 @@ failure that stays invisible until it is widespread.
 - `ci_scripts/ci_post_clone.sh` runs it, but only once the asset tag actually
   exists in the project — so it is a no-op until then.
 
-### Remaining
+### ODR is configured and verified
 
-- [ ] **Add the staged files to the app target with the resource tag
-      `studio-voices`.** In Xcode: run `scripts/fetch-studio-voices.sh`, drag
-      `Resources/StudioVoices` in (Create folder references OFF, add to the
-      Mi Speaks target), then in the File Inspector set the On Demand Resource
-      Tag to `studio-voices` for all 30 files. Nothing in the app changes;
-      `isODRAvailable()` starts answering true.
-- [ ] **Upload the same files as a GitHub Release asset** and put its base URL
-      first in `StudioVoiceSource.mirrors`. This is the fallback for devices
-      that cannot get the asset pack, and the belt to ODR's braces.
+All 30 files are members of the app target with the asset tag
+`studio-voices`, and the project declares it in `knownAssetTags` — without
+which Xcode silently treats tagged files as ordinary bundled resources and
+puts 324 MB inside the app. Confirmed by building: the asset pack
+`com.blaineam.Mi-Speaks.studio-voices-<hash>.assetpack` is produced with all
+30 files, the app gains `AssetPackManifestTemplate.plist`, and the 324 MB sits
+OUTSIDE the `.app`.
+
+**Caveat worth knowing before testing:** ODR is served by Apple only for
+TestFlight and App Store builds. Running from Xcode serves the pack from the
+local build directory; a build side-loaded with `devicectl` may not resolve it
+at all. So "it fell back to the mirror on my phone" is expected behaviour for
+a hand-installed build, not a bug — judge ODR from TestFlight.
+
+### Remaining: the mirror fallback needs a home
+
+**`blaineam/Mi-Speaks` is a PRIVATE repo, so a Release asset on it cannot be
+the mirror** — downloads from a private repo's releases require an
+authenticated token, and the app has none (and should not carry one). Pick
+one:
+
+- [ ] **A separate public repo for the assets**, e.g.
+      `blaineam/mi-speaks-voices`, holding only the model, its LICENSE and an
+      attribution NOTICE. Keeps the app source private, gives a stable public
+      URL, costs nothing. Redistribution is permitted — Kokoro-82M is
+      Apache-2.0 — provided the licence and attribution travel with it.
+- [ ] **wemiller.com / R2 / S3.** Fully under your control, no second repo,
+      but it is bandwidth you pay for if the fallback ever gets used in anger.
+- [ ] **Nothing.** With ODR working, Apple hosts the assets for every normal
+      install, so the mirror only matters when ODR fails. Leaving HuggingFace
+      as the sole fallback is a defensible choice — it is now a backstop
+      rather than the critical path.
+
+Whichever is chosen, put its base URL first in `StudioVoiceSource.mirrors`.
+
 - [ ] Decide whether to keep the HuggingFace URL as a last resort or drop it.
 
 ### The cost of ODR, stated plainly
