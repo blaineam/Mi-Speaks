@@ -14,6 +14,44 @@ across the Big 8.
 
 ## Unreleased
 
+### Studio Voices, phase 4: usable in the reader
+
+- **`ClipPlayer`** plays a document as a sequence of pre-rendered clips and
+  drives the same published state the live synthesizer path does, so the
+  reader, widget feed and progress sync need no knowledge of which engine is
+  speaking. Audio output is behind `ClipAudioOutput`, which makes the parts
+  that actually break readers — advancing between sentences, pause/resume not
+  restarting a clip, seeking clamping and clearing a stale highlight, speed
+  changing playback without re-rendering — testable without playing anything.
+- **`SpeakEasy` routes Studio voices to it**, in `speak(_:)` so the reader,
+  App Intents and the command centre all route identically. Everything else
+  falls through to the code that shipped. `stop()` unloads the 310 MB of
+  weights rather than holding them while the user reads something else.
+- **Studio Voices appear in the voice picker**, above the system voices, with
+  the download offered inline and each voice pack fetched on demand. Gated on
+  Premium.
+- Speed applies to the **player**, pitch-corrected, never by re-rendering — a
+  filled buffer cost real compute.
+- `StudioVoiceSettings.isEnabled` defaults **off in Release** and on in DEBUG.
+
+### Fixed
+
+- **A render abandoned because the app was backgrounded was recorded as
+  permanently failed.** Backgrounding once would have left those sentences
+  unrenderable for the rest of the session — silent, and indistinguishable
+  from "it just stops working after a while". Denials are now kept pending and
+  retried on `engineAvailabilityChanged()`, while genuine failures are still
+  remembered so a doomed sentence cannot spin.
+- **Fixing that introduced an infinite recursion**: a still-pending sentence
+  was re-pumped immediately, blowing the stack. A denial now waits for an
+  availability signal instead of pumping.
+- `ClipPlayer` was `@MainActor` while `SpeakEasy` is not, so nothing could
+  call it. It is main-thread affine now, marshalling itself and running inline
+  when already on main — deferring unconditionally added a frame of latency to
+  every sentence boundary and made the sequencing untestable.
+- A `stop()` that stopped nothing no longer announces a state change, which
+  had the transport flicker before every play.
+
 ### Studio Voices, phase 3: installer + a way to hear it
 
 - **`StudioVoiceInstaller`** downloads the ~310 MB model and the 510 KB voice

@@ -42,6 +42,43 @@ struct ImmediateRenderScheduler: RenderScheduler {
     func schedule(_ work: @escaping () -> Void) { work() }
 }
 
+/// Holds work until `drain()` is called. Tests only, and the only way to
+/// express "this render is in flight but has not finished" — which is a
+/// different state from "this render failed" and the player must treat it
+/// differently.
+final class ManualRenderScheduler: RenderScheduler {
+    private var pending: [() -> Void] = []
+    private let lock = NSLock()
+
+    var pendingCount: Int {
+        lock.lock(); defer { lock.unlock() }
+        return pending.count
+    }
+
+    func schedule(_ work: @escaping () -> Void) {
+        lock.lock(); pending.append(work); lock.unlock()
+    }
+
+    /// Run everything queued so far, including work those items queue in turn.
+    func drain() {
+        while true {
+            lock.lock()
+            let next = pending.isEmpty ? nil : pending.removeFirst()
+            lock.unlock()
+            guard let next else { return }
+            next()
+        }
+    }
+
+    /// Run exactly one queued item, for stepping through a fill.
+    func step() {
+        lock.lock()
+        let next = pending.isEmpty ? nil : pending.removeFirst()
+        lock.unlock()
+        next?()
+    }
+}
+
 final class RenderAheadBuffer {
 
     struct Configuration {
@@ -170,6 +207,17 @@ final class RenderAheadBuffer {
         return !working
     }
 
+    /// Whether the buffer can still produce anything. False means waiting is
+    /// pointless — either rendering is not permitted right now (the app left
+    /// the foreground) or there is nothing left to render. A player that has
+    /// run dry needs to distinguish "hold on" from "this is not coming".
+    var canMakeProgress: Bool {
+        guard engine.canRenderNow else { return false }
+        lock.lock(); defer { lock.unlock() }
+        guard let request else { return false }
+        return working || nextIndexToRender(for: request) != nil
+    }
+
     // MARK: - Work loop
 
     /// Render the next missing sentence, if one is wanted and allowed.
@@ -194,6 +242,13 @@ final class RenderAheadBuffer {
 
     private func renderOne(index: Int, request: Request, generation currentGeneration: Int) {
         var result: RenderedClip?
+        // Whether this attempt was abandoned for lack of permission rather
+        // than because the sentence itself is bad. The distinction matters:
+        // a permission failure is transient and MUST be retried when the app
+        // returns to the foreground, whereas marking it failed would poison
+        // those sentences for the rest of the session.
+        var deniedPermission = false
+
         // Re-check immediately before submitting: the app can leave the
         // foreground between scheduling and running, and for a GPU engine that
         // window is the difference between a render and a terminated process.
@@ -217,9 +272,13 @@ final class RenderAheadBuffer {
                     duration: clip.duration,
                     words: clip.words
                 )
+            } catch let error as SpeechEngineError where error == .notPermittedRightNow {
+                deniedPermission = true
             } catch {
                 result = nil
             }
+        } else {
+            deniedPermission = true
         }
 
         lock.lock()
@@ -234,13 +293,19 @@ final class RenderAheadBuffer {
         }
         if let result {
             clips[index] = result
-        } else {
+        } else if !deniedPermission {
+            // Only a genuine failure is remembered. A denial leaves the
+            // sentence pending so it is picked up again by
+            // `engineAvailabilityChanged()`.
             failed.insert(index)
         }
         lock.unlock()
 
         if let result { onClipReady?(result) }
-        pump()
+        // Do NOT pump after a denial. The sentence is still pending by design,
+        // so pumping would immediately pick the same one and recurse until the
+        // stack blows. A denial waits for `engineAvailabilityChanged()`.
+        if !deniedPermission { pump() }
     }
 
     /// The first sentence at or after the playhead that is missing, still

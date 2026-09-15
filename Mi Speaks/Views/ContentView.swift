@@ -493,6 +493,7 @@ struct ContentView: View {
         }
         .sheet(isPresented: $showVoicePicker) {
             VoicePickerView(spek: spek, selectedVoice: $selectedVoiceName)
+                .environmentObject(self.entitlementManager)
         }
         .alert(isPresented: $spek.isShowingSpeakingErrorAlert) {
             Alert(title: Text(spek.errorDescription ?? String(localized: "An unknown error occurred, try again later. If the issue persists email support@millers.cloud")))
@@ -1125,12 +1126,17 @@ struct VoicePickerView: View {
     @ObservedObject var spek: SpeakEasy
     @Binding var selectedVoice: String
     @Environment(\.dismiss) private var dismiss
+    @EnvironmentObject private var entitlementManager: EntitlementManager
     @StateObject private var previewer = VoicePreviewer()
+    @StateObject private var installer = StudioVoiceInstaller()
     @AppStorage(SpeakEasy.showAllLanguagesDefaultsKey) private var showAllLanguages = false
 
     var body: some View {
         NavigationView {
             List {
+                if KokoroSpeechEngine.isSupported {
+                    studioSection
+                }
                 Section {
                     Toggle("Show All Languages", isOn: $showAllLanguages)
                 } footer: {
@@ -1218,6 +1224,81 @@ struct VoicePickerView: View {
             }
             .onDisappear {
                 previewer.stop()
+            }
+        }
+    }
+
+    /// Studio Voices — neural, on device, Premium. Above the system voices
+    /// because they are the reason to open this screen.
+    @ViewBuilder
+    private var studioSection: some View {
+        Section {
+            if !entitlementManager.hasPremium {
+                Text("Studio Voices are part of Premium.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            } else if !StudioVoiceStore.isModelInstalled {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("A one-time download of \(StudioVoiceInstaller.approximateDownloadDescription) is needed. Wi-Fi recommended.")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                    switch installer.phase {
+                    case let .downloading(completed, total):
+                        ProgressView(value: installer.phase.fraction)
+                        Text(total > 0
+                             ? "\(StudioVoiceInstaller.formatted(bytes: completed)) of \(StudioVoiceInstaller.formatted(bytes: total))"
+                             : "starting…")
+                            .font(.caption.monospaced())
+                        Button("Cancel") { installer.cancel() }.font(.caption)
+                    case .verifying:
+                        ProgressView()
+                    case let .failed(message):
+                        Text(message).font(.caption).foregroundStyle(.orange)
+                        Button("Try again") { installer.install() }
+                    default:
+                        Button("Download Studio Voices") { installer.install() }
+                            .buttonStyle(.borderedProminent)
+                    }
+                }
+            } else {
+                ForEach(StudioVoice.all) { studio in
+                    Button {
+                        guard installer.installedVoices.contains(studio.id) else {
+                            installer.installVoicePack(studio.id)
+                            return
+                        }
+                        selectedVoice = studio.id
+                        dismiss()
+                    } label: {
+                        HStack {
+                            VStack(alignment: .leading, spacing: 2) {
+                                HStack(spacing: 6) {
+                                    Text(studio.displayName).foregroundStyle(.primary)
+                                    Text("Studio")
+                                        .font(.caption2.weight(.semibold))
+                                        .padding(.horizontal, 6).padding(.vertical, 2)
+                                        .background(Capsule().fill(Color.accentColor.opacity(0.18)))
+                                        .foregroundStyle(Color.accentColor)
+                                }
+                                Text(studio.accent.label)
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                            }
+                            Spacer()
+                            if selectedVoice == studio.id {
+                                Image(systemName: "checkmark").foregroundStyle(Color.accentColor)
+                            } else if !installer.installedVoices.contains(studio.id) {
+                                Image(systemName: "arrow.down.circle").foregroundStyle(.secondary)
+                            }
+                        }
+                    }
+                }
+            }
+        } header: {
+            Text("Studio Voices")
+        } footer: {
+            if entitlementManager.hasPremium, StudioVoiceStore.isModelInstalled {
+                Text("Neural voices rendered on this device. Audio is prepared ahead while Mi Speaks is open, so it keeps playing when the screen locks.")
             }
         }
     }

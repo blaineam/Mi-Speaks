@@ -67,6 +67,36 @@ internal class SpeakEasy: NSObject, ObservableObject {
     // Sentence-based lazy loading
     private var allSentences: [String] = []
     private var sentenceRanges: [NSRange] = []
+
+    // MARK: - Studio Voices (clip playback)
+    //
+    // A neural voice cannot be spoken live: Metal work from a backgrounded app
+    // is killed, so the audio has to be rendered to disk ahead of the playhead
+    // and played as files. That is a different transport from
+    // AVSpeechSynthesizer, so it lives in ClipPlayer and this class routes to
+    // it — the live path below is untouched, and is still the default.
+    //
+    // Everything here is created lazily on first Studio use, so a session that
+    // never selects a Studio voice never constructs the engine and never
+    // touches MLX.
+
+    /// True while the current playback is going through rendered clips.
+    private var isUsingClips = false
+    /// Set when clip playback has nothing left to play and cannot render more
+    /// (in practice: the app was backgrounded before the buffer filled).
+    @Published var studioAudioRanOut = false
+
+    private lazy var studioEngine = KokoroSpeechEngine()
+    private lazy var clipPlayer: ClipPlayer = {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("studio-clips", isDirectory: true)
+        let buffer = RenderAheadBuffer(
+            engine: studioEngine,
+            directory: directory,
+            configuration: .init(lookaheadSeconds: 120, maxClipsAhead: 60, retainBehind: 2)
+        )
+        return ClipPlayer(buffer: buffer, callbacks: clipCallbacks())
+    }()
     @Published var visibleSentences: [SentenceSegment] = []
     @Published var currentSentenceIndex: Int = 0
     @Published var currentWordInSentence: NSRange?
@@ -93,6 +123,13 @@ internal class SpeakEasy: NSObject, ObservableObject {
     @Published var attributedSpeech: AttributedString?
 
     @Published var turbo = false
+    /// Studio playback changes speed on the PLAYER (pitch-corrected), never by
+    /// re-rendering — a filled buffer cost real compute.
+    private func applyClipRate() {
+        guard isUsingClips else { return }
+        clipPlayer.set(rate: turbo ? turboConstant : playbackSpeed)
+    }
+
     @Published var playbackSpeed: Float = 1.0 {
         didSet {
             UserDefaults.standard.set(playbackSpeed, forKey: Self.playbackSpeedDefaultsKey)
@@ -380,6 +417,17 @@ internal class SpeakEasy: NSObject, ObservableObject {
         do {
             // Reset stopping flag when starting playback
             self.isStopping = false
+
+            // Studio voices take the clip path. Checked here rather than at
+            // the call sites so every entry point — reader, intents, command
+            // centre — routes the same way.
+            if StudioVoiceSettings.canUse(
+                voice: voice,
+                hasPremium: EntitlementManager.userDefaults.bool(forKey: "hasPremium")
+            ) {
+                try startClipPlayback(voice: voice)
+                return
+            }
             
             // Ensure sentences are parsed before speaking
             if allSentences.isEmpty {
@@ -796,18 +844,35 @@ internal class SpeakEasy: NSObject, ObservableObject {
     }
     
     internal func pause() {
+        if isUsingClips {
+            clipPlayer.pause()
+            return
+        }
         self.isPaused = true
         self.isSpeaking = false
         self.synthesizer.pauseSpeaking(at: .word)
     }
     
     internal func resume() {
+        if isUsingClips {
+            clipPlayer.resume()
+            return
+        }
         self.isPaused = false
         self.isSpeaking = true
         self.synthesizer.continueSpeaking()
     }
     
     internal func stop() {
+        if isUsingClips {
+            isUsingClips = false
+            isStopping = true
+            clipPlayer.stop()
+            // Drop the 310MB of weights: holding them while the user reads
+            // something else is not worth it, and the buffer is gone anyway.
+            studioEngine.unload()
+            return
+        }
         self.isPaused = false
         self.isSpeaking = false
         self.isStopping = true
@@ -818,6 +883,83 @@ internal class SpeakEasy: NSObject, ObservableObject {
         self.synthesizer.stopSpeaking(at: .immediate)
     }
     
+    // MARK: - Studio clip playback
+
+    private func startClipPlayback(voice: String) throws {
+        if allSentences.isEmpty {
+            parseSentences()
+            guard !allSentences.isEmpty else { return }
+        }
+        if !isSpeaking && !isPaused {
+            currentSentenceIndex = findSentenceIndex(for: playbackPosition)
+        }
+        currentSentenceIndex = min(max(0, currentSentenceIndex), allSentences.count - 1)
+
+        try AVAudioSession.sharedInstance().setCategory(.playback, mode: .spokenAudio)
+        try AVAudioSession.sharedInstance().setActive(true)
+        setupCommandCenter()
+
+        lastUsedVoice = voice
+        isUsingClips = true
+        studioAudioRanOut = false
+        // Seed the foreground mirror: on a cold start no notification has
+        // arrived yet, and the engine refuses to render while it believes the
+        // app is inactive.
+        ForegroundState.shared.set(active: true)
+
+        clipPlayer.start(
+            speechID: speechId,
+            sentences: allSentences,
+            at: currentSentenceIndex,
+            voice: voice,
+            rate: turbo ? turboConstant : playbackSpeed
+        )
+    }
+
+    /// Map clip playback onto the same published state the live path drives, so
+    /// the reader, the widget feed and progress sync need no knowledge of which
+    /// engine is speaking.
+    private func clipCallbacks() -> ClipPlayer.Callbacks {
+        ClipPlayer.Callbacks(
+            onSentenceChanged: { [weak self] index in
+                guard let self else { return }
+                self.currentSentenceIndex = index
+                if self.sentenceRanges.indices.contains(index) {
+                    self.playbackPosition = self.sentenceRanges[index].location
+                }
+                self.updateVisibleSentences()
+                if let visible = self.visibleSentences.firstIndex(where: {
+                    self.sentenceRanges.indices.contains(index)
+                        && $0.range.location == self.sentenceRanges[index].location
+                }) {
+                    self.visibleSentences[visible].isActive = true
+                }
+            },
+            onWordChanged: { [weak self] range in
+                self?.currentWordInSentence = range
+            },
+            onStateChanged: { [weak self] playing, paused in
+                guard let self else { return }
+                self.isSpeaking = playing && !paused
+                self.isPaused = paused
+            },
+            onFinished: { [weak self] in
+                guard let self else { return }
+                self.isSpeaking = false
+                self.isPaused = false
+                self.isUsingClips = false
+                self.currentWordInSentence = nil
+                self.studioEngine.unload()
+            },
+            onStalled: { [weak self] in
+                // Honest failure: the prepared audio ran out and more cannot
+                // be made right now. Silence with no explanation would be
+                // worse than saying so.
+                self?.studioAudioRanOut = true
+            }
+        )
+    }
+
     func highlight(_ currentRange: Range<AttributedString.Index>) {
         clearHighlight()
         self.attributedSpeech?[currentRange].backgroundColor = .accentColor

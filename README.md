@@ -61,6 +61,9 @@ library and reading position across devices via iCloud.
 | `PhonemeSupplement` | CMUdict-derived pronunciations for words a neural G2P doesn't know (dormant until Studio Voices ship) |
 | `SpeechEngine` / `SystemSpeechEngine` | The seam between "what speaks" and the reader; engines return rendered clips + word timings |
 | `RenderAheadBuffer` | Keeps upcoming sentences rendered to disk ahead of the playhead, and stops dead when rendering is not permitted |
+| `KokoroSpeechEngine` / `StudioVoice` | Kokoro-82M neural voices (Premium, on device, 28 English voices) |
+| `StudioVoiceInstaller` | On-demand download of the ~310 MB model and the voice packs |
+| `ClipPlayer` | Plays pre-rendered clips and drives the same reader state the live path does |
 | `VoicePreviewer` | "Hi, I'm <name>." voice previews on a private audio session |
 | `ProgressSyncStore` | Cross-device progress (LWW over iCloud KVS) |
 | `SpeechCloudStore` | CloudKit private-DB mirror of speech text for the watch |

@@ -170,3 +170,39 @@ enum StudioVoiceStore {
         try FileManager.default.removeItem(at: root)
     }
 }
+
+/// Whether the reader may use Studio Voices at all.
+///
+/// Off by default and behind Premium. The flag exists so the neural path can
+/// ship dark and be switched on once it has been lived with — the live
+/// `AVSpeechSynthesizer` path stays the default and is untouched by it.
+enum StudioVoiceSettings {
+    private static let defaults = EntitlementManager.userDefaults
+    private static let enabledKey = "MiSpeaks.studioVoicesEnabled"
+
+    static var isEnabled: Bool {
+        get {
+#if DEBUG
+            // On in debug builds so the path is exercised during development
+            // without hunting for a switch. Release still defaults off.
+            if defaults.object(forKey: enabledKey) == nil { return true }
+#endif
+            return defaults.bool(forKey: enabledKey)
+        }
+        set { defaults.set(newValue, forKey: enabledKey) }
+    }
+
+    /// Everything that has to be true before a Studio voice can speak.
+    ///
+    /// Premium is part of it: Studio Voices are the paid feature, and the
+    /// entitlement is read from the same verified store the rest of the app
+    /// uses rather than trusted from a cached flag alone.
+    static func canUse(voice: String, hasPremium: Bool) -> Bool {
+        isEnabled
+            && hasPremium
+            && KokoroSpeechEngine.isSupported
+            && StudioVoice.isStudioVoice(voice)
+            && StudioVoiceStore.isModelInstalled
+            && StudioVoiceStore.isVoiceInstalled(voice)
+    }
+}
