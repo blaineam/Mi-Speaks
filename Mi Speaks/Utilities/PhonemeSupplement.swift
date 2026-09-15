@@ -121,6 +121,24 @@ final class PhonemeSupplement {
         if allowCompounds, let compound = compound(of: cleaned) {
             return compound
         }
+
+        // Last resort: try the word without its diacritics. CMUdict is ASCII,
+        // so "café", "résumé", "Zoë" and every European name matched nothing
+        // and the G2P DELETED them — silently, mid-sentence. Folding costs one
+        // extra lookup and only ever runs for a word that already failed, so a
+        // word spelled with accents cannot lose to one spelled without.
+        let folded = cleaned.folding(options: .diacriticInsensitive, locale: Locale(identifier: "en_US"))
+        if folded != cleaned {
+            if let direct = entries[folded] {
+                return Pronunciation(phonemes: direct, source: .dictionary)
+            }
+            if let inflected = inflection(of: folded) {
+                return inflected
+            }
+            if allowCompounds, let compound = compound(of: folded) {
+                return compound
+            }
+        }
         return nil
     }
 

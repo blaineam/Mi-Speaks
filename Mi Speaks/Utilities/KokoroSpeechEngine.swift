@@ -262,7 +262,7 @@ final class KokoroSpeechEngine: SpeechEngine {
         let voices = existing.1 ?? VoiceLoader(
             baseDirectory: StudioVoiceStore.voicesDirectory, enableDownload: false
         )
-        let g2p = try existing.2 ?? G2P(british: accent.isBritish, unk: "")
+        let g2p = try existing.2 ?? G2P(british: accent.isBritish, unk: Self.unknownMarker)
 
         lock.lock()
         self.model = model
@@ -281,10 +281,24 @@ final class KokoroSpeechEngine: SpeechEngine {
     /// re-implemented dictionary check — deciding it ourselves over the raw
     /// lexicon over-annotates and measurably changes the pronunciation of
     /// words that were already right.
+    /// A character the G2P emits where it could not resolve something, and
+    /// which Kokoro's vocabulary does not contain — so any that survive the
+    /// supplement are dropped by `KModel.tokenize`'s own compactMap, exactly as
+    /// an empty `unk` would have been.
+    ///
+    /// The empty marker this used to use made a PARTIAL failure invisible:
+    /// "O'Brien" phonemized to "ˈObˌi" plus nothing, which is not empty, so the
+    /// word was never offered to the supplement — which has it, correctly, as
+    /// ObɹˈIɪn. The name came out as "O-bee" instead.
+    static let unknownMarker = "\u{0001}"
+
     private func supplemented(_ text: String, g2p: G2P) -> String {
         let unresolved = Set(
             g2p(text).tokens
-                .filter { ($0.phonemes ?? "").isEmpty }
+                .filter { token in
+                    let phonemes = token.phonemes ?? ""
+                    return phonemes.isEmpty || phonemes.contains(Self.unknownMarker)
+                }
                 .map(\.text)
                 .filter { $0.rangeOfCharacter(from: .letters) != nil }
         )

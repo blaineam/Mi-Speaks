@@ -154,20 +154,22 @@ public final class G2P {
             return true
         }
 
-        // NLTagger splits a word at its apostrophe: "I'm" arrives as I + ' + m,
-        // "don't" as do + n't, "Bennet's" as Bennet + ' + s. Each fragment is
-        // then looked up on its own, and a bare "m" or "s" resolves to the
-        // LETTER — so the engine said "eye EM" for I'm and "ESS house" for
-        // Bennet's house, while "don't" lost its negation entirely and came out
-        // as "do". Contractions and possessives are pervasive in real prose, so
-        // this was not a corner case.
+        // NLTagger hands back word FRAGMENTS, and each one is then looked up
+        // alone. "I'm" arrives as I + ' + m, and a bare "m" resolves to the
+        // LETTER, so the engine said "eye EM"; "Bennet's house" was "ESS
+        // house"; "don't" lost its negation entirely and became "do"; "can't"
+        // was silent. It is not only apostrophes, and it is not consistent —
+        // the same name splits differently in different sentences ("O'Brien"
+        // came back whole in one and as O'B + rien in another).
         //
-        // Re-join them before anything is looked up, so the whole word gets its
-        // chance at the lexicon (which has "don't") and, failing that, reaches
-        // the OOV supplement (which has "i'm", "i've", "i'll"). Only apostrophes
-        // written TIGHT against a preceding word are joined — the opening quote
-        // in `rock 'n' roll` is preceded by a space and stays a quote.
-        slices = Self.joinApostrophes(slices, in: text)
+        // So rejoin on the only rule that actually holds: two letter-runs with
+        // NOTHING between them in the source are one word. Whitespace and
+        // punctuation are what separate words, and neither is wordish, so a
+        // hyphen in "well-read", the periods in "U.S." and the opening quote in
+        // `rock 'n' roll` all still break the chain. The whole word then gets
+        // its chance at the lexicon (which has "don't") and, failing that, at
+        // the CMUdict supplement (which has "i'm", "o'brien", "o'connor").
+        slices = Self.joinWordFragments(slices, in: text)
 
         // Past participles of verbs whose past form is spelled exactly like the
         // base form. `mapTag` cannot see these — it infers VBD from an "-ed"
@@ -530,16 +532,12 @@ public final class G2P {
     /// one token. Adjacency is checked against the source string, not assumed
     /// from ordering, because a quote elsewhere in the sentence must not be
     /// glued to whatever happens to precede it.
-    private static func joinApostrophes(_ slices: [Slice], in text: String) -> [Slice] {
+    private static func joinWordFragments(_ slices: [Slice], in text: String) -> [Slice] {
         guard slices.count > 1 else { return slices }
 
         func isWordish(_ range: Range<String.Index>) -> Bool {
             text[range].allSatisfy { $0.isLetter || $0 == "'" || $0 == "\u{2019}" }
         }
-        func hasApostrophe(_ range: Range<String.Index>) -> Bool {
-            text[range].contains { $0 == "'" || $0 == "\u{2019}" }
-        }
-
         var result: [Slice] = []
         for slice in slices {
             guard let previous = result.last,
@@ -547,10 +545,7 @@ public final class G2P {
                   // what keeps the opening quote in `rock 'n' roll` from being
                   // glued to the word before it.
                   previous.range.upperBound == slice.range.lowerBound,
-                  isWordish(previous.range), isWordish(slice.range),
-                  // And an apostrophe is what is being healed, not two ordinary
-                  // words that happen to touch.
-                  hasApostrophe(previous.range) || hasApostrophe(slice.range)
+                  isWordish(previous.range), isWordish(slice.range)
             else {
                 result.append(slice)
                 continue
