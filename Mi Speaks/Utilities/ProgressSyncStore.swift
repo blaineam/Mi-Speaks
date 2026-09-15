@@ -26,6 +26,7 @@ protocol KeyValueSyncing: AnyObject {
 
 extension NSUbiquitousKeyValueStore: KeyValueSyncing {}
 
+@MainActor
 final class ProgressSyncStore {
     static let shared = ProgressSyncStore()
     static let kvsKey = "Mi-Speaks-Progress"

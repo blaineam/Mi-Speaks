@@ -73,6 +73,7 @@ enum WatchScreenshotMode {
     }
 }
 
+@MainActor
 final class WatchSpeechStore: ObservableObject {
 
     @Published private(set) var speeches: [Speech] = []
@@ -86,7 +87,7 @@ final class WatchSpeechStore: ObservableObject {
     private let cloud: SpeechCloudStore
     private let defaults: UserDefaults
     private let cacheDirectory: URL
-    private var observer: NSObjectProtocol?
+    nonisolated(unsafe) private var observer: NSObjectProtocol?
 
     init(
         kvs: KeyValueSyncing = NSUbiquitousKeyValueStore.default,
@@ -112,7 +113,7 @@ final class WatchSpeechStore: ObservableObject {
                 object: nil,
                 queue: .main
             ) { [weak self] _ in
-                self?.refresh()
+                MainActor.assumeIsolated { self?.refresh() }
             }
         }
 

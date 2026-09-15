@@ -11,7 +11,9 @@ import PhotosUI
 import SwiftUI
 import Vision
 
-internal class Preparations: NSObject {
+/// Stateless: a namespace of extraction helpers with no stored properties,
+/// so it is safe to capture in the `Task` that `batch` starts.
+internal final class Preparations: NSObject, Sendable {
     override init() {
         super.init();
     }
@@ -46,7 +48,7 @@ internal class Preparations: NSObject {
         return PDFImporter.load(pdf)?.text ?? ""
     }
 
-    internal func batch(_ batch: [URL], completion: @escaping (_ text: String) -> ()) {
+    internal func batch(_ batch: [URL], completion: @escaping @Sendable (_ text: String) -> ()) {
         Task {
             var speech = ""
             for url in batch {
@@ -60,11 +62,13 @@ internal class Preparations: NSObject {
                     speech += pdf(file: url)
                     continue
                 }
-                await withCheckedContinuation { continuation in
+                // Carry the OCR result out through the continuation rather than
+                // mutating `speech` from inside the (now @Sendable) callback.
+                let recognized: String = await withCheckedContinuation { continuation in
                     let didAccess = url.startAccessingSecurityScopedResource()
                     guard didAccess else {
                         Swift.print("prohibited url")
-                        continuation.resume()
+                        continuation.resume(returning: "")
                         return
                     }
                     // Use defer to guarantee resource is released on all code paths
@@ -73,24 +77,24 @@ internal class Preparations: NSObject {
                     }
                     guard let data = try? Data(contentsOf: url) else {
                         Swift.print("no data")
-                        continuation.resume()
+                        continuation.resume(returning: "")
                         return
                     }
                     if let uiImage = UIImage(data: data), let cgimage = uiImage.cgImage {
                         image(cgimage) { text in
-                            speech += text
-                            continuation.resume()
+                            continuation.resume(returning: text)
                         }
                     } else {
-                        continuation.resume()
+                        continuation.resume(returning: "")
                     }
                 }
+                speech += recognized
             }
             completion(speech)
         }
     }
 
-    internal func image(_ image:CGImage, completion: @escaping (_ text: String) -> ()) {
+    internal func image(_ image:CGImage, completion: @escaping @Sendable (_ text: String) -> ()) {
         DispatchQueue.global(qos: .userInitiated).async {
             let handler = VNImageRequestHandler(cgImage: image, options: [:])
             let request = VNRecognizeTextRequest { request, error in

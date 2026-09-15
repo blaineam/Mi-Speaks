@@ -22,6 +22,7 @@ import CloudKit
 import CryptoKit
 import Foundation
 
+@MainActor
 final class SpeechCloudStore {
     static let shared = SpeechCloudStore()
 

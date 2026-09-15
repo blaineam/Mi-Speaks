@@ -19,6 +19,18 @@ private let maxShareContentLength = 500_000
 /// Prevents ReDoS from very large or malicious HTML.
 private let maxHTMLSize = 1_000_000
 
+/// Collects results from `NSItemProvider` and URLSession completion handlers,
+/// which are delivered on arbitrary threads. These were captured `var`s guarded
+/// by a serial `DispatchQueue` — the synchronisation was real, but invisible to
+/// the compiler, so every mutation tripped Swift 6's concurrency checking.
+private final class Collector<T>: @unchecked Sendable {
+    private let lock = NSLock()
+    private var items: [T] = []
+    func append(_ item: T) { lock.withLock { items.append(item) } }
+    var all: [T] { lock.withLock { items } }
+    var count: Int { lock.withLock { items.count } }
+}
+
 @objc(ShareViewController)
 class ShareViewController: UIViewController {
 
@@ -63,9 +75,9 @@ class ShareViewController: UIViewController {
         let group = DispatchGroup()
         let queue = DispatchQueue(label: "com.blaineam.Mi-Speaks.ShareProcessing")
 
-        var collectedTexts: [String] = []
-        var collectedFileURLs: [URL] = []
-        var collectedWebURLs: [URL] = []
+        let collectedTexts = Collector<String>()
+        let collectedFileURLs = Collector<URL>()
+        let collectedWebURLs = Collector<URL>()
 
         for (index, itemProvider) in attachments.enumerated() {
             // Check what types this attachment conforms to
@@ -182,9 +194,9 @@ class ShareViewController: UIViewController {
             logger.info("All items loaded - Texts:\(collectedTexts.count) Files:\(collectedFileURLs.count) URLs:\(collectedWebURLs.count)")
 
             self.processLoadedContent(
-                texts: collectedTexts,
-                fileURLs: collectedFileURLs,
-                webURLs: collectedWebURLs
+                texts: collectedTexts.all,
+                fileURLs: collectedFileURLs.all,
+                webURLs: collectedWebURLs.all
             )
         }
     }
@@ -195,7 +207,7 @@ class ShareViewController: UIViewController {
             saveToAppGroup(text: combinedText)
         } else if !fileURLs.isEmpty {
             Preparations().batch(fileURLs) { text in
-                self.saveToAppGroup(text: text)
+                Task { @MainActor in self.saveToAppGroup(text: text) }
             }
         } else if !webURLs.isEmpty {
             fetchWebContent(from: webURLs) { combinedText in
@@ -241,7 +253,7 @@ class ShareViewController: UIViewController {
     }
 
     func fetchWebContent(from urls: [URL], completion: @escaping (String) -> Void) {
-        var fetchedTexts: [String] = []
+        let fetchedTexts = Collector<String>()
         let group = DispatchGroup()
         let queue = DispatchQueue(label: "com.blaineam.Mi-Speaks.WebFetch")
 
@@ -301,7 +313,7 @@ class ShareViewController: UIViewController {
         }
 
         group.notify(queue: .main) {
-            let combinedText = fetchedTexts.joined(separator: "\n\n---\n\n")
+            let combinedText = fetchedTexts.all.joined(separator: "\n\n---\n\n")
             completion(combinedText)
         }
     }

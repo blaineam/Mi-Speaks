@@ -9,15 +9,16 @@
 
 import Foundation
 
+@MainActor
 final class AppRouter: ObservableObject {
     static let shared = AppRouter()
 
-    static let scheme = "mispeaks"
+    nonisolated static let scheme = "mispeaks"
 
     @Published var pendingSpeechID: UUID?
     @Published var pendingAutoplay: Bool = false
 
-    static func deepLinkURL(for id: UUID, autoplay: Bool = false) -> URL {
+    nonisolated static func deepLinkURL(for id: UUID, autoplay: Bool = false) -> URL {
         var components = URLComponents()
         components.scheme = scheme
         components.host = "speech"

@@ -137,7 +137,11 @@ struct PlaybackDiagnostic: Equatable {
 /// `AVSpeechSynthesizerDelegate` callbacks (didStart / willSpeakRange /
 /// didFinish / didCancel / didPause / didContinue) back to the model so the
 /// model's transport + highlight logic is unchanged.
-final class RenderedSpeechSynthesizer: NSObject, SpeakingSynthesizer, AVAudioPlayerDelegate {
+// `@preconcurrency` on the conformance: `SpeakingSynthesizer` inherits a
+// main-actor requirement from `AVSpeechSynthesizerDelegate`, but this type
+// renders off-main by design and hops through `onMain` itself. Checking is
+// deferred to runtime here rather than isolating the render path.
+final class RenderedSpeechSynthesizer: NSObject, @preconcurrency SpeakingSynthesizer, AVAudioPlayerDelegate {
 
     weak var delegate: AVSpeechSynthesizerDelegate?
 
@@ -183,10 +187,10 @@ final class RenderedSpeechSynthesizer: NSObject, SpeakingSynthesizer, AVAudioPla
     /// replayed against AVAudioPlayer.currentTime during playback.
     private var wordSchedule: [(time: TimeInterval, range: NSRange)] = []
     private var nextWordIndex = 0
-    private var highlightTimer: Timer?
+    nonisolated(unsafe) private var highlightTimer: Timer?
 
     /// Temp files we created, deleted on stop/dealloc to avoid clutter.
-    private var renderedFileURL: URL?
+    nonisolated(unsafe) private var renderedFileURL: URL?
 
     deinit {
         highlightTimer?.invalidate()
@@ -285,10 +289,9 @@ final class RenderedSpeechSynthesizer: NSObject, SpeakingSynthesizer, AVAudioPla
         let url = Self.makeTempFileURL()
         var audioFile: AVAudioFile?
         var fileError: Error?
-        var totalFrames: AVAudioFrameCount = 0
         var sampleRate: Double = 0
         var bytesPerFrame = 0
-        var markers: [(offset: Int, range: NSRange)] = []
+        let captured = RenderCapture()
         var resolved = false
 
         // The `write` buffer callback is delivered ASYNCHRONOUSLY (verified:
@@ -308,7 +311,7 @@ final class RenderedSpeechSynthesizer: NSObject, SpeakingSynthesizer, AVAudioPla
         // the same word ranges can be replayed against AVAudioPlayer.currentTime
         // while the rendered file plays.
         let markerDelegate = RenderMarkerDelegate { range in
-            markers.append((offset: Int(totalFrames), range: range))
+            captured.append(range: range)
         }
         synthesizer.delegate = markerDelegate
 
@@ -322,17 +325,17 @@ final class RenderedSpeechSynthesizer: NSObject, SpeakingSynthesizer, AVAudioPla
                     resolveOnce(.failure(fileError))
                     return
                 }
-                guard totalFrames > 0, sampleRate > 0 else {
+                guard captured.frameCount > 0, sampleRate > 0 else {
                     self.tryRemove(url)
                     resolveOnce(.failure(RenderError.emptyRender))
                     return
                 }
                 audioFile = nil // flush/close so the size + AVAudioPlayer see all frames
-                let duration = Double(totalFrames) / sampleRate
+                let duration = Double(captured.frameCount) / sampleRate
                 let bytes = ((try? FileManager.default.attributesOfItem(atPath: url.path)[.size]) as? Int) ?? 0
                 let timings = Self.wordTimings(
-                    markers: markers,
-                    totalFrames: Int(totalFrames),
+                    markers: captured.markers,
+                    totalFrames: Int(captured.frameCount),
                     bytesPerFrame: max(bytesPerFrame, 1),
                     sampleRate: sampleRate
                 )
@@ -364,7 +367,7 @@ final class RenderedSpeechSynthesizer: NSObject, SpeakingSynthesizer, AVAudioPla
             }
             do {
                 try audioFile?.write(from: pcm)
-                totalFrames += pcm.frameLength
+                captured.advance(by: pcm.frameLength)
             } catch {
                 fileError = error
             }
@@ -411,7 +414,7 @@ final class RenderedSpeechSynthesizer: NSObject, SpeakingSynthesizer, AVAudioPla
     private func startHighlightTimer() {
         highlightTimer?.invalidate()
         let timer = Timer(timeInterval: 0.03, repeats: true) { [weak self] _ in
-            self?.tickHighlight()
+            MainActor.assumeIsolated { self?.tickHighlight() }
         }
         RunLoop.main.add(timer, forMode: .common)
         highlightTimer = timer
@@ -505,14 +508,14 @@ final class RenderedSpeechSynthesizer: NSObject, SpeakingSynthesizer, AVAudioPla
         cleanupRenderedFile()
     }
 
-    private func cleanupRenderedFile() {
+    nonisolated private func cleanupRenderedFile() {
         if let url = renderedFileURL {
             tryRemove(url)
             renderedFileURL = nil
         }
     }
 
-    private func tryRemove(_ url: URL) {
+    nonisolated private func tryRemove(_ url: URL) {
         try? FileManager.default.removeItem(at: url)
     }
 
@@ -588,9 +591,28 @@ final class RenderedSpeechSynthesizer: NSObject, SpeakingSynthesizer, AVAudioPla
 
 /// Tiny delegate that captures `willSpeakRangeOfSpeechString` markers during
 /// the offline render (the only callback that fires during `write`).
+/// The render's frame count and word markers, written by the write buffer
+/// callback and read/appended by the marker delegate. Those are two different
+/// AVFoundation callbacks, so the state is locked rather than assumed serial —
+/// as captured `var`s it was an unsynchronised race that Swift 5 did not see.
+private final class RenderCapture: @unchecked Sendable {
+    private let lock = NSLock()
+    private var _markers: [(offset: Int, range: NSRange)] = []
+    private var _frames: AVAudioFrameCount = 0
+
+    func append(range: NSRange) {
+        lock.withLock { _markers.append((offset: Int(_frames), range: range)) }
+    }
+    func advance(by frames: AVAudioFrameCount) {
+        lock.withLock { _frames += frames }
+    }
+    var frameCount: AVAudioFrameCount { lock.withLock { _frames } }
+    var markers: [(offset: Int, range: NSRange)] { lock.withLock { _markers } }
+}
+
 private final class RenderMarkerDelegate: NSObject, AVSpeechSynthesizerDelegate {
-    private let onMarker: (NSRange) -> Void
-    init(onMarker: @escaping (NSRange) -> Void) { self.onMarker = onMarker }
+    private let onMarker: @Sendable (NSRange) -> Void
+    init(onMarker: @escaping @Sendable (NSRange) -> Void) { self.onMarker = onMarker }
     func speechSynthesizer(
         _ synthesizer: AVSpeechSynthesizer,
         willSpeakRangeOfSpeechString characterRange: NSRange,
@@ -651,11 +673,11 @@ final class NowPlayingController: NowPlayingUpdating {
         }
     }
 
-    private func register(_ command: MPRemoteCommand, action: @escaping (WatchPlayerModel) -> Void) {
+    private func register(_ command: MPRemoteCommand, action: @escaping @MainActor (WatchPlayerModel) -> Void) {
         command.isEnabled = true
         let target = command.addTarget { [weak self] _ in
             guard let player = self?.player else { return .commandFailed }
-            DispatchQueue.main.async { action(player) }
+            Task { @MainActor in action(player) }
             return .success
         }
         commandTargets.append((command, target))
@@ -673,6 +695,7 @@ final class NowPlayingController: NowPlayingUpdating {
 
 // MARK: - Player model
 
+@MainActor
 final class WatchPlayerModel: NSObject, ObservableObject {
 
     @Published private(set) var sentences: [SentenceParser.Sentence] = []
@@ -974,11 +997,11 @@ final class WatchPlayerModel: NSObject, ObservableObject {
         )
     }
 
-    private func onMain(_ work: @escaping () -> Void) {
+    nonisolated private func onMain(_ work: @escaping @MainActor () -> Void) {
         if Thread.isMainThread {
-            work()
+            MainActor.assumeIsolated { work() }
         } else {
-            DispatchQueue.main.async(execute: work)
+            Task { @MainActor in work() }
         }
     }
 }
@@ -991,7 +1014,7 @@ final class WatchPlayerModel: NSObject, ObservableObject {
 // didFinish from audioPlayerDidFinishPlaying. The mock fires them directly.
 
 extension WatchPlayerModel: AVSpeechSynthesizerDelegate {
-    func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didStart utterance: AVSpeechUtterance) {
+    nonisolated func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didStart utterance: AVSpeechUtterance) {
         onMain {
             self.isSpeaking = true
             self.isPaused = false
@@ -1010,7 +1033,7 @@ extension WatchPlayerModel: AVSpeechSynthesizerDelegate {
         }
     }
 
-    func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didPause utterance: AVSpeechUtterance) {
+    nonisolated func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didPause utterance: AVSpeechUtterance) {
         onMain {
             self.isPaused = true
             self.isSpeaking = false
@@ -1018,7 +1041,7 @@ extension WatchPlayerModel: AVSpeechSynthesizerDelegate {
         }
     }
 
-    func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didContinue utterance: AVSpeechUtterance) {
+    nonisolated func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didContinue utterance: AVSpeechUtterance) {
         onMain {
             self.isPaused = false
             self.isSpeaking = true
@@ -1026,7 +1049,7 @@ extension WatchPlayerModel: AVSpeechSynthesizerDelegate {
         }
     }
 
-    func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didCancel utterance: AVSpeechUtterance) {
+    nonisolated func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didCancel utterance: AVSpeechUtterance) {
         onMain {
             miSpeaksTTSLog.log("didCancel (scrubbing=\(self.isScrubbing, privacy: .public))")
             // Scrub interruptions keep transport state; commitScrub resumes.
@@ -1038,7 +1061,7 @@ extension WatchPlayerModel: AVSpeechSynthesizerDelegate {
         }
     }
 
-    func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, willSpeakRangeOfSpeechString characterRange: NSRange, utterance: AVSpeechUtterance) {
+    nonisolated func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, willSpeakRangeOfSpeechString characterRange: NSRange, utterance: AVSpeechUtterance) {
         onMain {
             guard self.currentSentenceIndex < self.sentences.count else { return }
             // Reader animation: highlight the word inside the current sentence.
@@ -1057,7 +1080,7 @@ extension WatchPlayerModel: AVSpeechSynthesizerDelegate {
         }
     }
 
-    func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) {
+    nonisolated func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) {
         onMain {
             miSpeaksTTSLog.log("didFinish (scrubbing=\(self.isScrubbing, privacy: .public))")
             if self.isScrubbing { return }
