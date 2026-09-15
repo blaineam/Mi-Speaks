@@ -8,6 +8,20 @@ Connect.
 Nothing below is done. The engine exists (`KokoroSpeechEngine`) but is not
 reachable from the UI yet; see the phase list at the bottom.
 
+## 0. Version: this is 2.0.0
+
+Currently 1.6.2 (build 34). Studio Voices plus the free-tier rework plus the
+rebuilt paywall is a major release, and the version number is part of the
+marketing — "Mi Speaks 2" gives the store listing, the site and any writeup
+something to point at, where 1.7 would not.
+
+- [ ] `MARKETING_VERSION` → **2.0.0** at release time, not before. A version
+      bump on main while the feature is half-built makes every intermediate
+      TestFlight build claim to be v2.
+- [ ] Xcode Cloud sets the build number from the run number, so nothing to do
+      there beyond confirming it lands above the current 34.
+- [ ] CHANGELOG gets a `## [2.0.0]` heading when the version bumps.
+
 ## 1. App Store Connect
 
 - [ ] **Description** rewritten around the voice. The current copy leads with
@@ -29,10 +43,15 @@ reachable from the UI yet; see the phase list at the bottom.
 - [ ] **In-app purchase display names / descriptions** still say "Unlocks
       every Premium feature" — fine, but the review screenshot showing what
       Premium unlocks needs replacing.
-- [ ] **App size** review: the vendored package adds ~12 MB of Misaki lexicons
-      plus the 2.6 MB phoneme supplement, and the 310 MB model is an on-demand
-      download rather than bundled. Confirm the download-size figure the store
-      shows is still honest.
+- [ ] **App size** review, and it needs a real measurement rather than an
+      estimate. The vendored package adds ~12 MB of Misaki lexicons and the
+      2.6 MB phoneme supplement, and MLX brings its own Metal shader
+      libraries, which are not small. The 310 MB model is an on-demand
+      download and is NOT bundled. For reference a **Debug** device build of
+      the app came out at **169 MB**, which is not representative — a Release
+      archive has to be measured before quoting anything, and if it is heavy,
+      trimming the British lexicons (6 MB of the 12) is the obvious first cut
+      since only 8 of the 28 voices are British.
 - [ ] **Localized metadata** — `rocket loc translate "Mi Speaks" --locale big8`
       after the en-US copy settles, then `rocket loc lint`.
 
