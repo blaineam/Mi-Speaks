@@ -428,6 +428,7 @@ private final class CountingEngine: SpeechEngine {
 /// that as most of the Studio voices simply having no sound — a preview button
 /// that did nothing, and a selected voice that silently read in a system voice
 /// instead.
+@MainActor
 final class PartialVoiceInstallTests: XCTestCase {
 
     @MainActor

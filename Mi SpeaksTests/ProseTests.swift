@@ -15,6 +15,7 @@ import Misaki
 import XCTest
 @testable import Mi_Speaks
 
+@MainActor
 final class ProseTests: XCTestCase {
 
     /// The engine's own pipeline: phonemize to find what the lexicon could not
