@@ -122,7 +122,9 @@ is the deliberate exception, its UI is a storyboard with no localizable strings.
 
 ## Building
 
-Open `Mi Speaks.xcodeproj` with Xcode 26+. Unit tests:
+Open `Mi Speaks.xcodeproj` with Xcode 26+. The project builds in **Swift 6
+language mode**; UI-driving types are `@MainActor`, while the speech engine
+and render-ahead buffer stay off-actor behind their own locks. Unit tests:
 
 ```sh
 xcodebuild test -project "Mi Speaks.xcodeproj" -scheme "Mi Speaks" \

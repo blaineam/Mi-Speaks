@@ -9,6 +9,37 @@ read-along highlighting, chapter navigation, and a free tier that finally lets
 someone evaluate the app before paying for it.
 
 
+### Swift 6 language mode
+
+- **The whole project moved to Swift 6** (`SWIFT_VERSION` 6.0 across all twelve
+  build configurations). All four shipping targets and the test suite build with
+  zero warnings in Debug *and* Release, and the unit suite still passes.
+- The rule applied throughout was **`@MainActor` only where a type genuinely
+  drives UI**, and locks or `nonisolated` where the code was already thread-safe
+  by design. The ObservableObjects got the actor because that is what they
+  already were in practice; the `AVSpeechSynthesizer`/`AVAudioPlayer` delegate
+  callbacks got `nonisolated` because they arrive off-main, which is exactly
+  what the `onMain` helpers existed to paper over.
+- **The speech engine is deliberately not on the main actor.** Serialising
+  renders there is what the jetsam fix just moved away from, so
+  `KokoroSpeechEngine`, `StudioEngine.shared`, `ForegroundState` and
+  `RenderAheadBuffer` stay off-actor and keep the locks they already had.
+  `SpeechEngine` is still not `Sendable` — the claim would be forced onto eight
+  conformers and `SystemSpeechEngine` leaves `cancelled` unguarded — so an
+  `EngineBox` carries it across the three boundaries that need it, asserting the
+  narrow truth at each site rather than a false one on the protocol.
+- **Three real data races the compiler found, fixed rather than silenced.** The
+  watch render captured the frame count and word markers as local `var`s mutated
+  from two different AVFoundation callbacks (`RenderCapture` locks them). The
+  share extension collected into arrays guarded by a serial queue the compiler
+  could not see (`Collector<T>` makes the guarantee explicit). The audio export
+  read `@Published` `turbo`/`playbackSpeed` and the voice list from the export
+  queue — now snapshotted on the actor before the hop, which is what the code
+  meant all along.
+- Worth knowing what this is *not*: the previous "zero warnings" was measured
+  under Swift 5 language mode, where most strict-concurrency diagnostics never
+  ran at all. Turning the mode on is what surfaced the three races above.
+
 ### Studio Voices for Ari Helper
 
 - **Ari Helper can borrow Studio Voices.** Ari narrates the films it generates,
