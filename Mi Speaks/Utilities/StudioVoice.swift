@@ -1,0 +1,172 @@
+//
+//  StudioVoice.swift
+//  Mi Speaks
+//
+//  The Kokoro voices Mi Speaks offers, and where their files live.
+//
+//  Kokoro ships 54 voices across 8 languages, but only English is actually
+//  usable: the bundled Misaki G2P is English-only, and there is no German or
+//  Korean voice at all. So this catalog is the 28 English voices, and the
+//  other languages stay on the system synthesizer until a G2P for them exists.
+//
+//  A voice is a 510 KB style-vector pack, downloaded on demand. Two packs can
+//  be averaged (`VoiceLoader.loadVoiceBlend`), which produces a genuinely new
+//  speaker halfway between them rather than an effect over the audio — that is
+//  the mechanism a "tune this voice" feature would use.
+//
+
+import Foundation
+
+struct StudioVoice: Identifiable, Equatable, Hashable {
+    /// Kokoro's own identifier, e.g. "af_heart". Also the .npy filename.
+    let id: String
+    let displayName: String
+    let accent: Accent
+    let isFemale: Bool
+
+    enum Accent: String, CaseIterable {
+        case american
+        case british
+
+        var label: String {
+            switch self {
+            case .american: return String(localized: "American")
+            case .british: return String(localized: "British")
+            }
+        }
+        /// Which Misaki lexicon and phoneme inventory the voice expects.
+        var isBritish: Bool { self == .british }
+        var languageCode: String { self == .british ? "en-GB" : "en-US" }
+    }
+}
+
+extension StudioVoice {
+
+    /// Ordered best-first within each group, from listening to all 28.
+    static let all: [StudioVoice] = [
+        // American female
+        .init(id: "af_heart", displayName: "Heart", accent: .american, isFemale: true),
+        .init(id: "af_bella", displayName: "Bella", accent: .american, isFemale: true),
+        .init(id: "af_nicole", displayName: "Nicole", accent: .american, isFemale: true),
+        .init(id: "af_aoede", displayName: "Aoede", accent: .american, isFemale: true),
+        .init(id: "af_kore", displayName: "Kore", accent: .american, isFemale: true),
+        .init(id: "af_sarah", displayName: "Sarah", accent: .american, isFemale: true),
+        .init(id: "af_nova", displayName: "Nova", accent: .american, isFemale: true),
+        .init(id: "af_sky", displayName: "Sky", accent: .american, isFemale: true),
+        .init(id: "af_alloy", displayName: "Alloy", accent: .american, isFemale: true),
+        .init(id: "af_jessica", displayName: "Jessica", accent: .american, isFemale: true),
+        .init(id: "af_river", displayName: "River", accent: .american, isFemale: true),
+        // American male
+        .init(id: "am_michael", displayName: "Michael", accent: .american, isFemale: false),
+        .init(id: "am_puck", displayName: "Puck", accent: .american, isFemale: false),
+        .init(id: "am_fenrir", displayName: "Fenrir", accent: .american, isFemale: false),
+        .init(id: "am_adam", displayName: "Adam", accent: .american, isFemale: false),
+        .init(id: "am_echo", displayName: "Echo", accent: .american, isFemale: false),
+        .init(id: "am_eric", displayName: "Eric", accent: .american, isFemale: false),
+        .init(id: "am_liam", displayName: "Liam", accent: .american, isFemale: false),
+        .init(id: "am_onyx", displayName: "Onyx", accent: .american, isFemale: false),
+        .init(id: "am_santa", displayName: "Santa", accent: .american, isFemale: false),
+        // British female
+        .init(id: "bf_emma", displayName: "Emma", accent: .british, isFemale: true),
+        .init(id: "bf_alice", displayName: "Alice", accent: .british, isFemale: true),
+        .init(id: "bf_isabella", displayName: "Isabella", accent: .british, isFemale: true),
+        .init(id: "bf_lily", displayName: "Lily", accent: .british, isFemale: true),
+        // British male
+        .init(id: "bm_george", displayName: "George", accent: .british, isFemale: false),
+        .init(id: "bm_daniel", displayName: "Daniel", accent: .british, isFemale: false),
+        .init(id: "bm_fable", displayName: "Fable", accent: .british, isFemale: false),
+        .init(id: "bm_lewis", displayName: "Lewis", accent: .british, isFemale: false),
+    ]
+
+    /// The voice a first-time listener hears. Chosen by ear across the set.
+    static let `default` = "af_heart"
+
+    static func voice(id: String) -> StudioVoice? {
+        all.first { $0.id == id }
+    }
+
+    /// Whether `id` names a Studio voice — used to route a picker selection to
+    /// the right engine, since system voices are identified by display name
+    /// ("Samantha") and Studio voices by Kokoro id ("af_heart").
+    static func isStudioVoice(_ id: String) -> Bool {
+        all.contains { $0.id == id } || id.contains(",")
+    }
+
+    /// Voices making up a selection, which may be a blend ("af_heart,am_michael").
+    static func components(of id: String) -> [StudioVoice] {
+        id.split(separator: ",")
+            .map { $0.trimmingCharacters(in: .whitespaces) }
+            .compactMap(voice(id:))
+    }
+
+    /// A blend inherits its accent from the first component, since that is
+    /// what decides which lexicon phonemizes the text.
+    static func accent(of id: String) -> Accent {
+        components(of: id).first?.accent ?? .american
+    }
+}
+
+/// Where the downloaded model and voice packs live on disk.
+enum StudioVoiceStore {
+    /// Application Support, not Caches: a 310 MB download the user waited for
+    /// must not be evicted under disk pressure. Excluded from backup so it
+    /// never lands in the user's iCloud or iTunes backup.
+    static var root: URL {
+        let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+        return base.appendingPathComponent("StudioVoices", isDirectory: true)
+    }
+
+    static var configURL: URL { root.appendingPathComponent("config.json") }
+    static var weightsURL: URL { root.appendingPathComponent("kokoro-v1_0.safetensors") }
+    static var voicesDirectory: URL { root.appendingPathComponent("voices", isDirectory: true) }
+
+    static func voiceURL(for id: String) -> URL {
+        voicesDirectory.appendingPathComponent("\(id).npy")
+    }
+
+    /// The shared model, without which no Studio voice can speak.
+    static var isModelInstalled: Bool {
+        let manager = FileManager.default
+        guard manager.fileExists(atPath: configURL.path) else { return false }
+        let size = (try? weightsURL.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
+        // A partial download leaves a short file behind; treat it as absent.
+        return size > 100_000_000
+    }
+
+    static func isVoiceInstalled(_ id: String) -> Bool {
+        components(of: id).allSatisfy {
+            let size = (try? voiceURL(for: $0).resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
+            return size > 1_000
+        }
+    }
+
+    private static func components(of id: String) -> [String] {
+        id.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }
+    }
+
+    static func prepareDirectories() throws {
+        try FileManager.default.createDirectory(
+            at: voicesDirectory, withIntermediateDirectories: true
+        )
+        var url = root
+        var values = URLResourceValues()
+        values.isExcludedFromBackup = true
+        try? url.setResourceValues(values)
+    }
+
+    /// Bytes currently occupied, for a settings row that offers to free it.
+    static var installedBytes: Int64 {
+        guard let walker = FileManager.default.enumerator(
+            at: root, includingPropertiesForKeys: [.fileSizeKey]
+        ) else { return 0 }
+        var total: Int64 = 0
+        for case let url as URL in walker {
+            total += Int64((try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0)
+        }
+        return total
+    }
+
+    static func removeAll() throws {
+        try FileManager.default.removeItem(at: root)
+    }
+}

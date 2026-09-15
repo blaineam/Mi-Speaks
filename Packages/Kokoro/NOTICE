@@ -1,0 +1,41 @@
+Kokoro-swift, vendored into Mi Speaks
+=====================================
+
+Source:   https://github.com/mweinbach/kokoro-swift
+Commit:   20bf04c506e913ff129d7d2229398180ba24c690
+License:  Apache License 2.0 (see LICENSE)
+
+Bundles the Misaki English grapheme-to-phoneme engine by hexgrad
+(https://github.com/hexgrad/misaki), also Apache 2.0, whose four JSON lexicons
+account for ~12 MB of the vendored size.
+
+Model weights (Kokoro-82M by hexgrad, Apache 2.0) are NOT vendored. They are
+downloaded on demand at runtime; see StudioVoiceInstaller.
+
+Local modifications
+-------------------
+
+1. Package.swift restructured: upstream is a package with a nested local
+   Misaki package and declares macOS only. This is one package with two
+   targets and declares iOS 17, which upstream's own Misaki manifest already
+   did. Nothing in Sources/ touches a macOS-only API, so this is a manifest
+   change rather than a port.
+
+2. The CoreML/ANE path is REMOVED: SegmentedCoreMLModel.swift,
+   CoreMLVoiceAdapter.swift and KPipeline.swift (whose only reason to exist
+   was selecting between backends) are not vendored. Measured on device, that
+   path has a 62-phoneme input cap against the MLX path's 510 — ten words per
+   forward, which would put an audible prosodic seam every few seconds — plus
+   a 31-minute first-load compile and a ~2 GB footprint. See
+   docs/kokoro-spike/README.md. It was also the sole source of compiler
+   warnings in the vendored code (one deprecated cblas call and four
+   non-exhaustive switches), so dropping it keeps the build clean.
+
+   Mi Speaks drives KModel, VoiceLoader and Misaki's G2P directly through its
+   own KokoroSpeechEngine, which is why KPipeline is not needed.
+
+3. The upstream KokoroCLI executable and Scripts/ (Python CoreML conversion)
+   are not vendored.
+
+Not modified: the MLX inference path, the ISTFTNet decoder, the prosody
+predictor, or Misaki's lexicons and G2P logic.

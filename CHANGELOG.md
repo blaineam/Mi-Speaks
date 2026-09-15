@@ -14,6 +14,49 @@ across the Big 8.
 
 ## Unreleased
 
+### Studio Voices, phase 2: the Kokoro engine (not yet reachable from the UI)
+
+- **Kokoro-82M is vendored into the repo** as a local SPM package at
+  `Packages/Kokoro` (Apache 2.0, see its `NOTICE` for provenance and the list
+  of local modifications), depending on Apple's `mlx-swift` pinned exactly at
+  0.31.3. Vendored rather than consumed remotely because upstream declares
+  macOS only, because a shipping App Store build should not depend on a
+  third-party repo staying reachable, and because the engine needs small local
+  patches. The CoreML/ANE path is **removed** — it was ruled out on device and
+  was the only source of compiler warnings in the vendored code.
+- **`KokoroSpeechEngine`** implements `SpeechEngine`: `requiresPrerendering`
+  is true, `canRenderNow` requires the app to be foreground-active AND the
+  model installed, and the gate is re-checked immediately before every
+  submission. Word timings come from the duration predictor, so the highlight
+  is frame-accurate rather than estimated. Out-of-vocabulary words are filled
+  in from `PhonemeSupplement`, consulted only for words Misaki itself failed
+  on.
+- **`ForegroundState`** mirrors `UIApplication.applicationState` from
+  notifications, because the render queue has to consult it on every sentence
+  and that API is main-thread only. `willResignActive` is the cutoff rather
+  than `didEnterBackground`: backgrounding can follow immediately, and a
+  render still in flight at that moment is what kills the process.
+- **`StudioVoice`** is the catalog — the **28 English voices**, not all 54.
+  The bundled G2P is English-only and there is no German or Korean voice at
+  all, so the rest would produce silence. Blends ("af_heart,am_michael") are
+  first-class and inherit their accent from the first component, since the
+  accent decides which lexicon phonemizes the text.
+- **`StudioVoiceStore`** puts the 310 MB download in Application Support
+  rather than Caches — a download the user waited for must not be evicted
+  under disk pressure — excluded from backup, with a partial download treated
+  as absent.
+
+### Fixed
+
+- **MLX cannot initialise a Metal device in the iOS Simulator; it `abort()`s
+  inside `mlx::core::metal::Device::Device()`.** The first cut set MLX's GPU
+  cache limit in `KokoroSpeechEngine.init`, which reaches straight into MLX's
+  Metal allocator — so merely *constructing* the engine crashed the whole unit
+  suite, and would have taken the store-screenshot rigs with it, since those
+  run on simulators. Every MLX entry point is now behind `isSupported`, the
+  cache limit is applied when the model actually loads on a device, and a test
+  asserts that constructing the engine touches no MLX at all.
+
 ### SpeechEngine seam + render-ahead buffer (shipped, not yet wired to playback)
 
 - **`SpeechEngine`** — the seam between "what speaks" and "what the reader does
