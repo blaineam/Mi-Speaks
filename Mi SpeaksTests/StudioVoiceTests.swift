@@ -385,10 +385,13 @@ final class StudioEngineSharingTests: XCTestCase {
     /// records the high-water mark of simultaneous renders.
     func testRendersAreSerialised() {
         let engine = CountingEngine()
+        // This test exists to drive ONE engine from eight queues at once, so
+        // the crossing is deliberate — box it rather than weaken the type.
+        let box = EngineBox(engine)
         let group = DispatchGroup()
         for _ in 0..<8 {
             DispatchQueue.global().async(group: group) {
-                _ = try? engine.render(
+                _ = try? box.engine.render(
                     sentence: "Hello.", voice: "af_heart", rate: 1,
                     to: FileManager.default.temporaryDirectory
                         .appendingPathComponent("serialise-\(UUID().uuidString).wav")

@@ -121,12 +121,12 @@ final class PreparedAudioBufferTests: XCTestCase {
     private let sentences = ["One.", "Two.", "Three."]
     private var directory: URL!
 
-    override func setUpWithError() throws {
+    override func setUp() async throws {
         directory = FileManager.default.temporaryDirectory
             .appendingPathComponent("prep-buffer-\(UUID().uuidString)")
     }
 
-    override func tearDownWithError() throws {
+    override func tearDown() async throws {
         PreparedAudioStore.removeAll()
         try? FileManager.default.removeItem(at: directory)
     }
