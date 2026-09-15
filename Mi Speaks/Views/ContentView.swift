@@ -578,11 +578,17 @@ struct ContentView: View {
                 spek.setup()
                 editText = true
                 focused = true
-                let saved = saveImportedSpeech(spek.speech)
+                _ = saveImportedSpeech(spek.speech)
                 // Keep the document itself: rendering a page needs the real
                 // PDF, and the picked URL stops being readable once this
                 // returns.
-                if saved, let imported {
+                //
+                // Stored whether or not the library accepted the speech. It
+                // used to be gated on that, so hitting the free library limit
+                // ALSO cost you page view and chapter navigation for a document
+                // you were about to read — two unrelated features taken away by
+                // one paywall. Orphans are cleaned up by PDFStore.prune.
+                if let imported {
                     try? PDFStore.save(
                         source: source, structure: imported.structure, for: spek.speechId
                     )
@@ -626,6 +632,8 @@ struct ContentView: View {
         .onChange(of: spek.speechId) { _, id in
             pdfStructure = PDFStore.structure(for: id)
             if pdfStructure == nil { showPageView = false }
+            // Preparation belongs to the document it was started on.
+            preparer.reset()
         }
         .onChange(of: spek.speech) { _, newSpeech in
             self.speechesView = false
@@ -797,6 +805,17 @@ struct ContentView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
+    /// Start — or pick up — preparing the document on screen. One place, so
+    /// the initial action, Resume and Try again cannot drift apart.
+    private func startPreparing() {
+        preparer.prepare(
+            speechID: spek.speechId,
+            text: spek.speech,
+            sentences: SentenceParser.parse(spek.speech).map(\.text),
+            voice: selectedVoiceName
+        )
+    }
+
     /// Shown when the chosen Studio voice has no pack on this device. Silence
     /// or a silent substitution is the wrong answer to a 510 KB download.
     @ViewBuilder
@@ -845,13 +864,30 @@ struct ContentView: View {
                 Button("Stop") { preparer.cancel() }.font(.caption)
             }
         case let .paused(done, total):
-            Text("Paused at \(done) of \(total) — preparing needs Mi Speaks open and on screen.")
-                .foregroundStyle(.secondary)
+            HStack(spacing: 8) {
+                Text("Paused at \(done) of \(total).")
+                    .foregroundStyle(.secondary)
+                Spacer()
+                // Resuming picks up from the manifest, so this costs only the
+                // sentences that are actually left.
+                Button("Resume") { startPreparing() }
+                    .font(.caption.weight(.semibold))
+            }
         case .finished:
             Label("Ready — plays with the screen off", systemImage: "checkmark.circle.fill")
                 .foregroundStyle(.green)
         case let .failed(message):
-            Text(message).foregroundStyle(.orange)
+            // A failure with no way out was a dead end: the row said what went
+            // wrong and then offered nothing, and the only escape was to change
+            // documents and come back.
+            HStack(spacing: 8) {
+                Text(message)
+                    .foregroundStyle(.orange)
+                    .lineLimit(2)
+                Spacer()
+                Button("Try again") { startPreparing() }
+                    .font(.caption.weight(.semibold))
+            }
         case .idle:
             // A real control rather than a bare tinted label. It sat under the
             // toolbar looking like a stray link; it is an action, so it looks
@@ -859,12 +895,7 @@ struct ContentView: View {
             HStack {
                 Spacer()
                 Button {
-                    preparer.prepare(
-                        speechID: spek.speechId,
-                        text: spek.speech,
-                        sentences: SentenceParser.parse(spek.speech).map(\.text),
-                        voice: selectedVoiceName
-                    )
+                    startPreparing()
                 } label: {
                     Label("Prepare Full Document", systemImage: "square.and.arrow.down.on.square")
                         .font(.caption.weight(.semibold))

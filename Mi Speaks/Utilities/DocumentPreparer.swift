@@ -122,9 +122,41 @@ final class DocumentPreparer: ObservableObject {
         }
     }
 
+    #if DEBUG
+    /// Drive the phase directly, so the lifecycle can be tested without
+    /// rendering 900 sentences.
+    func setPhaseForTesting(_ phase: Phase) { self.phase = phase }
+    #endif
+
+    /// Stop.
+    ///
+    /// Cancelling the Task alone looked like it did nothing: each sentence is
+    /// rendered inside a `Task.detached`, which does NOT inherit cancellation,
+    /// and the phase never moved — so the row went on saying "Preparing 41 of
+    /// 900" while the user pressed Stop again. The phase now changes at once,
+    /// and the loop exits at the next sentence boundary.
+    ///
+    /// Deliberately does NOT call `engine.cancelRendering()`. The engine is
+    /// shared with the reader's render-ahead buffer and its cancel flag is
+    /// global, so aborting mid-render would kill whichever render is in flight
+    /// — quite possibly the reader's, interrupting playback because the user
+    /// stopped a background task. Waiting out one sentence is the cheaper harm.
     func cancel() {
         task?.cancel()
         task = nil
+        if case let .preparing(done, total) = phase {
+            phase = .paused(done: done, total: total)
+        }
+    }
+
+    /// Forget this document entirely. Preparation belongs to the document it
+    /// was started on: switching speeches used to leave the old run going AND
+    /// leave its progress on screen, so a finished tick or a "Preparing 40 of
+    /// 900" would follow you onto a document it had nothing to do with.
+    func reset() {
+        task?.cancel()
+        task = nil
+        phase = .idle
     }
 }
 

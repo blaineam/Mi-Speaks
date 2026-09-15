@@ -213,3 +213,46 @@ final class PreparedAudioBufferTests: XCTestCase {
         )
     }
 }
+
+/// Three dead ends the user hit in one sitting: Stop appeared to do nothing, a
+/// finished or in-progress preparation followed them onto a different document,
+/// and a failure offered no way to try again.
+@MainActor
+final class PreparerLifecycleTests: XCTestCase {
+
+    /// Stop has to change what the row says immediately. The render loop can
+    /// only exit at a sentence boundary — the engine is shared with the reader
+    /// and cancelling it would abort the reader's render too — so the phase is
+    /// the only thing that can respond at once.
+    func testCancelMovesOutOfPreparingAtOnce() {
+        let preparer = DocumentPreparer()
+        preparer.setPhaseForTesting(.preparing(done: 41, total: 900))
+        preparer.cancel()
+        XCTAssertEqual(preparer.phase, .paused(done: 41, total: 900))
+        XCTAssertFalse(preparer.isRunning)
+    }
+
+    /// Switching documents must not carry the old one's progress across.
+    func testResetForgetsTheDocument() {
+        let preparer = DocumentPreparer()
+        for phase in [DocumentPreparer.Phase.preparing(done: 3, total: 10),
+                      .finished(clips: 10),
+                      .failed("boom"),
+                      .paused(done: 2, total: 10)] {
+            preparer.setPhaseForTesting(phase)
+            preparer.reset()
+            XCTAssertEqual(preparer.phase, .idle, "\(phase) survived a document switch")
+        }
+    }
+
+    /// Resume and Try again both call `prepare`, which refuses while something
+    /// is already running — so a paused or failed run must not look running,
+    /// or neither button would do anything.
+    func testPausedAndFailedAreNotRunning() {
+        let preparer = DocumentPreparer()
+        preparer.setPhaseForTesting(.paused(done: 5, total: 20))
+        XCTAssertFalse(preparer.isRunning, "Resume would be refused")
+        preparer.setPhaseForTesting(.failed("boom"))
+        XCTAssertFalse(preparer.isRunning, "Try again would be refused")
+    }
+}
