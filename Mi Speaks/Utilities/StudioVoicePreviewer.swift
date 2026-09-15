@@ -25,15 +25,15 @@ final class StudioVoicePreviewer: ObservableObject {
     /// The voice currently rendering or playing, for the picker's spinner.
     @Published private(set) var busyVoice: String?
 
-    private let engine: KokoroSpeechEngine
+    private let engine: SpeechEngine
     private let output = AVAudioPlayerOutput()
 
-    init(engine: KokoroSpeechEngine = KokoroSpeechEngine()) {
+    init(engine: SpeechEngine = StudioEngine.make()) {
         self.engine = engine
     }
 
     var isAvailable: Bool {
-        KokoroSpeechEngine.isSupported && StudioVoiceStore.isModelInstalled
+        StudioEngine.isAvailable && StudioVoiceStore.isModelInstalled
     }
 
     func preview(_ voice: StudioVoice) {

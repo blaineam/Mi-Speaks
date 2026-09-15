@@ -18,6 +18,13 @@ class EntitlementManager: ObservableObject {
     /// Call this at app launch and before gating premium features to ensure
     /// the cached hasPremium bool hasn't been tampered with.
     func verifyEntitlements() async {
+        // Gated App Store screenshot flow: keep the staged entitlement rather
+        // than clearing it from a simulator with no purchases. Simulator-only
+        // — see ScreenshotMode.grantsPremium.
+        if ScreenshotMode.grantsPremium {
+            await MainActor.run { self.hasPremium = true }
+            return
+        }
         var foundActive = false
         for await result in Transaction.currentEntitlements {
             if case .verified(let transaction) = result,

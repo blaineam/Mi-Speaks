@@ -10,7 +10,7 @@
 //  character offset in the speech text back to a place in the document.
 //
 //  Offsets here are UTF-16 (`NSRange` convention), because that is what
-//  PDFKit's `attributedString` and `characterBounds(at:)` work in, and the
+//  PDFKit's `attributedString` and `selection(for:)` work in, and the
 //  whole point of this type is to hand positions back to PDFKit.
 //
 
@@ -111,8 +111,8 @@ enum PDFImporter {
         for index in 0..<document.pageCount {
             guard let page = document.page(at: index) else { continue }
             // `page.string`, NOT `attributedString.string`: character offsets
-            // here are handed back to `PDFPage.characterBounds(at:)` to draw
-            // the highlight, and that method indexes into `string`. Using a
+            // here are handed back to `PDFPage.selection(for:)` to draw the
+            // highlight, and that method indexes into `string`. Using a
             // different source risks an off-by-N that would put the highlight
             // on the wrong word.
             let contents = page.string ?? page.attributedString?.string ?? ""

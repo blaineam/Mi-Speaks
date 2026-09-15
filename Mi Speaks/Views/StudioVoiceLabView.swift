@@ -37,7 +37,7 @@ final class StudioVoiceLab: ObservableObject {
         "Elizabeth had never been more astonished than when Darcy followed them to Netherfield.",
     ]
 
-    private let engine = KokoroSpeechEngine()
+    private let engine: SpeechEngine = StudioEngine.make()
     private lazy var buffer: RenderAheadBuffer = {
         let directory = FileManager.default.temporaryDirectory
             .appendingPathComponent("studio-lab", isDirectory: true)
@@ -54,7 +54,7 @@ final class StudioVoiceLab: ObservableObject {
     var currentText: String { sentences[min(sentenceIndex, sentences.count - 1)] }
 
     func start() {
-        guard KokoroSpeechEngine.isSupported else {
+        guard StudioEngine.isAvailable else {
             status = "Studio Voices need a real device — MLX cannot create a Metal device in the simulator."
             return
         }
@@ -217,7 +217,7 @@ struct StudioVoiceLabView: View {
                 Button("Try again") { installer.install() }
             }
             if !KokoroSpeechEngine.isSupported {
-                Text("This is the simulator — MLX cannot create a Metal device here, so nothing will speak. Run on a device.")
+                Text("This is the simulator — MLX cannot create a Metal device here, so the system synthesizer is standing in for the neural one. The buffer, timings and playback are real; only the voice is not.")
                     .font(.caption)
                     .foregroundStyle(.orange)
             }

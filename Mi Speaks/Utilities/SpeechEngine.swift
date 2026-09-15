@@ -92,8 +92,30 @@ protocol SpeechEngine: AnyObject {
 
     /// Best-effort cancellation of in-flight work.
     func cancelRendering()
+
+    /// Load whatever the engine needs before its first render, and return how
+    /// long that took. Free for a system synthesizer; for a neural engine it
+    /// is a 310 MB weight load plus a one-time Metal shader compile, which is
+    /// why it is a protocol member rather than something callers reach into a
+    /// concrete engine for.
+    @discardableResult
+    func warmUp() throws -> TimeInterval
+
+    /// Release anything `warmUp` loaded.
+    func unload()
+
+    /// Whether the engine is warm right now.
+    var isModelLoaded: Bool { get }
 }
 
 extension SpeechEngine {
     func cancelRendering() {}
+
+    @discardableResult
+    func warmUp() throws -> TimeInterval { 0 }
+
+    func unload() {}
+
+    /// Engines with nothing to load are always ready.
+    var isModelLoaded: Bool { true }
 }

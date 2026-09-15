@@ -40,10 +40,10 @@ final class DocumentPreparer: ObservableObject {
 
     @Published private(set) var phase: Phase = .idle
 
-    private let engine: KokoroSpeechEngine
+    private let engine: SpeechEngine
     private var task: Task<Void, Never>?
 
-    init(engine: KokoroSpeechEngine = KokoroSpeechEngine()) {
+    init(engine: SpeechEngine = StudioEngine.make()) {
         self.engine = engine
     }
 
@@ -61,7 +61,7 @@ final class DocumentPreparer: ObservableObject {
 
     func prepare(speechID: UUID, text: String, sentences: [String], voice: String) {
         guard !isRunning, !sentences.isEmpty else { return }
-        guard StudioVoice.isStudioVoice(voice), KokoroSpeechEngine.isSupported else { return }
+        guard StudioVoice.isStudioVoice(voice), StudioEngine.isAvailable else { return }
 
         let key = PreparedAudioStore.key(speechID: speechID, voice: voice, text: text)
         phase = .preparing(done: 0, total: sentences.count)

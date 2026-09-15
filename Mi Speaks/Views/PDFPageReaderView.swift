@@ -9,11 +9,12 @@
 //  being spoken where it actually sits, which is the read-along experience for
 //  a PDF rather than a transcription of one.
 //
-//  The mechanism is `PDFPage.characterBounds(at:)`: for each character of the
-//  current word it gives a rect in PAGE space, which the union of and
-//  `PDFView.convert(_:from:)` turns into view space. That is why the importer
-//  records per-page character ranges from `page.string` — the offsets have to
-//  be the ones `characterBounds` indexes.
+//  The mechanism is `PDFPage.selection(for:)`: it takes a character range in
+//  the page's own text — the same `page.string` the importer recorded its
+//  per-page ranges from — and returns a `PDFSelection` whose `bounds(for:)`
+//  give rects in PAGE space, which `PDFView.convert(_:from:)` turns into view
+//  space. `characterBounds(at:)` looks like the right API for this and is not:
+//  see `rects(on:for:)` below.
 //
 
 import PDFKit
@@ -59,8 +60,9 @@ final class PDFHighlightingView: UIView {
     private let pdfView = PDFView()
     private let highlightLayer = CAShapeLayer()
     private var structure: PDFStructure = .empty
-    private var lastPageIndex: Int?
-    private var lastRange: NSRange?
+    private var highlightedPageIndex: Int?
+    private var highlightedRange: NSRange?
+    private var scrollObservation: NSKeyValueObservation?
     var lastJumpToken = 0
 
     override init(frame: CGRect) {
@@ -87,6 +89,32 @@ final class PDFHighlightingView: UIView {
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        observeScrolling()
+    }
+
+    /// The highlight is painted in VIEW space, so every scroll slides the page
+    /// out from under it and leaves the paint over the wrong words. PDFKit
+    /// posts no scroll notification, so watch the scroll view it keeps inside
+    /// itself and repaint. This is what made the highlight land a line or two
+    /// off after the reader scrolled a word into view: the paint happened, and
+    /// then the scroll moved everything beneath it.
+    private func observeScrolling() {
+        guard scrollObservation == nil,
+              let scrollView = pdfView.subviews.compactMap({ $0 as? UIScrollView }).first
+        else { return }
+        scrollObservation = scrollView.observe(\.contentOffset) { [weak self] _, _ in
+            self?.repaintHighlight()
+        }
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        observeScrolling()
+        repaintHighlight()
+    }
+
     func load(_ url: URL) {
         guard pdfView.document == nil else { return }
         pdfView.document = PDFDocument(url: url)
@@ -104,7 +132,9 @@ final class PDFHighlightingView: UIView {
         pdfView.go(to: page)
         // Scroll to the character itself, not just the page: a chapter that
         // starts halfway down a page should not land at the top of it.
-        if let rect = bounds(on: page, from: position.offsetInPage, length: 1) {
+        if let rect = rects(
+            on: page, for: NSRange(location: position.offsetInPage, length: 1)
+        ).first {
             pdfView.go(to: rect, on: page)
         }
     }
@@ -120,27 +150,46 @@ final class PDFHighlightingView: UIView {
         }
 
         let range = NSRange(location: position.offsetInPage, length: length)
-        // Skip the work when nothing moved; this is called on every highlight
-        // tick, about thirty times a second.
-        if position.pageIndex == lastPageIndex, range == lastRange { return }
-        lastRange = range
+        // This is called on every highlight tick, about thirty times a second,
+        // so a word that has not moved does no work beyond the repaint the
+        // scroll observer already handles.
+        let moved = position.pageIndex != highlightedPageIndex || range != highlightedRange
+        guard moved else { return }
+        highlightedPageIndex = position.pageIndex
+        highlightedRange = range
 
         // Follow the reader onto the next page automatically.
-        if position.pageIndex != lastPageIndex {
-            lastPageIndex = position.pageIndex
-            if pdfView.currentPage != page {
-                pdfView.go(to: page)
-            }
+        if pdfView.currentPage != page {
+            pdfView.go(to: page)
         }
+        paint(range: range, on: page, scrollingIntoView: true)
+    }
 
-        guard let pageRect = bounds(on: page, from: range.location, length: range.length) else {
-            clear()
+    /// Repaint the current word where it now sits. Never scrolls — it runs
+    /// FROM a scroll, and asking to scroll here would fight the user.
+    private func repaintHighlight() {
+        guard let range = highlightedRange,
+              let pageIndex = highlightedPageIndex,
+              let page = pdfView.document?.page(at: pageIndex)
+        else { return }
+        paint(range: range, on: page, scrollingIntoView: false)
+    }
+
+    private func paint(range: NSRange, on page: PDFPage, scrollingIntoView: Bool) {
+        let pageRects = rects(on: page, for: range)
+        guard let firstPageRect = pageRects.first else {
+            highlightLayer.path = nil
             return
         }
-        let viewRect = pdfView.convert(pageRect, from: page)
-        let path = UIBezierPath(
-            roundedRect: viewRect.insetBy(dx: -2, dy: -1), cornerRadius: 3
-        )
+        let path = UIBezierPath()
+        var viewUnion: CGRect?
+        for pageRect in pageRects {
+            let viewRect = pdfView.convert(pageRect, from: page)
+            path.append(
+                UIBezierPath(roundedRect: viewRect.insetBy(dx: -2, dy: -1), cornerRadius: 3)
+            )
+            viewUnion = viewUnion.map { $0.union(viewRect) } ?? viewRect
+        }
         // No implicit animation: an interpolating highlight lags the audio and
         // reads as the wrong word being lit.
         CATransaction.begin()
@@ -149,31 +198,44 @@ final class PDFHighlightingView: UIView {
         CATransaction.commit()
 
         // Keep the word on screen without fighting a user who is scrolling.
-        if !bounds.insetBy(dx: 0, dy: 40).contains(viewRect.origin) {
-            pdfView.go(to: pageRect, on: page)
+        // The scroll this starts comes back through the observer and repaints.
+        if scrollingIntoView, let viewUnion,
+           !bounds.insetBy(dx: 0, dy: 40).contains(viewUnion.origin) {
+            pdfView.go(to: firstPageRect, on: page)
         }
     }
 
     private func clear() {
-        lastRange = nil
+        highlightedRange = nil
+        highlightedPageIndex = nil
         highlightLayer.path = nil
     }
 
-    /// Union of the character rects for a range, in page space.
+    /// Rects for a character range, in page space — one per line it spans.
     ///
-    /// Characters are asked for individually because `characterBounds` is
-    /// per-character; a word that wraps a line produces a union spanning both,
-    /// which is the honest shape for it.
-    private func bounds(on page: PDFPage, from location: Int, length: Int) -> CGRect? {
+    /// This used `PDFPage.characterBounds(at:)`, the obvious API for it, and
+    /// that was wrong: measured against a real document, `characterBounds`
+    /// does NOT agree with the `page.string` offsets the importer records.
+    /// Asked for the ten characters of "lighthouse" at the offset where
+    /// `page.string` has exactly that word, it returned a rect 323 pt wide and
+    /// two lines tall — so the highlight painted a block over the wrong
+    /// sentence. `selection(for:)` indexes the same string the importer read
+    /// and hands back precisely the word (62 pt, one line), and
+    /// `selectionsByLine()` keeps a word that wraps from being painted as one
+    /// slab across both lines.
+    private func rects(on page: PDFPage, for range: NSRange) -> [CGRect] {
         let pageLength = (page.string as NSString?)?.length ?? 0
-        guard location >= 0, location < pageLength else { return nil }
-        let end = min(location + length, pageLength)
-        var union: CGRect?
-        for index in location..<end {
-            let rect = page.characterBounds(at: index)
-            guard !rect.isNull, !rect.isEmpty else { continue }
-            union = union.map { $0.union(rect) } ?? rect
+        guard range.length > 0, range.location >= 0, range.location < pageLength else {
+            return []
         }
-        return union
+        let clamped = NSRange(
+            location: range.location,
+            length: min(range.length, pageLength - range.location)
+        )
+        guard let selection = page.selection(for: clamped) else { return [] }
+        let byLine = selection.selectionsByLine()
+        return (byLine.isEmpty ? [selection] : byLine)
+            .map { $0.bounds(for: page) }
+            .filter { !$0.isNull && !$0.isEmpty }
     }
 }

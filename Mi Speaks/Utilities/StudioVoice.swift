@@ -126,6 +126,9 @@ enum StudioVoiceStore {
 
     /// The shared model, without which no Studio voice can speak.
     static var isModelInstalled: Bool {
+        // Nothing to download in the simulator, where the stand-in engine
+        // speaks instead. Simulator-only by construction; see StudioVoiceStub.
+        if StudioVoiceStub.isActive { return true }
         let manager = FileManager.default
         guard manager.fileExists(atPath: configURL.path) else { return false }
         let size = (try? weightsURL.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
@@ -134,7 +137,8 @@ enum StudioVoiceStore {
     }
 
     static func isVoiceInstalled(_ id: String) -> Bool {
-        components(of: id).allSatisfy {
+        if StudioVoiceStub.isActive { return true }
+        return components(of: id).allSatisfy {
             let size = (try? voiceURL(for: $0).resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
             return size > 1_000
         }
@@ -156,6 +160,7 @@ enum StudioVoiceStore {
 
     /// Bytes currently occupied, for a settings row that offers to free it.
     static var installedBytes: Int64 {
+        if StudioVoiceStub.isActive { return StudioVoiceStub.installedBytes }
         guard let walker = FileManager.default.enumerator(
             at: root, includingPropertiesForKeys: [.fileSizeKey]
         ) else { return 0 }
@@ -200,7 +205,7 @@ enum StudioVoiceSettings {
     static func canUse(voice: String, hasPremium: Bool) -> Bool {
         isEnabled
             && hasPremium
-            && KokoroSpeechEngine.isSupported
+            && StudioEngine.isAvailable
             && StudioVoice.isStudioVoice(voice)
             && StudioVoiceStore.isModelInstalled
             && StudioVoiceStore.isVoiceInstalled(voice)

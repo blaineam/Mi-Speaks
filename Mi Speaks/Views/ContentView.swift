@@ -727,6 +727,46 @@ struct ContentView: View {
             if editText {
                 focused = true
             }
+            if let scene = ScreenshotMode.scene {
+                stageScreenshot(scene)
+            }
+        }
+    }
+
+    /// Gated App Store screenshot staging. Runs after the normal restore work
+    /// above, which would otherwise put the previous session's position back
+    /// on top of the staged one.
+    private func stageScreenshot(_ scene: ScreenshotMode.Scene) {
+        if ScreenshotMode.grantsPremium {
+            entitlementManager.hasPremium = true
+        }
+        selectedVoiceName = ScreenshotMode.voice
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+            switch scene {
+            case .editor:
+                break   // SpeakEasy.init already loaded the sample copy
+            case .voices:
+                showVoicePicker = true
+            case .page, .chapters:
+                guard let book = ScreenshotMode.stageBook() else { return }
+                editText = false
+                didStartEditing = false
+                spek.speech = book.text
+                spek.speechId = ScreenshotMode.demoSpeechID
+                pdfStructure = book.structure
+                spek.setup()
+                showPageView = true
+                // Stage the reader mid-word: the page highlight is drawn from
+                // the playback position and the current word's length, so
+                // these two are what light up the page.
+                spek.playbackPosition = book.highlight.location
+                spek.currentWordInSentence = book.highlight
+                if scene == .chapters {
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
+                        showChapters = true
+                    }
+                }
+            }
         }
     }
     
@@ -1267,7 +1307,7 @@ struct VoicePickerView: View {
     var body: some View {
         NavigationView {
             List {
-                if KokoroSpeechEngine.isSupported {
+                if StudioEngine.isAvailable {
                     studioSection
                 }
                 Section {

@@ -1,16 +1,29 @@
 #!/usr/bin/env bash
 # Mi Speaks App Store screenshots (iPhone + iPad + Apple Watch).
-# Screenshot mode (SpeakEasy.init, gated by -MiSpeaksScreenshotMode) loads
-# fictional sample copy into the editor instead of the user's saved text.
+#
+# Phone/iPad: the gated screenshot flow (ScreenshotMode.swift) stages a
+# fictional document and opens the surface being captured —
+#   -MiSpeaksScreenshotScene editor|voices|page|chapters
+# editor   sample copy in the editor, with a Studio voice selected
+# voices   the picker, open on the Studio Voices section
+# page     the demo book on its own page with the spoken word highlighted
+# chapters the detected chapter list over the page view
+# Premium is staged too, simulator-only, so the Studio surfaces are reachable;
+# the Studio engine itself is the simulator stand-in (StudioVoiceStub.swift),
+# because MLX cannot create a Metal device here.
 # Frame with docs/appstore-screenshots/MiSpeaks-{iphone,ipad}.monkr (Monkr CLI).
 #
 # Watch: the watch app's gated scenes (-MiSpeaksScreenshotScene player|list,
 # see WatchScreenshotMode in WatchSpeechStore.swift) render a fictional demo
 # library — player mid-read with the live word highlight, then the speech
 # list. Captured on an Apple Watch Series 11 46mm simulator (native 416x496 —
-# exactly the ASC APP_WATCH_SERIES_10 size) into screenshots/watch-46mm/, the
-# rawKey the shared update-screenshots.sh pipeline frames with
-# docs/appstore-screenshots/MiSpeaks-watch.monkr (.local-screenshots.conf).
+# exactly the ASC APP_WATCH_SERIES_10 size).
+#
+# Everything lands in screenshots/<rawKey>/, which is the directory the shared
+# update-screenshots.sh pipeline reads (rawKeys in .local-screenshots.conf).
+# This used to write the phone and iPad shots under docs/appstore-screenshots/
+# instead, and they only reached the pipeline because somebody copied them
+# across by hand.
 #
 # Usage: ./Tools/capture_screenshots.sh [all|iphone|ipad|watch]
 set -uo pipefail
@@ -25,6 +38,7 @@ WATCH_BUNDLE=com.blaineam.Mi-Speaks.watchkitapp
 IPHONE="${IPHONE_SIM:-iPhone 17 Pro Max}"
 IPAD="${IPAD_SIM:-iPad Pro 13-inch (M5)}"
 WATCH="${WATCH_SIM:-Apple Watch Series 11 (46mm)}"
+SHOTS=screenshots
 DD=/tmp/mispeaks-shots-dd-ios
 WATCH_DD=/tmp/mispeaks-shots-dd-watch
 PROJ=$(find . -name "*.xcodeproj" -maxdepth 3 | head -1)
@@ -50,41 +64,53 @@ mute_off() {
 }
 trap mute_off EXIT
 
-cap() { # <sim> <subdir>
+# The scenes captured on phone and iPad, in listing order.
+SCENES=("editor|01-editor.png" "voices|02-voices.png" "page|03-page.png" "chapters|04-chapters.png")
+
+# Launch one scene and capture it. simctl's screenshot service can't write into
+# ~/Documents (no TCC grant) — capture to TMPDIR and mv from this shell; fail
+# loudly rather than leave a stale frame in place.
+shoot() { # <udid> <scene> <destination png> <label> [extra launch args…]
+  local udid="$1" scene="$2" dest="$3" label="$4"; shift 4
+  xcrun simctl terminate "$udid" "$BUNDLE" 2>/dev/null; sleep 1
+  xcrun simctl launch "$udid" "$BUNDLE" -MiSpeaksScreenshotScene "$scene" "$@" >/dev/null 2>&1
+  # The PDF scenes draw a document, import it and stage the reader mid-word;
+  # the voices scene waits on the picker sheet. 9s covers all of them.
+  sleep 9
+  local tmp="${TMPDIR:-/tmp}/.mispeaks-shot-$$.png"
+  xcrun simctl io "$udid" screenshot "$tmp" 2>/dev/null \
+    || { echo "  ✗ $label — simctl screenshot failed" >&2; exit 1; }
+  mv -f "$tmp" "$dest"
+  echo "  ✓ $label"
+}
+
+cap() { # <sim> <rawKey>
   local udid; udid=$(xcrun simctl list devices available | grep -F "$1 (" | head -1 | grep -oE '[0-9A-F-]{36}')
   [ -z "$udid" ] && { echo "  ✗ no sim: $1"; return; }
   mute_on
   xcrun simctl boot "$udid" 2>/dev/null; xcrun simctl bootstatus "$udid" -b >/dev/null 2>&1
   cap_clean_statusbar "$udid"
   xcrun simctl install "$udid" "$APP"
-  mkdir -p "docs/appstore-screenshots/$2/raw"
-  xcrun simctl terminate "$udid" "$BUNDLE" 2>/dev/null; sleep 1
-  xcrun simctl launch "$udid" "$BUNDLE" -MiSpeaksScreenshotMode 1 >/dev/null 2>&1
-  sleep 6
-  shot="docs/appstore-screenshots/$2/raw/01-editor.png"
-  # simctl's screenshot service can't write into ~/Documents (no TCC grant) —
-  # capture to TMPDIR, mv from this shell; fail loudly instead of keeping stale frames.
-  tmp="${TMPDIR:-/tmp}/.mispeaks-shot-$$.png"
-  xcrun simctl io "$udid" screenshot "$tmp" 2>/dev/null \
-    || { echo "  ✗ $2 01-editor — simctl screenshot failed" >&2; exit 1; }
-  mv -f "$tmp" "$shot"
-  cap_verify_statusbar "$shot" || { echo "  ✗ $2 01-editor rejected — status bar leak" >&2; exit 1; }
-  echo "  ✓ $2 01-editor"
+  mkdir -p "$SHOTS/$2"
 
-  # Localized hero captures (CAP_LOCALES=big8) → <subdir>/raw/<locale>/
-  if { [ "$2" = "iphone" ] || [ "$2" = "ipad" ]; } && [ -n "$(cap_locales)" ]; then
+  local scene file
+  for entry in "${SCENES[@]}"; do
+    scene="${entry%%|*}"; file="${entry#*|}"
+    shoot "$udid" "$scene" "$SHOTS/$2/$file" "$2 ${file%.png}"
+  done
+  # Only the hero needs the status-bar check; it is the one with the app's own
+  # chrome at the top, and a leftover "back to <App>" breadcrumb shows there.
+  cap_verify_statusbar "$SHOTS/$2/01-editor.png" \
+    || { echo "  ✗ $2 01-editor rejected — status bar leak" >&2; exit 1; }
+
+  # Localized hero captures (CAP_LOCALES=big8) → <rawKey>/<locale>/
+  if [ -n "$(cap_locales)" ]; then
     for LOCALE in $(cap_locales); do
       echo "  — locale $LOCALE"
-      mkdir -p "docs/appstore-screenshots/$2/raw/$LOCALE"
-      xcrun simctl terminate "$udid" "$BUNDLE" 2>/dev/null; sleep 1
+      mkdir -p "$SHOTS/$2/$LOCALE"
       # shellcheck disable=SC2046
-      xcrun simctl launch "$udid" "$BUNDLE" -MiSpeaksScreenshotMode 1 $(cap_locale_args "$LOCALE") >/dev/null 2>&1
-      sleep 6
-      ltmp="${TMPDIR:-/tmp}/.mispeaks-loc-$$.png"
-      xcrun simctl io "$udid" screenshot "$ltmp" 2>/dev/null \
-        || { echo "  ✗ $2 $LOCALE — simctl screenshot failed" >&2; exit 1; }
-      mv -f "$ltmp" "docs/appstore-screenshots/$2/raw/$LOCALE/01-editor.png"
-      echo "  ✓ $2 $LOCALE/01-editor"
+      shoot "$udid" editor "$SHOTS/$2/$LOCALE/01-editor.png" "$2 $LOCALE/01-editor" \
+        $(cap_locale_args "$LOCALE")
     done
   fi
   xcrun simctl terminate "$udid" "$BUNDLE" 2>/dev/null
@@ -106,7 +132,7 @@ cap_watch() {
   xcrun simctl terminate "$udid" "$WATCH_BUNDLE" 2>/dev/null
   xcrun simctl uninstall "$udid" "$WATCH_BUNDLE" 2>/dev/null
   xcrun simctl install "$udid" "$app"
-  mkdir -p "screenshots/watch-46mm"
+  mkdir -p "$SHOTS/watch-46mm"
   # Warm-up: first post-install launch can lose the launch-arg routing race.
   xcrun simctl launch "$udid" "$WATCH_BUNDLE" >/dev/null 2>&1
   sleep 3
@@ -118,7 +144,7 @@ cap_watch() {
     sleep 4
     tmp="${TMPDIR:-/tmp}/.mispeaks-watch-$$.png"
     xcrun simctl io "$udid" screenshot "$tmp" 2>/dev/null \
-      && mv -f "$tmp" "screenshots/watch-46mm/$file" && echo "  ✓ watch-46mm/$file" \
+      && mv -f "$tmp" "$SHOTS/watch-46mm/$file" && echo "  ✓ watch-46mm/$file" \
       || echo "  ✗ watch-46mm/$file — simctl screenshot failed" >&2
   done
   xcrun simctl terminate "$udid" "$WATCH_BUNDLE" 2>/dev/null
@@ -130,8 +156,8 @@ if [ "$ONLY" = "all" ] || [ "$ONLY" = "iphone" ] || [ "$ONLY" = "ipad" ]; then
   xcodebuild -project "$PROJ" -scheme "Mi Speaks" -destination "generic/platform=iOS Simulator" \
     -configuration Debug -derivedDataPath "$DD" -allowProvisioningUpdates CODE_SIGNING_ALLOWED=NO build >/dev/null
   APP="$DD/Build/Products/Debug-iphonesimulator/Mi Speaks.app"
-  { [ "$ONLY" = "all" ] || [ "$ONLY" = "iphone" ]; } && cap "$IPHONE" iphone
-  { [ "$ONLY" = "all" ] || [ "$ONLY" = "ipad" ]; } && cap "$IPAD" ipad
+  { [ "$ONLY" = "all" ] || [ "$ONLY" = "iphone" ]; } && cap "$IPHONE" iphone-6.9
+  { [ "$ONLY" = "all" ] || [ "$ONLY" = "ipad" ]; } && cap "$IPAD" ipad-13
 fi
 
 if [ "$ONLY" = "all" ] || [ "$ONLY" = "watch" ]; then
