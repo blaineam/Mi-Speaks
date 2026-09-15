@@ -142,6 +142,23 @@ final class StudioVoiceLab: ObservableObject {
         playCurrent()
     }
 
+    /// Render the website's voice samples on this device. See
+    /// `WebsiteSampleRenderer` — the page's claim that the clips are made by
+    /// the shipping engine is only true if they are made here.
+    func renderWebsiteSamples() {
+        guard StudioEngine.isAvailable, StudioVoiceStore.isModelInstalled else {
+            status = "install the model first"
+            return
+        }
+        ForegroundState.shared.set(active: true)
+        status = "rendering website samples…"
+        Task.detached(priority: .userInitiated) { [engine] in
+            WebsiteSampleRenderer.renderAll(engine: engine) { line in
+                Task { @MainActor in self.status = line }
+            }
+        }
+    }
+
     func stop() {
         ticker?.invalidate(); ticker = nil
         player?.stop(); player = nil
@@ -165,6 +182,8 @@ struct StudioVoiceLabView: View {
                 if StudioVoiceStore.isModelInstalled {
                     readerSection
                     voiceSection
+                    Button("Render website samples") { lab.renderWebsiteSamples() }
+                        .font(.caption)
                 }
 
                 if !lab.status.isEmpty {
