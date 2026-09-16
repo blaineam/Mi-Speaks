@@ -9,6 +9,27 @@ read-along highlighting, chapter navigation, and a free tier that finally lets
 someone evaluate the app before paying for it.
 
 
+### The reader is told when the voice data is broken
+
+- The loaders report a bad load now, but only to the log — which helps whoever
+  is reading the log, and not at all the person watching words disappear from a
+  book. When the Studio voice data fails to load, the reader gets a banner:
+  *"Some words may be missing."*
+- **A banner, not an alert.** The app still reads; it just reads worse.
+  Interrupting someone mid-book to say so would be its own bug. It is also not
+  dismissible, because the condition does not resolve on its own and hiding it
+  puts us back where we started — words vanishing with nothing saying why.
+- Tapping it reveals the technical line (`phoneme supplement '…' is not in the
+  bundle`, or the lexicon's count mismatch), deliberately in English: it is what
+  someone pastes into a support email.
+- It reads state the warm-up already publishes rather than touching
+  `PhonemeSupplement.shared` from a view body — that would drag the 2.6 MB parse
+  onto the main thread, which is the thing `prepare()` exists to avoid.
+- Localized into all eight languages, with "Studio Voices" left untranslated as
+  everywhere else. Verified rendered on device in English and German — German
+  being the longest string, and the one that would truncate if the layout were
+  wrong.
+
 ### The dictionaries now fail loudly instead of degrading silently
 
 - **A missing or truncated dictionary looked exactly like "that word isn't

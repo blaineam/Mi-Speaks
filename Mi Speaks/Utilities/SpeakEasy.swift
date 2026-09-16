@@ -144,6 +144,16 @@ internal final class SpeakEasy: NSObject, ObservableObject {
     @Published var sliderPosition: Float = 0.0
     @Published var attributedSpeech: AttributedString?
 
+    /// Non-nil when the Studio voice data did not load properly, so speech
+    /// will skip or mispronounce words.
+    ///
+    /// The reader has no other way to tell: a missing dictionary and a badly
+    /// written document produce the same symptom — words that are simply not
+    /// spoken — so without this the app looks broken in a way that reads as
+    /// the user's fault. English and diagnostic on purpose; it is the detail
+    /// someone pastes into a support email.
+    @Published private(set) var speechDataProblem: String?
+
     @Published var turbo = false
     /// Studio playback changes speed on the PLAYER (pitch-corrected), never by
     /// re-rendering — a filled buffer cost real compute.
@@ -945,8 +955,10 @@ internal final class SpeakEasy: NSObject, ObservableObject {
         DispatchQueue.global(qos: .userInitiated).async { [weak self] in
             // Parse the 2.6 MB supplement here too, so the first sentence does
             // not pay for it either.
+            var problem: String?
             if let failure = PhonemeSupplement.prepare() {
                 engineLog.error("supplement unusable: \(failure.description, privacy: .public)")
+                problem = failure.description
             }
             // A bare `try?` here is how a truncated or missing lexicon reached
             // the user as words quietly going missing: the loader threw, nobody
@@ -957,8 +969,13 @@ internal final class SpeakEasy: NSObject, ObservableObject {
                 engineLog.error(
                     "Studio engine warm-up failed, speech falls back: \(String(describing: error), privacy: .public)"
                 )
+                problem = problem ?? String(describing: error)
             }
-            Task { @MainActor in self?.isPreparingStudioVoice = false }
+            let discovered = problem
+            Task { @MainActor in
+                self?.isPreparingStudioVoice = false
+                self?.speechDataProblem = discovered
+            }
         }
     }
 

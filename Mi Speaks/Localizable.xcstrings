@@ -7763,6 +7763,59 @@
         }
       }
     },
+    "Mi Speaks could not load its pronunciation data, so Studio Voices may skip or mispronounce words. Reinstalling the app usually fixes this.": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mi Speaks 无法加载发音数据，Studio Voices 可能会跳过某些词语或读错。重新安装 App 通常可以解决。"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mi Speaks が発音データを読み込めませんでした。Studio Voices が単語を読み飛ばしたり、誤って発音したりすることがあります。通常はアプリを再インストールすると解決します。"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mi Speaks konnte seine Aussprachedaten nicht laden. Studio Voices überspringen Wörter möglicherweise oder sprechen sie falsch aus. Die App neu zu installieren behebt das meistens."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mi Speaks n'a pas pu charger ses données de prononciation : les Studio Voices risquent d'omettre des mots ou de les mal prononcer. Réinstaller l'app corrige généralement le problème."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mi Speaks no ha podido cargar sus datos de pronunciación, así que las Studio Voices pueden saltarse palabras o pronunciarlas mal. Reinstalar la app suele solucionarlo."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mi Speaks가 발음 데이터를 불러오지 못했습니다. Studio Voices가 단어를 건너뛰거나 잘못 발음할 수 있습니다. 보통 앱을 다시 설치하면 해결됩니다."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O Mi Speaks não conseguiu carregar seus dados de pronúncia, então as Studio Voices podem pular palavras ou pronunciá-las errado. Reinstalar o app costuma resolver."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mi Speaks non è riuscito a caricare i dati di pronuncia, quindi le Studio Voices potrebbero saltare parole o pronunciarle male. Di solito basta reinstallare l'app."
+          }
+        }
+      }
+    },
     "Mi Speaks is a simple app that lets you listen to written text.": {
       "localizations": {
         "zh-Hans": {
@@ -14471,6 +14524,59 @@
         }
       }
     },
+    "Shows the technical detail": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "显示技术详情"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "技術的な詳細を表示します"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zeigt die technischen Details"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Affiche le détail technique"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Muestra el detalle técnico"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "기술 세부 정보를 표시합니다"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostra o detalhe técnico"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostra il dettaglio tecnico"
+          }
+        }
+      }
+    },
     "Shows your most recent speech and reading progress.": {
       "localizations": {
         "zh-Hans": {
@@ -14519,6 +14625,59 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mostra il discorso più recente e l'avanzamento della lettura."
+          }
+        }
+      }
+    },
+    "Some words may be missing": {
+      "extractionState": "manual",
+      "localizations": {
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "部分词语可能会缺失"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一部の単語が読み上げられない可能性があります"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Manche Wörter fehlen möglicherweise"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Certains mots peuvent manquer"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Puede que falten algunas palabras"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "일부 단어가 빠질 수 있습니다"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Algumas palavras podem estar faltando"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alcune parole potrebbero mancare"
           }
         }
       }

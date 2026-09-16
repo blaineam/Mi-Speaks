@@ -10,6 +10,57 @@ import PhotosUI
 import Combine
 import AVFoundation
 
+/// Shown when the Studio voice data failed to load.
+///
+/// Deliberately a banner and not an alert: the app still reads, it just reads
+/// worse, and interrupting someone mid-book to tell them so would be its own
+/// bug. Deliberately not dismissible either — the condition does not resolve
+/// on its own, and hiding it puts us back where we started, with words
+/// vanishing and nothing saying why.
+struct SpeechDataProblemBanner: View {
+    let detail: String
+    @State private var showingDetail = false
+
+    var body: some View {
+        Button {
+            showingDetail.toggle()
+        } label: {
+            HStack(alignment: .firstTextBaseline, spacing: 10) {
+                Image(systemName: "exclamationmark.triangle.fill")
+                    .foregroundStyle(.orange)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Some words may be missing")
+                        .font(.subheadline.bold())
+                    Text("Mi Speaks could not load its pronunciation data, so Studio Voices may skip or mispronounce words. Reinstalling the app usually fixes this.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                    if showingDetail {
+                        // English and technical on purpose: this is the line
+                        // someone pastes into a support email.
+                        Text(detail)
+                            .font(.caption2.monospaced())
+                            .foregroundStyle(.secondary)
+                            .textSelection(.enabled)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                Spacer(minLength: 0)
+            }
+            .padding(12)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .fill(Color.orange.opacity(0.12))
+            )
+            .padding(.horizontal, 12)
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .combine)
+        .accessibilityHint("Shows the technical detail")
+    }
+}
+
 struct ContentView: View {
     @Environment(\.scenePhase) var scenePhase
     
@@ -82,6 +133,9 @@ struct ContentView: View {
                     .font(.largeTitle)
             }
             .font(.title)
+            if let problem = spek.speechDataProblem {
+                SpeechDataProblemBanner(detail: problem)
+            }
             HStack {
                 Spacer()
                 Button {
