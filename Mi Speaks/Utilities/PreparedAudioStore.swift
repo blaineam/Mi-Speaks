@@ -45,7 +45,7 @@ enum PreparedAudioStore {
     /// text — so changing how text is divided would leave old entries mapping
     /// index 5 to a different sentence entirely, and prepared audio would play
     /// the wrong words with nothing amiss. Old manifests simply stop matching.
-    private static let splitGeneration = 2
+    private static let splitGeneration = 3
 
     static func key(speechID: UUID, voice: String, text: String) -> String {
         let voiceKey = voice.replacingOccurrences(of: ",", with: "+")

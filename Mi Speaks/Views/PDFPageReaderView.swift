@@ -136,11 +136,12 @@ final class PDFHighlightingView: UIView {
               let start = structure.location(ofPage: pageIndex)
         else { return }
         let pagePoint = pdfView.convert(point, to: page)
-        let character = page.characterIndex(at: pagePoint)
-        // -1 when the tap landed in a margin rather than on text. Jumping to
-        // the top of the page then would be worse than doing nothing.
-        guard character >= 0 else { return }
-        onTapWord(start + character)
+        guard let offset = PDFTapMapping.offset(
+            pageStart: start,
+            character: page.characterIndex(at: pagePoint),
+            pageTextLength: page.string?.count ?? 0
+        ) else { return }
+        onTapWord(offset)
     }
 
     @available(*, unavailable)
@@ -305,5 +306,24 @@ final class PDFHighlightingView: UIView {
         return (byLine.isEmpty ? [selection] : byLine)
             .map { $0.bounds(for: page) }
             .filter { !$0.isNull && !$0.isEmpty }
+    }
+}
+
+/// Turning "the character PDFKit says is under this point" into an offset in
+/// the speech text, kept apart from the view so the arithmetic is testable.
+enum PDFTapMapping {
+    /// `nil` for a tap that didn't land on text.
+    ///
+    /// PDFKit reports "no character here" two different ways depending on which
+    /// path it took: `-1`, and `NSNotFound` — which is `Int.max`, passes a
+    /// `>= 0` test, and OVERFLOWED the addition here. Tapping a margin, or the
+    /// gap between two words, trapped on the main thread and took the app down
+    /// (EXC_BREAKPOINT in handleTap, device crash 2026-09-15). The page's own
+    /// text length bounds it as well, so no answer from PDFKit can produce an
+    /// offset that isn't on this page.
+    static func offset(pageStart: Int, character: Int, pageTextLength: Int) -> Int? {
+        guard character >= 0, character != NSNotFound, character < pageTextLength
+        else { return nil }
+        return pageStart + character
     }
 }

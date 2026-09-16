@@ -150,7 +150,7 @@ final class KokoroSpeechEngine: SpeechEngine {
         timingLog.notice(
             "warm-up forward \(Int(Date().timeIntervalSince(mark) * 1000))ms, total \(Int(Date().timeIntervalSince(started) * 1000))ms for \(accent.rawValue, privacy: .public)"
         )
-        #if DEBUG
+        #if STUDIO_TIMING
         StudioTiming.mark(
             "warm-up done",
             "\(accent.rawValue) forward \(Int(Date().timeIntervalSince(mark) * 1000))ms total \(Int(Date().timeIntervalSince(started) * 1000))ms"
@@ -169,11 +169,14 @@ final class KokoroSpeechEngine: SpeechEngine {
         to url: URL
     ) throws -> RenderedClip {
         let trimmed = sentence.trimmingCharacters(in: .whitespacesAndNewlines)
-        #if DEBUG
+        #if STUDIO_TIMING
         let renderBegan = Date()
-        StudioTiming.mark("render requested", "\(voice) \(trimmed.prefix(28))…")
+        StudioTiming.mark("render requested", "\(voice) \(trimmed.count) chars \(trimmed.prefix(28))…")
         defer {
-            StudioTiming.mark("render returned", "\(Int(Date().timeIntervalSince(renderBegan) * 1000))ms")
+            StudioTiming.mark(
+                "render returned",
+                "\(Int(Date().timeIntervalSince(renderBegan) * 1000))ms  \(StudioTiming.footprintMB)MB"
+            )
         }
         #endif
         guard !trimmed.isEmpty else { throw SpeechEngineError.emptyText }
@@ -194,11 +197,11 @@ final class KokoroSpeechEngine: SpeechEngine {
         // Serialise here rather than asking every caller to co-operate: the
         // render-ahead buffer, Prepare for Offline and the voice previewer are
         // independent of each other and all legitimately want to render.
-        #if DEBUG
+        #if STUDIO_TIMING
         let lockWait = Date()
         #endif
         renderLock.lock(); defer { renderLock.unlock() }
-        #if DEBUG
+        #if STUDIO_TIMING
         let waited = Int(Date().timeIntervalSince(lockWait) * 1000)
         if waited > 50 { StudioTiming.mark("waited for render lock", "\(waited)ms") }
         #endif
@@ -209,7 +212,17 @@ final class KokoroSpeechEngine: SpeechEngine {
         lock.lock(); cancelled = false; lock.unlock()
 
         let accent = StudioVoice.accent(of: voice)
+        #if STUDIO_TIMING
+        var stage = Date()
+        func lap(_ what: String) {
+            StudioTiming.mark("  stage", "\(what) \(Int(Date().timeIntervalSince(stage) * 1000))ms")
+            stage = Date()
+        }
+        #else
+        func lap(_ what: String) {}
+        #endif
         let (model, voices, g2p) = try loaded(for: accent)
+        lap("loaded")
 
         // Kokoro takes speed as a synthesis parameter, but Mi Speaks changes
         // speed during playback instead: re-rendering a whole buffer because
@@ -219,8 +232,11 @@ final class KokoroSpeechEngine: SpeechEngine {
         _ = rate
 
         let prepared = supplemented(trimmed, g2p: g2p)
+        lap("supplement")
         let tokens = g2p(prepared).tokens
+        lap("g2p")
         let chunks = Self.chunk(tokens, limit: max(1, model.contextLength - 2))
+        lap("chunked into \(chunks.count)")
 
         var samples: [Float] = []
         var words: [SpokenWord] = []
@@ -235,8 +251,13 @@ final class KokoroSpeechEngine: SpeechEngine {
             guard !joined.isEmpty else { continue }
 
             let style = try voices.styleVector(for: voice, phonemeCount: joined.count)
+            lap("style, \(joined.count) phonemes")
             let output = try model.forward(phonemes: joined, refS: style, speed: 1.0)
-            defer { MLX.Memory.clearCache() }
+            lap("FORWARD")
+            defer {
+                MLX.Memory.clearCache()
+                lap("clearCache")
+            }
 
             let totalFrames = output.predDur.reduce(0, +)
             guard totalFrames > 0 else { continue }
@@ -255,6 +276,7 @@ final class KokoroSpeechEngine: SpeechEngine {
             )
             samples += output.audio
             elapsed += Double(output.audio.count) / Double(Self.sampleRate)
+            lap("timings")
         }
 
         guard !samples.isEmpty else {
@@ -263,6 +285,7 @@ final class KokoroSpeechEngine: SpeechEngine {
 
         try? FileManager.default.removeItem(at: url)
         _ = try AudioWriter.writeWAV(samples: samples, to: url, sampleRate: Self.sampleRate)
+        lap("wav, \(samples.count) samples")
 
         return RenderedClip(
             sentenceIndex: 0,
@@ -306,7 +329,7 @@ final class KokoroSpeechEngine: SpeechEngine {
                 weightsURL: StudioVoiceStore.weightsURL
             )
             timingLog.notice("weights loaded in \(Int(Date().timeIntervalSince(mark) * 1000))ms")
-            #if DEBUG
+            #if STUDIO_TIMING
             StudioTiming.mark("weights loaded", "\(Int(Date().timeIntervalSince(mark) * 1000))ms")
             #endif
             mark = Date()
@@ -322,7 +345,7 @@ final class KokoroSpeechEngine: SpeechEngine {
             timingLog.notice(
                 "\(accent.rawValue, privacy: .public) lexicon loaded in \(Int(Date().timeIntervalSince(mark) * 1000))ms"
             )
-            #if DEBUG
+            #if STUDIO_TIMING
             StudioTiming.mark("lexicon loaded", "\(accent.rawValue) \(Int(Date().timeIntervalSince(mark) * 1000))ms")
             #endif
         }

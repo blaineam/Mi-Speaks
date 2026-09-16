@@ -324,7 +324,17 @@ final class RenderAheadBuffer: @unchecked Sendable {
                     duration: clip.duration,
                     words: clip.words
                 )
-            } catch let error as SpeechEngineError where error == .notPermittedRightNow {
+            } catch let error as SpeechEngineError
+                where error == .notPermittedRightNow || error == .cancelled {
+                // Both are transient and MUST NOT poison the sentence.
+                //
+                // A cancellation used to fall into the generic catch below and
+                // be remembered as a failure, which `nextIndexToRender` then
+                // skipped for the rest of the session: the playhead sat on a
+                // sentence that would never be rendered and never retried, so
+                // playback went permanently silent. Tapping around a document
+                // produces a cancel per seek, so a few taps were enough to
+                // poison whatever the reader landed on.
                 deniedPermission = true
             } catch {
                 result = nil
@@ -354,9 +364,11 @@ final class RenderAheadBuffer: @unchecked Sendable {
         lock.unlock()
 
         if let result { onClipReady?(result) }
-        // Do NOT pump after a denial. The sentence is still pending by design,
-        // so pumping would immediately pick the same one and recurse until the
-        // stack blows. A denial waits for `engineAvailabilityChanged()`.
+        // Do NOT pump after a denial or a cancellation. The sentence is still
+        // pending by design, so pumping would immediately pick the same one and
+        // recurse until the stack blows. A denial waits for
+        // `engineAvailabilityChanged()`; a cancellation is always followed by
+        // the `begin()`/`advance()` that caused it, and those pump.
         if !deniedPermission { pump() }
     }
 

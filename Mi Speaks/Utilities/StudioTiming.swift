@@ -11,11 +11,18 @@
 //  supplement, kernel compile, first render, or the buffer failing to make
 //  progress at all — is what produced those wrong answers. This measures it.
 //
-//  DEBUG only, and appends rather than truncating so a session with several
-//  starts shows all of them.
+//  Compiled only when STUDIO_TIMING is defined — on by default in Debug, and
+//  switchable on for a local Release build, which is the only way to measure
+//  the shipping configuration. That mattered: a Debug build renders 5.4x
+//  slower than Release on identical work (measured, same machine), so every
+//  latency number taken from a Debug install overstated the real cost by more
+//  than five times.
+//
+//  Appends rather than truncating, so a session with several starts shows all
+//  of them.
 //
 
-#if DEBUG
+#if STUDIO_TIMING
 import Foundation
 
 enum StudioTiming {
@@ -46,6 +53,24 @@ enum StudioTiming {
         } else {
             try? data.write(to: fileURL)
         }
+    }
+
+    /// Resident footprint in MB, so a cost that grows across a session can be
+    /// told apart from one that is constant. Kokoro peaks over a gigabyte per
+    /// render, and memory pressure is the obvious candidate for a render that
+    /// gets slower every time it runs.
+    static var footprintMB: Int {
+        var info = task_vm_info_data_t()
+        var count = mach_msg_type_number_t(
+            MemoryLayout<task_vm_info_data_t>.size / MemoryLayout<natural_t>.size
+        )
+        let result = withUnsafeMutablePointer(to: &info) {
+            $0.withMemoryRebound(to: integer_t.self, capacity: Int(count)) {
+                task_info(mach_task_self_, task_flavor_t(TASK_VM_INFO), $0, &count)
+            }
+        }
+        guard result == KERN_SUCCESS else { return -1 }
+        return Int(info.phys_footprint / (1024 * 1024))
     }
 
     /// Time a block and record how long it took.

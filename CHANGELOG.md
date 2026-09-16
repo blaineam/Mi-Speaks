@@ -9,6 +9,34 @@ read-along highlighting, chapter navigation, and a free tier that finally lets
 someone evaluate the app before paying for it.
 
 
+### Tapping a word in the PDF no longer crashes the app
+
+- PDFKit reports "no character under this point" two different ways depending
+  on the path it takes: `-1`, and `NSNotFound`. Only the first was handled, and
+  `NSNotFound` is `Int.max`, so the offset arithmetic **overflowed and trapped
+  on the main thread** — the app closed instantly. Taps that landed on a word
+  worked, taps in a margin were correctly ignored, and taps in the gap between
+  two words killed it, which is why it looked intermittent.
+
+### Reading starts promptly, and tapping around cannot strand it
+
+- **A cancelled render was remembered as a failure.** The render-ahead buffer
+  skips sentences it has recorded as failed for the rest of the session, so a
+  cancellation left the playhead on a sentence that would never be rendered and
+  never retried: playback went permanently silent. Every seek cancels a render,
+  so a few taps were enough to strand whatever the reader landed on. A
+  cancellation is now transient, like the app losing the foreground.
+- **Render units are bounded by how long they take to SPEAK, not by how many
+  characters they contain.** Measured against Kokoro, audio duration is 0.062s
+  per phoneme within ±5% across prose, tables, addresses and account numbers —
+  but seconds-per-character ranges from 0.061 for prose to 0.254 for an account
+  number, a fourfold spread, because "142.87" is spoken as "one hundred
+  forty-two point eight seven". A utility bill was therefore a single
+  26-second render unit while sitting comfortably inside a 280-character cap,
+  and the reader looked like it had failed to start. Units are now capped at
+  about seven seconds of estimated speech, weighted for digits and split at
+  line breaks first, since a table row is the unit a reader expects anyway.
+
 ### Storage says whether the voice data is healthy
 
 - The same warning now appears on the **Storage** screen, above the three size

@@ -456,7 +456,7 @@ internal final class SpeakEasy: NSObject, ObservableObject {
     }
 
     internal func speak(_ voice: String) {
-        #if DEBUG
+        #if STUDIO_TIMING
         StudioTiming.mark("PLAY pressed", voice)
         #endif
         do {
@@ -964,7 +964,7 @@ internal final class SpeakEasy: NSObject, ObservableObject {
     /// dictionary parse, and the one-time ~4.8s Metal shader compile. That is
     /// the ten-second silence after pressing Play.
     func prepareStudioVoiceIfNeeded(_ voice: String) {
-        #if DEBUG
+        #if STUDIO_TIMING
         if hasWarmedStudio {
             StudioTiming.mark("warm-up skipped", "already warmed, voice \(voice)")
         } else {
@@ -1033,7 +1033,7 @@ internal final class SpeakEasy: NSObject, ObservableObject {
             active: UIApplication.shared.applicationState == .active
         )
 
-        #if DEBUG
+        #if STUDIO_TIMING
         StudioTiming.mark("clip playback start", "sentence \(currentSentenceIndex) of \(allSentences.count)")
         #endif
         clipPlayer.start(
@@ -1055,7 +1055,7 @@ internal final class SpeakEasy: NSObject, ObservableObject {
         ClipPlayer.Callbacks(
             onSentenceChanged: { [weak self] index in
                 guard let self else { return }
-                #if DEBUG
+                #if STUDIO_TIMING
                 StudioTiming.mark("AUDIO sentence started", "\(index)")
                 #endif
                 self.currentSentenceIndex = index
@@ -1114,7 +1114,7 @@ internal final class SpeakEasy: NSObject, ObservableObject {
                 // Honest failure: the prepared audio ran out and more cannot
                 // be made right now. Silence with no explanation would be
                 // worse than saying so.
-                #if DEBUG
+                #if STUDIO_TIMING
                 StudioTiming.mark("RAN OUT", "buffer idle and cannot make progress")
                 #endif
                 self?.studioAudioRanOut = true
