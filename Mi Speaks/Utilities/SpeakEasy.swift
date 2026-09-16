@@ -911,10 +911,30 @@ internal final class SpeakEasy: NSObject, ObservableObject {
         self.synthesizer.continueSpeaking()
     }
     
+    #if DEBUG
+    /// Put the transport into the clip-playing state without a device, so the
+    /// seek behaviour can be tested.
+    func setClipStateForTesting(usingClips: Bool, speaking: Bool) {
+        isUsingClips = usingClips
+        isSpeaking = speaking
+        currentWordInSentence = NSRange(location: 0, length: 3)
+    }
+    #endif
+
     internal func stop() {
         if isUsingClips {
             isUsingClips = false
             isStopping = true
+            // Clear the transport state HERE, synchronously. This path used to
+            // return without touching isSpeaking/isPaused and leave it to the
+            // player's callbacks, so for a window — or for good, if no callback
+            // arrived — the app said it was reading while nothing was playing.
+            // That is the "stuck in reading but never reads" state, and it also
+            // made a seek unreliable: startClipPlayback skips reseating the
+            // sentence index while it believes it is still speaking.
+            isSpeaking = false
+            isPaused = false
+            currentWordInSentence = nil
             clipPlayer.stop()
             // Keep the weights loaded: unloading here meant the next Play paid
             // the full load and shader-compile cost again. They are released
@@ -1099,6 +1119,8 @@ internal final class SpeakEasy: NSObject, ObservableObject {
     /// of a document, which is no way to find a paragraph you can see.
     func setPlaybackPosition(character: Int, voice: String) {
         let wasPlaying = isSpeaking && !isPaused
+        // Which path was in use has to be read BEFORE stop(), which clears it.
+        let wasUsingClips = isUsingClips
         if isSpeaking || isPaused { stop() }
         playbackPosition = min(max(0, character), totalCharacters)
         sliderPosition = totalCharacters > 0
@@ -1107,6 +1129,17 @@ internal final class SpeakEasy: NSObject, ObservableObject {
         currentSentenceIndex = findSentenceIndex(for: playbackPosition)
         updateVisibleSentences()
         guard wasPlaying else { return }
+
+        if wasUsingClips {
+            // Restart at once. The 0.15s hop below exists for the synthesizer's
+            // didCancel; the clip player has no such delivery to wait out, and
+            // hopping made the seek racy — the player's teardown could land
+            // between the stop and the restart. Audio still takes a moment to
+            // arrive because the target sentence has to be rendered, but that
+            // is rendering, not a race.
+            try? startClipPlayback(voice: voice)
+            return
+        }
         // stop() is asynchronous through the synthesizer delegate, so starting
         // again in the same turn races it and the old utterance wins.
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { [weak self] in

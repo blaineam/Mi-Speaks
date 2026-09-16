@@ -256,3 +256,53 @@ final class PreparerLifecycleTests: XCTestCase {
         XCTAssertFalse(preparer.isRunning, "Try again would be refused")
     }
 }
+
+/// Seeking during Studio playback — what tap-to-jump in the page reader does.
+/// It was unreliable in three different ways, and the root of it was `stop()`
+/// leaving the transport state untouched on the clip path.
+@MainActor
+final class StudioSeekTests: XCTestCase {
+
+    /// The bug behind "stuck in reading but never reads": stopping clip
+    /// playback cleared isUsingClips but left isSpeaking true, so the app
+    /// reported that it was reading while nothing played — and
+    /// startClipPlayback then skipped reseating the sentence index, because it
+    /// only does that when it believes it is not already speaking.
+    func testStoppingClipPlaybackClearsTheTransport() {
+        let spek = SpeakEasy()
+        spek.speech = "One. Two. Three. Four."
+        spek.setup()
+        spek.setClipStateForTesting(usingClips: true, speaking: true)
+        spek.stop()
+        XCTAssertFalse(spek.isSpeaking, "the app would still claim to be reading")
+        XCTAssertFalse(spek.isPaused)
+        XCTAssertNil(spek.currentWordInSentence, "a stale highlight would be left behind")
+    }
+
+    /// A seek while stopped moves the read head and the sentence index without
+    /// starting anything.
+    func testSeekWhileStoppedJustMoves() throws {
+        let spek = SpeakEasy()
+        spek.speech = "One. Two. Three. Four."
+        spek.setup()
+        let target = (spek.speech as NSString).range(of: "Three").location
+        spek.setPlaybackPosition(character: target, voice: "Samantha")
+        XCTAssertEqual(spek.playbackPosition, target)
+        XCTAssertEqual(spek.currentSentenceIndex, spek.findSentenceIndex(for: target))
+        XCTAssertFalse(spek.isSpeaking)
+    }
+
+    /// Out-of-range taps must not escape the document — a tap can arrive with
+    /// any offset the page reader computed.
+    func testSeekClampsToTheDocument() {
+        let spek = SpeakEasy()
+        spek.speech = "One. Two."
+        spek.setup()
+        spek.setPlaybackPosition(character: -500, voice: "Samantha")
+        XCTAssertEqual(spek.playbackPosition, 0)
+        spek.setPlaybackPosition(character: 10_000, voice: "Samantha")
+        XCTAssertEqual(spek.playbackPosition, spek.totalCharacters)
+        XCTAssertGreaterThanOrEqual(spek.sliderPosition, 0)
+        XCTAssertLessThanOrEqual(spek.sliderPosition, 1)
+    }
+}

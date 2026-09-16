@@ -539,6 +539,20 @@ struct ContentView: View {
             // voice (also fires when the Set Voice intent writes defaults).
             spek.applyVoiceChange(named: newName)
         }
+        .task(id: selectedVoiceName) {
+            // Warm the Studio engine as soon as we know the selected voice, not
+            // on the first tap of Play.
+            //
+            // Warm-up only ever ran from applyVoiceChange, so it happened when
+            // the user CHANGED voice. Launch the app with a Studio voice already
+            // selected — which is everyone, after the first time — and nothing
+            // was warm: the first Play paid for a 310 MB weight load, a 12 MB
+            // lexicon parse, a 2.6 MB dictionary parse and the Metal kernel
+            // compile, all before the first sentence could even start
+            // rendering. That is the "really slow to start reading" the user
+            // hit, and none of it needs to be on that tap.
+            spek.prepareStudioVoiceIfNeeded(selectedVoiceName)
+        }
         .onChange(of: scenePhase) { _, newPhase in
             if newPhase == .active {
                 // Re-verify entitlements against StoreKit on every activation
