@@ -9,6 +9,23 @@ read-along highlighting, chapter navigation, and a free tier that finally lets
 someone evaluate the app before paying for it.
 
 
+### Storage says whether the voice data is healthy
+
+- The same warning now appears on the **Storage** screen, above the three size
+  rows, because Storage is where someone goes to work out why the app is
+  misbehaving — and a fault outranks how much space a PDF is taking.
+- It **checks rather than reports**: the reader's status strip shows what
+  playback discovered, which depends on having pressed Play. Storage runs the
+  check itself on appear, so the answer does not depend on what the user
+  happened to do first. Off the main actor, since that check parses 2.6 MB —
+  reading `PhonemeSupplement.shared` from a view body is exactly the hitch
+  `prepare()` exists to avoid.
+- The technical line is shown outright here rather than behind a tap, and is
+  selectable: on the diagnostic screen that is the point, and it saves a step
+  when someone is pasting it into a support email.
+- No new strings — it reuses the reader's wording, so nothing needed
+  translating.
+
 ### The reader is told when the voice data is broken
 
 - The loaders report a bad load now, but only to the log — which helps whoever
