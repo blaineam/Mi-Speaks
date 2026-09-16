@@ -10,14 +10,18 @@ import PhotosUI
 import Combine
 import AVFoundation
 
-/// Shown when the Studio voice data failed to load.
+/// Shown in the voice status strip when the Studio voice data failed to load.
 ///
-/// Deliberately a banner and not an alert: the app still reads, it just reads
-/// worse, and interrupting someone mid-book to tell them so would be its own
-/// bug. Deliberately not dismissible either — the condition does not resolve
-/// on its own, and hiding it puts us back where we started, with words
-/// vanishing and nothing saying why.
-struct SpeechDataProblemBanner: View {
+/// Lives in the strip rather than under the title because that top slot is one
+/// the user has explicitly objected to — five status rows used to stack there
+/// and shove the document down. The strip is where voice status was
+/// deliberately consolidated, it is above the transport and in reach in every
+/// mode, and it already carries an orange warning of exactly this shape for
+/// prepared audio running out.
+///
+/// First in the strip's order on purpose: "preparing…" and "ran out" both
+/// assume the voice data is fine, and it isn't.
+struct SpeechDataProblemRow: View {
     let detail: String
     @State private var showingDetail = false
 
@@ -25,35 +29,26 @@ struct SpeechDataProblemBanner: View {
         Button {
             showingDetail.toggle()
         } label: {
-            HStack(alignment: .firstTextBaseline, spacing: 10) {
-                Image(systemName: "exclamationmark.triangle.fill")
-                    .foregroundStyle(.orange)
-                VStack(alignment: .leading, spacing: 4) {
+            Label {
+                VStack(alignment: .leading, spacing: 2) {
                     Text("Some words may be missing")
-                        .font(.subheadline.bold())
-                    Text("Mi Speaks could not load its pronunciation data, so Studio Voices may skip or mispronounce words. Reinstalling the app usually fixes this.")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .bold()
+                    Text("Mi Speaks could not load its pronunciation data, so Studio Voices may skip or mispronounce words. Try reopening Mi Speaks; if that does not help, reinstalling it will.")
                         .fixedSize(horizontal: false, vertical: true)
                     if showingDetail {
                         // English and technical on purpose: this is the line
                         // someone pastes into a support email.
                         Text(detail)
                             .font(.caption2.monospaced())
-                            .foregroundStyle(.secondary)
                             .textSelection(.enabled)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                 }
-                Spacer(minLength: 0)
+            } icon: {
+                Image(systemName: "exclamationmark.triangle.fill")
             }
-            .padding(12)
+            .foregroundStyle(.orange)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(
-                RoundedRectangle(cornerRadius: 12, style: .continuous)
-                    .fill(Color.orange.opacity(0.12))
-            )
-            .padding(.horizontal, 12)
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .combine)
@@ -133,9 +128,6 @@ struct ContentView: View {
                     .font(.largeTitle)
             }
             .font(.title)
-            if let problem = spek.speechDataProblem {
-                SpeechDataProblemBanner(detail: problem)
-            }
             HStack {
                 Spacer()
                 Button {
@@ -893,7 +885,9 @@ struct ContentView: View {
     @ViewBuilder
     private var voiceStatusStrip: some View {
         Group {
-            if spek.isPreparingStudioVoice {
+            if let problem = spek.speechDataProblem {
+                SpeechDataProblemRow(detail: problem)
+            } else if spek.isPreparingStudioVoice {
                 Label {
                     Text("Preparing the Studio voice…")
                 } icon: {

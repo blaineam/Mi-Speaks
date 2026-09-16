@@ -15,10 +15,21 @@ someone evaluate the app before paying for it.
   is reading the log, and not at all the person watching words disappear from a
   book. When the Studio voice data fails to load, the reader gets a banner:
   *"Some words may be missing."*
-- **A banner, not an alert.** The app still reads; it just reads worse.
+- **A status row, not an alert.** The app still reads; it just reads worse.
   Interrupting someone mid-book to say so would be its own bug. It is also not
   dismissible, because the condition does not resolve on its own and hiding it
   puts us back where we started — words vanishing with nothing saying why.
+- It lives in the **voice status strip above the transport**, not under the
+  title. The top slot is one that was explicitly objected to — five status rows
+  used to stack there and shove the document down — and the strip is where voice
+  status was deliberately consolidated: in reach in every mode, and already
+  carrying an orange warning of exactly this shape for prepared audio running
+  out. It takes first place in that strip's order, because "preparing…" and
+  "ran out" both assume the voice data is fine and it isn't.
+- The advice matches what the failure can actually distinguish: an unreadable
+  resource can be transient, where reopening is enough, while a truncated one
+  needs a reinstall. It now says to try reopening first rather than promising a
+  reinstall fixes it.
 - Tapping it reveals the technical line (`phoneme supplement '…' is not in the
   bundle`, or the lexicon's count mismatch), deliberately in English: it is what
   someone pastes into a support email.
