@@ -235,6 +235,29 @@ class ShareViewController: UIViewController {
         }
     }
 
+    /// Keep downloaded PDF bytes in the app group, returning the filename.
+    nonisolated static func writeIntoAppGroup(_ data: Data) -> String? {
+        guard let container = FileManager.default
+            .containerURL(forSecurityApplicationGroupIdentifier: appGroup)
+        else { return nil }
+        let folder = container.appendingPathComponent(sharedPDFDirectory, isDirectory: true)
+        let name = UUID().uuidString + ".pdf"
+        do {
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            try data.write(to: folder.appendingPathComponent(name), options: .atomic)
+            return name
+        } catch {
+            logger.error("Saving the downloaded PDF failed: \(error.localizedDescription)")
+            return nil
+        }
+    }
+
+    /// A PDF by its declared type or, failing that, by its signature.
+    nonisolated static func isPDF(data: Data, response: URLResponse?) -> Bool {
+        if response?.mimeType?.lowercased() == "application/pdf" { return true }
+        return data.prefix(5) == Data("%PDF-".utf8)
+    }
+
     /// Tell the app which shared PDFs are waiting.
     func enqueuePDFs(_ names: [String]) -> Bool {
         guard let defaults = UserDefaults(suiteName: appGroup) else { return false }
@@ -249,6 +272,11 @@ class ShareViewController: UIViewController {
             showErrorAlert(message: "Unable to save. Please restart Mi Speaks and try again.")
             return
         }
+        // Apps sharing a PDF often attach its web address as well. Fetching
+        // that "page" found a PDF, failed to decode it as text, and saved the
+        // error message as a second document — which then opened instead of
+        // the PDF. The address is the same document; it isn't fetched.
+        let webURLs = pdfs.isEmpty ? webURLs : []
         if !texts.isEmpty {
             let combinedText = texts.joined(separator: "\n\n")
             saveToAppGroup(text: combinedText)
@@ -257,8 +285,16 @@ class ShareViewController: UIViewController {
                 Task { @MainActor in self.saveToAppGroup(text: text) }
             }
         } else if !webURLs.isEmpty {
-            fetchWebContent(from: webURLs) { combinedText in
-                self.saveToAppGroup(text: combinedText)
+            fetchWebContent(from: webURLs) { combinedText, fetchedPDFs in
+                if !fetchedPDFs.isEmpty, !self.enqueuePDFs(fetchedPDFs) {
+                    self.showErrorAlert(message: "Unable to save. Please restart Mi Speaks and try again.")
+                } else if !combinedText.isEmpty {
+                    self.saveToAppGroup(text: combinedText)
+                } else if !fetchedPDFs.isEmpty {
+                    self.showCompletionAlert()
+                } else {
+                    self.showErrorAlert(message: "Couldn't read that page.")
+                }
             }
         } else if !pdfs.isEmpty {
             showCompletionAlert()
@@ -301,8 +337,13 @@ class ShareViewController: UIViewController {
         }
     }
 
-    func fetchWebContent(from urls: [URL], completion: @escaping (String) -> Void) {
+    /// Fetch shared web pages. Text comes back joined; a link that turns out
+    /// to be a PDF is kept as a PDF (its inbox filename). A page that fails
+    /// contributes NOTHING — failure messages used to be returned as if they
+    /// were the page, and were saved and read aloud as a document.
+    func fetchWebContent(from urls: [URL], completion: @escaping (String, [String]) -> Void) {
         let fetchedTexts = Collector<String>()
+        let fetchedPDFs = Collector<String>()
         let group = DispatchGroup()
         let queue = DispatchQueue(label: "com.blaineam.Mi-Speaks.WebFetch")
 
@@ -323,15 +364,15 @@ class ShareViewController: UIViewController {
 
                 if let error = error {
                     logger.error("Error fetching URL: \(error.localizedDescription)")
-                    queue.sync {
-                        fetchedTexts.append("Error loading page.")
-                    }
                     return
                 }
 
-                guard let data = data else {
-                    queue.sync {
-                        fetchedTexts.append("Error: Could not load page.")
+                guard let data = data else { return }
+
+                if Self.isPDF(data: data, response: response) {
+                    if let name = Self.writeIntoAppGroup(data) {
+                        logger.info("Shared link was a PDF; kept it")
+                        fetchedPDFs.append(name)
                     }
                     return
                 }
@@ -346,14 +387,13 @@ class ShareViewController: UIViewController {
                 }
 
                 guard let htmlString = String(data: safeData, encoding: .utf8) else {
-                    queue.sync {
-                        fetchedTexts.append("Error: Could not decode page.")
-                    }
+                    logger.error("Could not decode page as text")
                     return
                 }
 
                 let extractedText = self.extractTextFromHTML(htmlString)
                 logger.info("Extracted \(extractedText.count) chars from HTML")
+                guard !extractedText.isEmpty else { return }
                 queue.sync {
                     fetchedTexts.append(extractedText)
                 }
@@ -363,7 +403,7 @@ class ShareViewController: UIViewController {
 
         group.notify(queue: .main) {
             let combinedText = fetchedTexts.all.joined(separator: "\n\n---\n\n")
-            completion(combinedText)
+            completion(combinedText, fetchedPDFs.all)
         }
     }
 

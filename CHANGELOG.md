@@ -15,6 +15,12 @@ someone evaluate the app before paying for it.
   word highlighting and chapters — exactly as if it had been opened from
   Files. The share extension used to pull the text out and discard the
   document, and cut long books off at 500,000 characters.
+- **No more "Error: Could not decode page." document.** Apps sharing a PDF
+  often attach its web address too, and the extension fetched that address as
+  a web page, failed to read a PDF as text, and saved the error message as a
+  second document — which then opened instead of the PDF. A shared PDF's
+  address is no longer fetched, a link that turns out to be a PDF is kept as
+  a PDF, and a page that can't be read is reported instead of saved.
 - **Sharing while Mi Speaks isn't running no longer loses what you shared.**
   Starting the app drained the share queue and threw the result away before
   the reader looked for it, so a share to a closed app simply vanished.
