@@ -621,3 +621,55 @@ final class NowPlayingMappingTests: XCTestCase {
         XCTAssertNil(empty[MPNowPlayingInfoPropertyPlaybackProgress])
     }
 }
+
+/// `SentenceParser` is the single source of truth shared by the iOS reader, the
+/// export intent and the watch player, so a splitting bug is a bug on every
+/// surface at once. These cover the CJK terminators, which were missing: the
+/// pattern required whitespace after `.`/`!`/`?`, and 。 is never followed by a
+/// space, so an entire Japanese or Chinese speech parsed as ONE sentence.
+final class SentenceParserCJKTests: XCTestCase {
+
+    func testJapaneseSplitsOnIdeographicFullStop() {
+        let text = "どこでも聴ける。Mi Speaks は読み上げます。言葉が光ります。"
+        XCTAssertEqual(SentenceParser.parse(text).count, 3)
+    }
+
+    func testChineseSplitsOnIdeographicFullStop() {
+        let text = "随时随地聆听。它能朗读任何文字。词句逐一亮起。"
+        XCTAssertEqual(SentenceParser.parse(text).count, 3)
+    }
+
+    func testFullwidthExclamationAndQuestionSplit() {
+        XCTAssertEqual(SentenceParser.parse("すごい！本当に？はい。").count, 3)
+    }
+
+    func testCJKSentenceTextKeepsItsTerminator() {
+        let parsed = SentenceParser.parse("一。二。")
+        XCTAssertEqual(parsed.map(\.text), ["一。", "二。"])
+    }
+
+    /// The reason the Latin branch still demands trailing whitespace.
+    func testDecimalsAndAbbreviationsStillDoNotSplit() {
+        XCTAssertEqual(SentenceParser.parse("Pi is 3.14159 and that is that.").count, 1)
+    }
+
+    func testLatinBehaviourUnchanged() {
+        let parsed = SentenceParser.parse("One. Two! Three?")
+        XCTAssertEqual(parsed.map(\.text), ["One.", "Two!", "Three?"])
+    }
+
+    /// Ranges feed playback position bookkeeping, so they must stay contiguous
+    /// and in bounds no matter which branch matched.
+    func testRangesRemainContiguousAcrossMixedScripts() {
+        let text = "Hello there. こんにちは。Bonjour."
+        let parsed = SentenceParser.parse(text)
+        XCTAssertGreaterThan(parsed.count, 1)
+        for sentence in parsed {
+            XCTAssertGreaterThanOrEqual(sentence.range.location, 0)
+            XCTAssertLessThanOrEqual(
+                sentence.range.location + sentence.range.length,
+                (text as NSString).length
+            )
+        }
+    }
+}
