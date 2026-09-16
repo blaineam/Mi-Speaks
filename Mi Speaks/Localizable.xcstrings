@@ -20247,6 +20247,110 @@
           }
         }
       }
+    },
+    "Prepare": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vorbereiten"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preparar"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Préparer"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prepara"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "準備"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "준비"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preparar"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "准备"
+          }
+        }
+      }
+    },
+    "With the screen off, this played in %@. Prepare it and %@ will read all of it next time.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bei ausgeschaltetem Bildschirm wurde das mit %1$@ gelesen. Nach dem Vorbereiten liest %2$@ beim nächsten Mal alles."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Con la pantalla apagada, se reprodujo con %1$@. Prepáralo y %2$@ lo leerá todo la próxima vez."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Écran éteint, la lecture s’est faite avec %1$@. Préparez le document et %2$@ lira tout la prochaine fois."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A schermo spento è stato letto con %1$@. Preparalo e la prossima volta %2$@ leggerà tutto."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "画面オフのため%1$@で再生しました。準備しておくと、次回は%2$@がすべて読み上げます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "화면이 꺼져 있어 %1$@ 음성으로 재생했습니다. 준비해 두면 다음에는 %2$@ 음성이 모두 읽어 줍니다."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Com a tela apagada, isto tocou com %1$@. Prepare o documento e %2$@ vai ler tudo na próxima vez."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "息屏时已改用 %1$@ 播放。预先准备后，下次将由 %2$@ 朗读全文。"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

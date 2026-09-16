@@ -227,3 +227,68 @@ extension VoiceCatalogTests {
         )
     }
 }
+
+/// Which system voice carries on when a Studio voice can't, with the screen off.
+final class SystemFallbackVoiceTests: XCTestCase {
+
+    private let voices: [StubVoice] = [
+        StubVoice(voiceName: "Samantha", voiceLanguage: "en-US"),
+        StubVoice(voiceName: "Ava", voiceLanguage: "en-US", voiceQuality: .premium),
+        StubVoice(voiceName: "Daniel", voiceLanguage: "en-GB"),
+        StubVoice(voiceName: "Serena", voiceLanguage: "en-GB", voiceQuality: .enhanced),
+        StubVoice(voiceName: "Karen", voiceLanguage: "en-AU", voiceQuality: .premium),
+        StubVoice(voiceName: "Blaine", voiceLanguage: "en-US", isPersonal: true, voiceQuality: .premium),
+    ]
+
+    /// The user's own system voice wins, whatever the Studio voice's accent.
+    func testTheUsersOwnSystemVoiceIsUsed() {
+        let voice = SystemFallbackVoice.choose(forStudio: "bm_george", preferred: "Samantha", from: voices)
+        XCTAssertEqual(voice?.voiceName, "Samantha")
+    }
+
+    /// Including their Personal Voice, if that's what they chose.
+    func testAChosenPersonalVoiceIsUsed() {
+        let voice = SystemFallbackVoice.choose(forStudio: "af_heart", preferred: "Blaine", from: voices)
+        XCTAssertEqual(voice?.voiceName, "Blaine")
+    }
+
+    /// Without one: the best voice in the Studio voice's accent.
+    func testBestVoiceInTheSameAccent() {
+        XCTAssertEqual(
+            SystemFallbackVoice.choose(forStudio: "af_heart", preferred: nil, from: voices)?.voiceName, "Ava"
+        )
+        XCTAssertEqual(
+            SystemFallbackVoice.choose(forStudio: "bm_george", preferred: nil, from: voices)?.voiceName, "Serena"
+        )
+    }
+
+    /// A preference that's no longer installed is ignored, not fatal.
+    func testAnUninstalledPreferenceFallsThrough() {
+        let voice = SystemFallbackVoice.choose(forStudio: "bf_emma", preferred: "Moira", from: voices)
+        XCTAssertEqual(voice?.voiceName, "Serena")
+    }
+
+    /// A Studio voice is never its own fallback, and nor is someone else's
+    /// Personal Voice picked unasked.
+    func testNeverAStudioVoiceOrAnUnchosenPersonalVoice() {
+        let onlyThese = [
+            StubVoice(voiceName: "Blaine", voiceLanguage: "en-US", isPersonal: true, voiceQuality: .premium),
+            StubVoice(voiceName: "Fred", voiceLanguage: "en-US"),
+        ]
+        XCTAssertEqual(
+            SystemFallbackVoice.choose(forStudio: "af_heart", preferred: "af_bella", from: onlyThese)?.voiceName,
+            "Fred"
+        )
+    }
+
+    /// No same-language voice falls back to the language, then to nothing.
+    func testLanguageThenNothing() {
+        let australianOnly = [StubVoice(voiceName: "Karen", voiceLanguage: "en-AU")]
+        XCTAssertEqual(
+            SystemFallbackVoice.choose(forStudio: "bm_george", preferred: nil, from: australianOnly)?.voiceName,
+            "Karen"
+        )
+        let germanOnly = [StubVoice(voiceName: "Anna", voiceLanguage: "de-DE")]
+        XCTAssertNil(SystemFallbackVoice.choose(forStudio: "bm_george", preferred: nil, from: germanOnly))
+    }
+}

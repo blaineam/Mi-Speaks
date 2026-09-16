@@ -89,6 +89,12 @@ internal final class SpeakEasy: NSObject, ObservableObject {
     /// Set when clip playback has nothing left to play and cannot render more
     /// (in practice: the app was backgrounded before the buffer filled).
     @Published var studioAudioRanOut = false
+
+    /// Set when listening carried on in a system voice because a Studio voice
+    /// couldn't be generated with the screen off: the Studio voice it stood in
+    /// for, and the system voice that did. The reader offers to prepare the
+    /// document so it doesn't happen again.
+    @Published var studioFallback: (studio: String, system: String)?
     /// True while the Studio engine is loading weights and compiling Metal
     /// kernels. This is the 4.8s-on-first-install cost plus a 310 MB weight
     /// load plus a 12 MB lexicon parse, and it used to land on the user's
@@ -989,6 +995,38 @@ internal final class SpeakEasy: NSObject, ObservableObject {
         return current > 0 ? starts[current - 1] : starts[current]
     }
 
+    /// The system voice that would stand in for `studio` right now, if any.
+    private func fallbackVoice(for studio: String) -> AVSpeechSynthesisVoice? {
+        SystemFallbackVoice.choose(
+            forStudio: studio,
+            preferred: UserDefaults.standard.string(forKey: SystemFallbackVoice.preferredKey),
+            from: usableVoices
+        )
+    }
+
+    /// Carry on from the passage that couldn't be played, in a system voice.
+    ///
+    /// Continues this listen only: the Studio voice stays selected, so the next
+    /// Play from the app is Studio again.
+    private func fallBackToSystemVoice(standingInFor studio: String) -> Bool {
+        guard let voice = fallbackVoice(for: studio) else { return false }
+        let index = currentSentenceIndex
+        clipPlayer.stop()
+        isUsingClips = false
+        isSpeaking = false
+        isPaused = false
+        if sentenceRanges.indices.contains(index) {
+            playbackPosition = sentenceRanges[index].location
+        }
+        currentSentenceIndex = index
+        studioFallback = (studio: studio, system: voice.name)
+        #if STUDIO_TIMING
+        StudioTiming.mark("FELL BACK to system voice", "\(voice.name) for \(studio) at unit \(index)")
+        #endif
+        speak(voice.name)
+        return true
+    }
+
     /// Where a skip goes: a chapter when there is a playable one that way,
     /// otherwise a passage, by the same music-player rule.
     ///
@@ -1017,7 +1055,10 @@ internal final class SpeakEasy: NSObject, ObservableObject {
         // From the lock screen the app usually can't render, so only somewhere
         // with prepared audio is worth going: jumping to silence stops playback,
         // and once audio stops iOS suspends the app.
+        // With a system voice to fall back on, anywhere is playable: an
+        // unprepared passage just carries on in that voice.
         let mustBePrepared = isUsingClips && !ForegroundState.shared.isActive
+            && fallbackVoice(for: voice) == nil
         let key = PreparedAudioStore.key(speechID: speechId, voice: voice)
         let units = allSentences
         let playable: (Int) -> Bool = { [weak self] position in
@@ -1351,13 +1392,20 @@ internal final class SpeakEasy: NSObject, ObservableObject {
                 }
             },
             onStalled: { [weak self] in
-                // Honest failure: the prepared audio ran out and more cannot
-                // be made right now. Silence with no explanation would be
-                // worse than saying so.
+                guard let self else { return }
+                // Out of Studio audio and unable to make more. With the screen
+                // off, keep listening in a system voice rather than stopping.
+                if !ForegroundState.shared.isActive,
+                   let studio = self.lastUsedVoice, StudioVoice.isStudioVoice(studio),
+                   self.fallBackToSystemVoice(standingInFor: studio) {
+                    return
+                }
+                // Honest failure otherwise: silence with no explanation would
+                // be worse than saying so.
                 #if STUDIO_TIMING
                 StudioTiming.mark("RAN OUT", "buffer idle and cannot make progress")
                 #endif
-                self?.studioAudioRanOut = true
+                self.studioAudioRanOut = true
             }
         )
     }

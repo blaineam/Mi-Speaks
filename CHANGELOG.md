@@ -9,6 +9,20 @@ read-along highlighting, chapter navigation, and a free tier that finally lets
 someone evaluate the app before paying for it.
 
 
+### Listening never stops with the screen off
+
+- **An unprepared passage now plays in a system voice instead of stopping.**
+  Studio audio can only be generated while Mi Speaks is on screen, so with the
+  screen off, reaching a passage that hadn't been prepared used to end the
+  listen. Reading now carries on in your system voice — the last one you
+  chose, or failing that the best-sounding voice installed in the Studio
+  voice's accent. The Studio voice stays selected, so the next Play from the
+  app is Studio again. Lock-screen skips go anywhere, for the same reason.
+- **Mi Speaks then suggests preparing the document.** The next time you open
+  it, the reader says which voice filled in and offers to prepare the document
+  so the Studio voice reads all of it next time. Preparing, finishing a
+  preparation some other way, or dismissing the suggestion clears it.
+
 ### A prepared document stays prepared
 
 - **Listening to a prepared document no longer deletes its preparation.**

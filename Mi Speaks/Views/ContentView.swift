@@ -512,7 +512,12 @@ struct ContentView: View {
             // 90pt of breathing space without shrinking the tap targets below
             // the 44pt minimum.
         }
+        .onChange(of: preparer.phase) { _, phase in
+            // Prepared now, by whatever route: the offer has been taken up.
+            if case .finished = phase { spek.studioFallback = nil }
+        }
         .onAppear {
+            rememberSystemVoice(selectedVoiceName)
             // Verify entitlements against StoreKit on launch
             Task {
                 await entitlementManager.verifyEntitlements()
@@ -551,6 +556,7 @@ struct ContentView: View {
             // Instant: mid-speech, the current sentence restarts in the new
             // voice (also fires when the Set Voice intent writes defaults).
             spek.applyVoiceChange(named: newName)
+            rememberSystemVoice(newName)
             // Preparation is per voice: a "Ready" for the previous voice would
             // be a lie about this one. A run in progress is left to finish.
             if !preparer.isRunning { preparer.reset() }
@@ -778,8 +784,10 @@ struct ContentView: View {
         .onChange(of: spek.speechId) { _, id in
             pdfStructure = PDFStore.structure(for: id)
             if pdfStructure == nil { showPageView = false }
-            // Preparation belongs to the document it was started on.
+            // Preparation belongs to the document it was started on, and so
+            // does an offer to prepare it.
             preparer.reset()
+            spek.studioFallback = nil
         }
         .onChange(of: spek.speech) { _, newSpeech in
             self.speechesView = false
@@ -939,6 +947,8 @@ struct ContentView: View {
                     ProgressView().controlSize(.mini)
                 }
                 .foregroundStyle(.secondary)
+            } else if spek.studioFallback != nil, !preparer.isRunning {
+                fallbackOfferRow
             } else if spek.studioAudioRanOut {
                 Label("Prepared audio ran out. Open Mi Speaks to keep listening.",
                       systemImage: "exclamationmark.triangle.fill")
@@ -954,6 +964,47 @@ struct ContentView: View {
         }
         .font(.caption)
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    /// Keep the user's system voice when they move to a Studio voice, which
+    /// replaces the only voice setting: it is what listening falls back to
+    /// with the screen off.
+    private func rememberSystemVoice(_ name: String) {
+        guard !name.isEmpty, !StudioVoice.isStudioVoice(name) else { return }
+        UserDefaults.standard.set(name, forKey: SystemFallbackVoice.preferredKey)
+    }
+
+    /// After listening fell back to a system voice, steer toward the better
+    /// experience: preparing the document is what lets the Studio voice carry
+    /// it with the screen off.
+    @ViewBuilder
+    private var fallbackOfferRow: some View {
+        if let fallback = spek.studioFallback,
+           let studio = StudioVoice.components(of: fallback.studio).first {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Image(systemName: "sparkles").foregroundStyle(Color.accentColor)
+                Text("With the screen off, this played in \(fallback.system). Prepare it and \(studio.displayName) will read all of it next time.")
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 4)
+                Button("Prepare") {
+                    spek.studioFallback = nil
+                    if selectedVoiceName != fallback.studio { selectedVoiceName = fallback.studio }
+                    startPreparing()
+                }
+                .font(.caption.weight(.semibold))
+                .buttonStyle(.borderedProminent)
+                .controlSize(.small)
+                Button {
+                    spek.studioFallback = nil
+                } label: {
+                    Image(systemName: "xmark")
+                }
+                .buttonStyle(.plain)
+                .foregroundStyle(.secondary)
+                .accessibilityLabel("Dismiss")
+            }
+        }
     }
 
     /// Start — or pick up — preparing the document on screen. One place, so

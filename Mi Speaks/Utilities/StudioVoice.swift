@@ -270,3 +270,39 @@ enum StudioVoiceSettings {
         return result
     }
 }
+
+/// The system voice that carries on when a Studio voice can't.
+///
+/// Studio audio can only be generated while the app is in front. With the
+/// screen off, a passage that wasn't prepared used to be the end of listening:
+/// the reader stopped and iOS suspended it. System voices speak anywhere, so
+/// listening continues in one — and the reader then offers to prepare the
+/// document so the Studio voice carries it next time.
+enum SystemFallbackVoice {
+
+    /// The last system voice the user chose, kept when they switch to a
+    /// Studio voice (which replaces the only voice setting).
+    static let preferredKey = "MiSpeaks.preferredSystemVoice"
+
+    /// The user's own last system voice if it's still installed; otherwise the
+    /// best-sounding voice in the Studio voice's accent, then in its language.
+    /// Personal voices are only used when they were the user's own choice.
+    static func choose<V: VoiceDescribing>(
+        forStudio studioID: String, preferred: String?, from voices: [V]
+    ) -> V? {
+        if let preferred, !StudioVoice.isStudioVoice(preferred),
+           let own = voices.first(where: { $0.voiceName == preferred }) {
+            return own
+        }
+        let accent = StudioVoice.accent(of: studioID).languageCode
+        let candidates = voices.filter { !$0.isPersonal && !StudioVoice.isStudioVoice($0.voiceName) }
+        let bestFirst: (V, V) -> Bool = {
+            VoiceCatalog.qualityRank($0.voiceQuality) > VoiceCatalog.qualityRank($1.voiceQuality)
+        }
+        if let exact = candidates.filter({ $0.voiceLanguage == accent }).sorted(by: bestFirst).first {
+            return exact
+        }
+        let language = String(accent.prefix(2))
+        return candidates.filter { $0.voiceLanguage.hasPrefix(language) }.sorted(by: bestFirst).first
+    }
+}
