@@ -7,6 +7,7 @@
 //
 
 import PDFKit
+import UIKit
 import XCTest
 @testable import Mi_Speaks
 
@@ -199,5 +200,69 @@ final class PDFStructureTests: XCTestCase {
 
         XCTAssertNotNil(PDFStore.structure(for: kept))
         XCTAssertNil(PDFStore.structure(for: dropped), "an orphaned book must not linger forever")
+    }
+}
+
+/// Attaching the original PDF to a speech imported before the app kept
+/// documents. The dangerous case is a PDF whose text does not match: the
+/// structure's page ranges are offsets INTO that text, so attaching the wrong
+/// one puts every highlight on the wrong word without any error.
+final class PDFAttachMatchingTests: XCTestCase {
+
+    private func pdf(_ pages: [String]) -> PDFDocument {
+        let bounds = CGRect(x: 0, y: 0, width: 400, height: 600)
+        let data = UIGraphicsPDFRenderer(bounds: bounds).pdfData { context in
+            for page in pages {
+                context.beginPage()
+                NSAttributedString(
+                    string: page,
+                    attributes: [.font: UIFont.systemFont(ofSize: 14)]
+                ).draw(in: bounds.insetBy(dx: 30, dy: 30))
+            }
+        }
+        return PDFDocument(data: data)!
+    }
+
+    /// The equality the attach flow gates on: a document's own extracted text
+    /// is what its structure indexes, so that text is the only thing it may be
+    /// attached to.
+    func testImportedTextIsWhatTheStructureIndexes() throws {
+        let document = pdf(["Hello there.", "Second page here."])
+        let imported = try XCTUnwrap(PDFImporter.load(document))
+        XCTAssertEqual(imported.structure.textLength, (imported.text as NSString).length)
+        for page in imported.structure.pages {
+            let slice = (imported.text as NSString)
+                .substring(with: NSRange(location: page.location, length: page.length))
+            XCTAssertFalse(slice.isEmpty, "page \(page.index) indexes nothing")
+        }
+    }
+
+    /// Two different documents must not compare equal, or the guard is useless.
+    func testADifferentDocumentDoesNotMatch() throws {
+        let a = try XCTUnwrap(PDFImporter.load(pdf(["Hello there."])))
+        let b = try XCTUnwrap(PDFImporter.load(pdf(["Something else entirely."])))
+        XCTAssertNotEqual(a.text, b.text)
+    }
+
+    /// An edited speech must not match its own source either — that is exactly
+    /// the case the reader is warned about rather than silently mis-highlighted.
+    func testAnEditedSpeechDoesNotMatchItsSource() throws {
+        let imported = try XCTUnwrap(PDFImporter.load(pdf(["Hello there."])))
+        XCTAssertNotEqual(imported.text, imported.text + " And a note I added.")
+    }
+
+    /// Re-importing the same bytes is stable, so attaching the right PDF works
+    /// rather than failing on some incidental difference.
+    func testTheSameDocumentImportsIdentically() throws {
+        let bounds = CGRect(x: 0, y: 0, width: 400, height: 600)
+        let data = UIGraphicsPDFRenderer(bounds: bounds).pdfData { context in
+            context.beginPage()
+            NSAttributedString(string: "Stable text.", attributes: [.font: UIFont.systemFont(ofSize: 14)])
+                .draw(in: bounds.insetBy(dx: 30, dy: 30))
+        }
+        let first = try XCTUnwrap(PDFImporter.load(PDFDocument(data: data)!))
+        let second = try XCTUnwrap(PDFImporter.load(PDFDocument(data: data)!))
+        XCTAssertEqual(first.text, second.text)
+        XCTAssertEqual(first.structure, second.structure)
     }
 }

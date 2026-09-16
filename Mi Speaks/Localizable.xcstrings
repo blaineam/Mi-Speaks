@@ -2145,6 +2145,58 @@
         }
       }
     },
+    "Attach the original PDF": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Original-PDF anhängen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adjuntar el PDF original"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Joindre le PDF d'origine"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Allega il PDF originale"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "元のPDFを添付"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "원본 PDF 첨부"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anexar o PDF original"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "附加原始 PDF"
+          }
+        }
+      }
+    },
     "Audio": {
       "localizations": {
         "zh-Hans": {
@@ -9323,6 +9375,58 @@
         }
       }
     },
+    "Page view highlights the spoken word by its position in the text, so the text has to be the one this PDF produces. This speech has been edited, or came from a different file.\n\nUsing the PDF's text replaces what's saved here.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Seitenansicht hebt das gesprochene Wort anhand seiner Position im Text hervor – der Text muss also genau der sein, den dieses PDF liefert. Diese Sprachaufnahme wurde bearbeitet oder stammt aus einer anderen Datei.\n\nWenn du den Text des PDFs verwendest, wird der hier gespeicherte Text ersetzt."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La vista de página resalta la palabra hablada según su posición en el texto, así que el texto debe ser el que genera este PDF. Esta locución se ha editado o procede de otro archivo.\n\nUsar el texto del PDF sustituirá lo guardado aquí."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La vue Page met en évidence le mot prononcé selon sa position dans le texte : le texte doit donc être celui que produit ce PDF. Cet énoncé a été modifié ou provient d'un autre fichier.\n\nUtiliser le texte du PDF remplacera ce qui est enregistré ici."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La vista pagina evidenzia la parola pronunciata in base alla sua posizione nel testo, quindi il testo deve essere quello prodotto da questo PDF. Questo parlato è stato modificato o proviene da un altro file.\n\nUsando il testo del PDF si sostituisce quello salvato qui."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ページ表示は本文中の位置から読み上げ中の単語をハイライトするため、本文はこのPDFから生成されたものである必要があります。この読み上げは編集されたか、別のファイルから作成されています。\n\nPDFの本文を使うと、ここに保存されている内容が置き換わります。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "페이지 보기는 텍스트 내 위치를 기준으로 읽고 있는 단어를 강조하므로, 텍스트가 이 PDF에서 추출된 것이어야 합니다. 이 음성은 편집되었거나 다른 파일에서 가져온 것입니다.\n\nPDF의 텍스트를 사용하면 여기에 저장된 내용이 대체됩니다."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A visualização de página destaca a palavra falada pela posição dela no texto, então o texto precisa ser o que este PDF gera. Esta fala foi editada ou veio de outro arquivo.\n\nUsar o texto do PDF substitui o que está salvo aqui."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "页面视图会按文字在文本中的位置高亮朗读到的词，因此文本必须是此 PDF 生成的。这段语音已被编辑，或来自其他文件。\n\n使用 PDF 的文本将替换此处已保存的内容。"
+          }
+        }
+      }
+    },
     "Paste or type what it says now": {
       "localizations": {
         "de": {
@@ -9579,6 +9683,58 @@
           "stringUnit": {
             "state": "translated",
             "value": "已在第 %1$lld/%2$lld 处暂停 — 准备需要打开 Mi Speaks。"
+          }
+        }
+      }
+    },
+    "Paused at %lld of %lld.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pausiert bei %lld von %lld."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En pausa en %lld de %lld."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En pause à %lld sur %lld."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In pausa a %lld di %lld."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld / %lld で一時停止中。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld/%lld에서 일시정지됨."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pausado em %lld de %lld."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已暂停在第 %lld 项，共 %lld 项。"
           }
         }
       }
@@ -12595,6 +12751,58 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ripristina acquisti"
+          }
+        }
+      }
+    },
+    "Resume": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fortsetzen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reanudar"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reprendre"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Riprendi"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "再開"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "계속"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Retomar"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "继续"
           }
         }
       }
@@ -16291,6 +16499,58 @@
         }
       }
     },
+    "That PDF doesn't match this document": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieses PDF passt nicht zum Dokument"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ese PDF no coincide con este documento"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ce PDF ne correspond pas à ce document"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quel PDF non corrisponde a questo documento"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このPDFは本書類と一致しません"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 PDF는 이 문서와 일치하지 않습니다"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esse PDF não corresponde a este documento"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "该 PDF 与此文稿不匹配"
+          }
+        }
+      }
+    },
     "That file is not readable text.": {
       "localizations": {
         "zh-Hans": {
@@ -18160,6 +18420,58 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sblocca tutte le funzioni di Mi Speaks con Premium"
+          }
+        }
+      }
+    },
+    "Use the PDF's text": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Text des PDFs verwenden"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usar el texto del PDF"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Utiliser le texte du PDF"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usa il testo del PDF"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PDFの本文を使う"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PDF의 텍스트 사용"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usar o texto do PDF"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用 PDF 的文本"
           }
         }
       }

@@ -51,6 +51,14 @@ struct ContentView: View {
     @State private var showChapters = false
     @State private var pdfJumpToken = 0
     @State private var pdfJumpTarget: Int?
+    /// Attaching the original PDF to a speech that was imported before the app
+    /// kept documents. Those speeches can never show page view or chapters
+    /// otherwise — the structure is derived from the PDF, and the PDF is gone.
+    @State private var attachPDF = false
+    /// A picked PDF whose text does not match this speech. Held so the reader
+    /// can be told, and offered the one thing that would make it work.
+    @State private var mismatchedPDF: (url: URL, imported: PDFImporter.Result)?
+    @State private var showPDFMismatch = false
     @StateObject private var preparer = DocumentPreparer()
     /// Also held here, not just in the picker: the reader has to be able to say
     /// that the chosen voice isn't downloaded, and to fetch it.
@@ -395,6 +403,18 @@ struct ContentView: View {
                     }.padding(10).glassEffect(.regular, in: .circle)
                 }
                 Spacer()
+                if pdfStructure == nil, currentSpeechIsSaved, !spek.speech.isEmpty {
+                    // The same slot the page-view button occupies, so the way
+                    // to GET page view is where page view would have been.
+                    Button {
+                        attachPDF = true
+                    } label: {
+                        Image(systemName: "doc.badge.plus")
+                    }
+                    .padding(10).glassEffect(.regular, in: .circle)
+                    .accessibilityLabel("Attach the original PDF")
+                    Spacer()
+                }
                 if pdfStructure != nil {
                     Button {
                         showPageView.toggle()
@@ -564,6 +584,20 @@ struct ContentView: View {
             }
         } message: {
             Text("Are you sure you want to cancel the audio export?")
+        }
+        .fileImporter(
+            isPresented: $attachPDF,
+            allowedContentTypes: [.pdf],
+            allowsMultipleSelection: false
+        ) { result in
+            guard case let .success(urls) = result, let source = urls.first else { return }
+            attachPDF(from: source)
+        }
+        .alert("That PDF doesn't match this document", isPresented: $showPDFMismatch) {
+            Button("Use the PDF's text") { adoptMismatchedPDF() }
+            Button("Cancel", role: .cancel) { mismatchedPDF = nil }
+        } message: {
+            Text("Page view highlights the spoken word by its position in the text, so the text has to be the one this PDF produces. This speech has been edited, or came from a different file.\n\nUsing the PDF's text replaces what's saved here.")
         }
         .fileImporter( isPresented: $openFile, allowedContentTypes: [.pdf], allowsMultipleSelection: false, onCompletion: {
             (result) in
@@ -967,6 +1001,43 @@ struct ContentView: View {
     /// the subscription — is the right gate for saving progress, feeding the
     /// widget and restoring on launch, because free users now keep a small
     /// library of their own.
+    /// Attach a PDF to the speech already on screen.
+    ///
+    /// Only accepted when the PDF's own extracted text matches what is saved,
+    /// because `PDFStructure`'s page ranges are offsets INTO that text: attach
+    /// a document whose text differs and every highlight lands on the wrong
+    /// word, silently. A mismatch is offered the one honest remedy instead.
+    private func attachPDF(from source: URL) {
+        guard let imported = prep.pdfImport(file: source) else {
+            mismatchedPDF = nil
+            return
+        }
+        guard imported.text == spek.speech else {
+            mismatchedPDF = (source, imported)
+            showPDFMismatch = true
+            return
+        }
+        try? PDFStore.save(source: source, structure: imported.structure, for: spek.speechId)
+        pdfStructure = imported.structure
+        showPageView = true
+    }
+
+    /// The mismatch remedy: take the PDF's text as well as the PDF, which is
+    /// what makes the offsets — and so the highlight — correct again.
+    private func adoptMismatchedPDF() {
+        guard let (source, imported) = mismatchedPDF else { return }
+        mismatchedPDF = nil
+        spek.speech = imported.text
+        spek.setup()
+        // The old position is an offset into text that no longer exists.
+        spek.playbackPosition = 0
+        cursorPosition = 0
+        speechesManager.update(id: spek.speechId, speech: imported.text)
+        try? PDFStore.save(source: source, structure: imported.structure, for: spek.speechId)
+        pdfStructure = imported.structure
+        showPageView = true
+    }
+
     private var currentSpeechIsSaved: Bool {
         speechesManager.getSpeech(id: spek.speechId) != nil
     }
