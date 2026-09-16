@@ -120,7 +120,9 @@ internal final class SpeakEasy: NSObject, ObservableObject {
         return ClipPlayer(buffer: buffer, callbacks: clipCallbacks())
     }()
     @Published var visibleSentences: [SentenceSegment] = []
-    @Published var currentSentenceIndex: Int = 0
+    @Published var currentSentenceIndex: Int = 0 {
+        didSet { if currentSentenceIndex != oldValue { refreshNowPlayingIfChapterChanged() } }
+    }
     @Published var currentWordInSentence: NSRange?
     @Published var visibleSentenceCount = 20 // Dynamic based on screen size
     private let synthesizer: AVSpeechSynthesizer = AVSpeechSynthesizer()
@@ -879,7 +881,12 @@ internal final class SpeakEasy: NSObject, ObservableObject {
     }
     
     private func setupCommandCenter() {
-        MPNowPlayingInfoCenter.default().nowPlayingInfo = [MPMediaItemPropertyTitle: "Mi Speaks"]
+        updateNowPlaying()
+        // Register ONCE. This runs on every Play, and `addTarget` does not
+        // replace a target — it adds another. After ten plays a single tap on
+        // the lock screen's pause fired pause ten times.
+        guard !remoteCommandsRegistered else { return }
+        remoteCommandsRegistered = true
 
         let commandCenter = MPRemoteCommandCenter.shared()
         commandCenter.playCommand.isEnabled = true
@@ -892,6 +899,110 @@ internal final class SpeakEasy: NSObject, ObservableObject {
             self?.pause()
             return .success
         }
+        // The lock screen's and Control Center's skip buttons move by chapter,
+        // for documents that have them.
+        commandCenter.nextTrackCommand.addTarget { [weak self] _ in
+            self?.skipChapter(forward: true) ?? .commandFailed
+        }
+        commandCenter.previousTrackCommand.addTarget { [weak self] _ in
+            self?.skipChapter(forward: false) ?? .commandFailed
+        }
+        updateChapterCommands()
+    }
+
+    // MARK: - Now Playing & chapters
+
+    private var remoteCommandsRegistered = false
+
+    /// Chapter starts for the document on screen, in reading order. Set by the
+    /// reader whenever the document's structure changes; empty for plain text.
+    private(set) var chapters: [(title: String, location: Int)] = []
+
+    func setChapters(_ list: [(title: String, location: Int)]) {
+        chapters = list.sorted { $0.location < $1.location }
+        updateChapterCommands()
+        if remoteCommandsRegistered { updateNowPlaying() }
+    }
+
+    /// Skip buttons are live only when there is somewhere to skip to; with
+    /// no chapters they stay greyed rather than doing nothing when pressed.
+    private func updateChapterCommands() {
+        let center = MPRemoteCommandCenter.shared()
+        center.nextTrackCommand.isEnabled = !chapters.isEmpty
+        center.previousTrackCommand.isEnabled = !chapters.isEmpty
+    }
+
+    /// The first chapter that starts after `position`.
+    nonisolated static func nextChapterStart(after position: Int, in starts: [Int]) -> Int? {
+        starts.first { $0 > position }
+    }
+
+    /// Where "previous" goes, the way a music player does it: well into a
+    /// chapter, back to its own start; at the very start of one, to the
+    /// chapter before. `grace` is in characters — a couple of seconds of
+    /// speech — so a double press walks back through chapters.
+    nonisolated static func previousChapterStart(before position: Int, in starts: [Int], grace: Int = 40) -> Int? {
+        guard let current = starts.lastIndex(where: { $0 <= position }) else {
+            return starts.first
+        }
+        if position - starts[current] > grace { return starts[current] }
+        return current > 0 ? starts[current - 1] : starts[current]
+    }
+
+    private func skipChapter(forward: Bool) -> MPRemoteCommandHandlerStatus {
+        let starts = chapters.map(\.location)
+        let target = forward
+            ? Self.nextChapterStart(after: playbackPosition, in: starts)
+            : Self.previousChapterStart(before: playbackPosition, in: starts)
+        guard let target else { return .noSuchContent }
+        guard let voice = lastUsedVoice else { return .noActionableNowPlayingItem }
+        // Restarts playback at the chapter when reading, and just moves the
+        // position when paused — the same behaviour as tapping in the page.
+        setPlaybackPosition(character: target, voice: voice)
+        updateNowPlaying()
+        return .success
+    }
+
+    /// The app icon as cover art, so the lock screen and Control Center show
+    /// something other than an empty square. The full-bleed SQUARE icon, not
+    /// the round logo: artwork is drawn into a rounded square, and the round
+    /// logo's transparent corners came out white.
+    private static let artwork: MPMediaItemArtwork? = {
+        guard let image = UIImage(named: "NowPlayingArtwork.png") else { return nil }
+        return MPMediaItemArtwork(boundsSize: image.size) { _ in image }
+    }()
+
+    /// The chapter being read, or the document's first line.
+    var nowPlayingTitle: String {
+        if let chapter = chapters.last(where: { $0.location <= playbackPosition }) {
+            return chapter.title
+        }
+        let firstLine = speech
+            .split(whereSeparator: \.isNewline)
+            .lazy
+            .map { $0.trimmingCharacters(in: .whitespaces) }
+            .first { !$0.isEmpty }
+        return firstLine.map { String($0.prefix(80)) } ?? "Mi Speaks"
+    }
+
+    private var lastPublishedTitle: String?
+
+    func updateNowPlaying() {
+        let title = nowPlayingTitle
+        lastPublishedTitle = title
+        var info: [String: Any] = [
+            MPMediaItemPropertyTitle: title,
+            MPMediaItemPropertyArtist: "Mi Speaks",
+        ]
+        if let artwork = Self.artwork { info[MPMediaItemPropertyArtwork] = artwork }
+        MPNowPlayingInfoCenter.default().nowPlayingInfo = info
+    }
+
+    /// Keep the lock screen's title on the chapter actually being read, as
+    /// reading crosses into the next one. Cheap when nothing changed.
+    private func refreshNowPlayingIfChapterChanged() {
+        guard remoteCommandsRegistered, !chapters.isEmpty else { return }
+        if nowPlayingTitle != lastPublishedTitle { updateNowPlaying() }
     }
     
     internal func pause() {

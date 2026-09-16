@@ -115,3 +115,45 @@ final class TapStartsAtTheTappedWordTests: XCTestCase {
         XCTAssertEqual(ClipPlayer.time(of: 40, in: clip), 0.0, accuracy: 0.001)
     }
 }
+
+/// The lock screen's skip buttons move by chapter.
+final class ChapterSkipTests: XCTestCase {
+
+    private let starts = [0, 1_000, 5_000, 9_000]
+
+    func testNextGoesToTheFollowingChapter() {
+        XCTAssertEqual(SpeakEasy.nextChapterStart(after: 1_200, in: starts), 5_000)
+    }
+
+    func testNextFromExactlyAChapterStartMovesOn() {
+        XCTAssertEqual(SpeakEasy.nextChapterStart(after: 1_000, in: starts), 5_000)
+    }
+
+    func testNextPastTheLastChapterHasNowhereToGo() {
+        XCTAssertNil(SpeakEasy.nextChapterStart(after: 9_500, in: starts))
+    }
+
+    /// Well into a chapter, "previous" restarts it — like a music player.
+    func testPreviousWellIntoAChapterRestartsIt() {
+        XCTAssertEqual(SpeakEasy.previousChapterStart(before: 6_000, in: starts), 5_000)
+    }
+
+    /// At the very start of one, it goes to the chapter before, so a double
+    /// press walks backwards.
+    func testPreviousAtAChapterStartGoesBackOne() {
+        XCTAssertEqual(SpeakEasy.previousChapterStart(before: 5_010, in: starts), 1_000)
+    }
+
+    func testPreviousInTheFirstChapterStaysThere() {
+        XCTAssertEqual(SpeakEasy.previousChapterStart(before: 10, in: starts), 0)
+    }
+
+    func testPreviousBeforeAnyChapterGoesToTheFirst() {
+        XCTAssertEqual(SpeakEasy.previousChapterStart(before: 50, in: [200, 900]), 200)
+    }
+
+    func testNoChaptersMeansNoTarget() {
+        XCTAssertNil(SpeakEasy.nextChapterStart(after: 0, in: []))
+        XCTAssertNil(SpeakEasy.previousChapterStart(before: 0, in: []))
+    }
+}

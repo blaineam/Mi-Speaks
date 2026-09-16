@@ -57,11 +57,42 @@ final class DocumentPreparer: ObservableObject {
         return false
     }
 
-    /// How much of this document+voice pairing is already done.
-    static func progress(speechID: UUID, voice: String, text: String, sentences: Int) -> Double {
-        guard sentences > 0 else { return 0 }
+    /// How much of this document+voice pairing is already on disk.
+    nonisolated static func coverage(
+        speechID: UUID, voice: String, text: String, units: [String]
+    ) -> (done: Int, total: Int) {
         let key = PreparedAudioStore.key(speechID: speechID, voice: voice, text: text)
-        return min(1, Double(PreparedAudioStore.preparedCount(for: key)) / Double(sentences))
+        return (PreparedAudioStore.preparedCount(for: key, units: units), units.count)
+    }
+
+    /// Bumped whenever the document changes, so a disk check that finishes
+    /// after the reader has moved on cannot report on the wrong document.
+    private var restoreToken = 0
+
+    /// Show what is already prepared for this document, from disk.
+    ///
+    /// "Ready" used to exist only in the session that did the preparing: the
+    /// phase started idle on every launch, so a fully prepared document —
+    /// every clip still on disk — offered "Prepare Full Document" again after
+    /// an update, a reinstall or simply a relaunch.
+    func restore(speechID: UUID, text: String, voice: String) {
+        guard case .idle = phase, StudioVoice.isStudioVoice(voice), !text.isEmpty else { return }
+        restoreToken += 1
+        let token = restoreToken
+        Task.detached(priority: .utility) { [weak self] in
+            let units = SentenceParser.parse(text).map(\.text)
+            let (done, total) = Self.coverage(
+                speechID: speechID, voice: voice, text: text, units: units
+            )
+            await MainActor.run {
+                guard let self, token == self.restoreToken,
+                      case .idle = self.phase, total > 0, done > 0
+                else { return }
+                self.phase = done >= total
+                    ? .finished(clips: done)
+                    : .paused(done: done, total: total)
+            }
+        }
     }
 
     func prepare(speechID: UUID, text: String, sentences: [String], voice: String) {
@@ -77,13 +108,18 @@ final class DocumentPreparer: ObservableObject {
                 try PreparedAudioStore.prepare(key)
                 var manifest = PreparedAudioStore.manifest(for: key)
                     ?? .init(textHash: PreparedAudioStore.hash(text), voice: voice, entries: [])
-                var done = manifest.entries.count
+                manifest.textHash = PreparedAudioStore.hash(text)
+                // Identical units share one clip, so progress counts units,
+                // not renders.
+                let occurrences = Dictionary(sentences.map { ($0, 1) }, uniquingKeysWith: +)
+                var have = Set(manifest.entries.compactMap(\.text))
+                var done = occurrences.reduce(0) { $0 + (have.contains($1.key) ? $1.value : 0) }
 
                 for (index, sentence) in sentences.enumerated() {
                     if Task.isCancelled { break }
                     // Resume rather than redo: a preparation interrupted at
                     // sentence 900 of 1000 should not start from zero.
-                    if manifest.entries.contains(where: { $0.index == index }) { continue }
+                    if have.contains(sentence) { continue }
 
                     guard self.engine.canRenderNow else {
                         self.phase = .paused(done: done, total: sentences.count)
@@ -91,7 +127,7 @@ final class DocumentPreparer: ObservableObject {
                         return
                     }
 
-                    let url = PreparedAudioStore.clipURL(for: key, index: index)
+                    let url = PreparedAudioStore.clipURL(for: key, text: sentence)
                     let box = EngineBox(self.engine)
                     let clip = try await Task.detached(priority: .utility) {
                         PreparerBox(try box.engine.render(
@@ -100,9 +136,11 @@ final class DocumentPreparer: ObservableObject {
                     }.value.value
 
                     manifest.entries.append(.init(
-                        index: index, duration: clip.duration, words: clip.words
+                        index: index, duration: clip.duration, words: clip.words,
+                        text: sentence, file: url.lastPathComponent
                     ))
-                    done += 1
+                    have.insert(sentence)
+                    done += occurrences[sentence] ?? 1
                     self.phase = .preparing(done: done, total: sentences.count)
                     // Save as we go: a crash or a kill at sentence 900 should
                     // not lose 900 sentences of work.
@@ -115,7 +153,7 @@ final class DocumentPreparer: ObservableObject {
                 try PreparedAudioStore.save(manifest, for: key)
                 self.phase = Task.isCancelled
                     ? .paused(done: done, total: sentences.count)
-                    : .finished(clips: manifest.entries.count)
+                    : .finished(clips: done)
             } catch {
                 self.phase = .failed(StudioVoiceInstaller.describe(error))
             }
@@ -156,6 +194,7 @@ final class DocumentPreparer: ObservableObject {
     func reset() {
         task?.cancel()
         task = nil
+        restoreToken += 1
         phase = .idle
     }
 }

@@ -19,7 +19,9 @@ enum SentenceParser {
     /// or end-of-string. Behavior is identical to the reader's historical
     /// parsing (ranges are measured in Swift characters, matching playback
     /// position bookkeeping).
-    static func parse(_ speech: String) -> [Sentence] {
+    /// `boundingSpokenLength: false` reproduces the original splitting, which
+    /// had no length bound; only migration of old prepared audio needs it.
+    static func parse(_ speech: String, boundingSpokenLength: Bool = true) -> [Sentence] {
         guard !speech.isEmpty else { return [] }
 
         var sentences: [Sentence] = []
@@ -65,7 +67,7 @@ enum SentenceParser {
             }
         }
 
-        return sentences.flatMap(splitIfOverlong)
+        return boundingSpokenLength ? sentences.flatMap(splitIfOverlong) : sentences
     }
 
     /// The longest stretch of SPEECH handed to the renderer as one unit,

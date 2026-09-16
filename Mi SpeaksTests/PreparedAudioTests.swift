@@ -2,10 +2,11 @@
 //  PreparedAudioTests.swift
 //  Mi SpeaksTests
 //
-//  Offline preparation: the keying that decides when prepared audio is still
-//  valid, and the buffer honouring it. These matter because serving a clip
-//  rendered from text the user has since edited, or in a voice they have since
-//  changed, would be worse than re-rendering.
+//  Offline preparation: when prepared audio is still valid, and the buffer
+//  honouring it. Serving a clip rendered from text the user has since edited,
+//  or in a voice they have since changed, would be worse than re-rendering —
+//  and throwing away an hour of rendering because one word or the splitting
+//  changed is nearly as bad.
 //
 
 import XCTest
@@ -20,10 +21,14 @@ final class PreparedAudioStoreTests: XCTestCase {
         PreparedAudioStore.removeAll()
     }
 
-    func testKeyChangesWithTheText() {
+    /// The key identifies the document and voice ONLY. It used to hash the
+    /// whole text (and a split generation), so editing one word — or an update
+    /// changing how text is divided — orphaned the entire preparation.
+    /// Correctness now comes from matching each clip's own text.
+    func testKeyDoesNotDependOnTheText() {
         let a = PreparedAudioStore.key(speechID: speechID, voice: "af_heart", text: "One.")
         let b = PreparedAudioStore.key(speechID: speechID, voice: "af_heart", text: "Two.")
-        XCTAssertNotEqual(a, b, "edited text must not reuse audio of the old text")
+        XCTAssertEqual(a, b)
     }
 
     func testKeyChangesWithTheVoice() {
@@ -75,10 +80,126 @@ final class PreparedAudioStoreTests: XCTestCase {
         let key = PreparedAudioStore.key(speechID: speechID, voice: "af_heart", text: "Hi.")
         let manifest = PreparedAudioStore.Manifest(
             textHash: "x", voice: "af_heart",
-            entries: [.init(index: 0, duration: 1, words: [])]
+            entries: [.init(index: 0, duration: 1, words: [], text: "Hi.", file: "missing.wav")]
         )
         try PreparedAudioStore.save(manifest, for: key)
-        XCTAssertNil(PreparedAudioStore.clip(for: key, index: 0, manifest: manifest))
+        XCTAssertNil(PreparedAudioStore.clip(for: key, text: "Hi.", index: 0))
+    }
+
+    // MARK: Addressed by text
+
+    private func writeClip(_ key: String, text: String, index: Int) -> PreparedAudioStore.Manifest.Entry {
+        let url = PreparedAudioStore.clipURL(for: key, text: text)
+        FileManager.default.createFile(atPath: url.path, contents: Data("audio".utf8))
+        return .init(index: index, duration: 2, words: [], text: text, file: url.lastPathComponent)
+    }
+
+    /// A change to how the document is divided moves units to new positions.
+    /// Their audio must still be found.
+    func testAUnitIsFoundWhereverItNowSits() throws {
+        let key = PreparedAudioStore.key(speechID: speechID, voice: "af_heart")
+        try PreparedAudioStore.prepare(key)
+        let entries = [writeClip(key, text: "Alpha.", index: 0), writeClip(key, text: "Beta.", index: 1)]
+        try PreparedAudioStore.save(.init(textHash: "h", voice: "af_heart", entries: entries), for: key)
+
+        let clip = try XCTUnwrap(PreparedAudioStore.clip(for: key, text: "Beta.", index: 7))
+        XCTAssertEqual(clip.sentenceIndex, 7, "reported at its position NOW")
+    }
+
+    /// An edited unit is re-rendered; everything else survives the edit.
+    func testOnlyTheEditedUnitIsLost() throws {
+        let key = PreparedAudioStore.key(speechID: speechID, voice: "af_heart")
+        try PreparedAudioStore.prepare(key)
+        let entries = [writeClip(key, text: "Alpha.", index: 0), writeClip(key, text: "Beta.", index: 1)]
+        try PreparedAudioStore.save(.init(textHash: "h", voice: "af_heart", entries: entries), for: key)
+
+        let now = ["Alpha.", "Beta, edited."]
+        XCTAssertNotNil(PreparedAudioStore.clip(for: key, text: now[0], index: 0))
+        XCTAssertNil(PreparedAudioStore.clip(for: key, text: now[1], index: 1))
+        XCTAssertEqual(PreparedAudioStore.preparedCount(for: key, units: now), 1)
+    }
+
+    // MARK: Migration from the position-addressed layout
+
+    /// Lay down a preparation the way the old layout did: `<key>-<hash>[-sN]`,
+    /// clips named by index, no text in the manifest.
+    private func writeLegacy(text: String, units: [String], suffix: String) throws -> URL {
+        let key = PreparedAudioStore.key(speechID: speechID, voice: "af_heart")
+        let name = "\(key)-\(PreparedAudioStore.hash(text))\(suffix)"
+        let dir = PreparedAudioStore.root.appendingPathComponent(name, isDirectory: true)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        var entries: [PreparedAudioStore.Manifest.Entry] = []
+        for index in units.indices {
+            FileManager.default.createFile(
+                atPath: dir.appendingPathComponent("\(index).wav").path,
+                contents: Data("audio \(index)".utf8)
+            )
+            entries.append(.init(index: index, duration: 1, words: []))
+        }
+        let manifest = PreparedAudioStore.Manifest(
+            textHash: PreparedAudioStore.hash(text), voice: "af_heart", entries: entries
+        )
+        try JSONEncoder().encode(manifest).write(to: dir.appendingPathComponent("manifest.json"))
+        return dir
+    }
+
+    /// The first layout had no length bound at all. A long unpunctuated block
+    /// was one unit then and several now; the prose around it is unchanged,
+    /// and must come across.
+    func testFirstLayoutPreparationIsCarriedForward() throws {
+        let block = (0..<30).map { "LINE \($0) WITH NO PUNCTUATION" }.joined(separator: "\n")
+        let text = "First sentence. Second sentence.\n\n" + block
+        let oldUnits = SentenceParser.parse(text, boundingSpokenLength: false).map(\.text)
+        let legacy = try writeLegacy(text: text, units: oldUnits, suffix: "")
+
+        let key = PreparedAudioStore.key(speechID: speechID, voice: "af_heart", text: text)
+        let now = SentenceParser.parse(text).map(\.text)
+
+        XCTAssertGreaterThan(now.count, oldUnits.count, "precondition: splitting did change")
+        XCTAssertNotNil(PreparedAudioStore.clip(for: key, text: "First sentence.", index: 0))
+        XCTAssertNotNil(PreparedAudioStore.clip(for: key, text: "Second sentence.", index: 1))
+        XCTAssertEqual(
+            PreparedAudioStore.preparedCount(for: key, units: now), 2,
+            "only the re-split block needs rendering again"
+        )
+        XCTAssertFalse(FileManager.default.fileExists(atPath: legacy.path), "migrated, then removed")
+    }
+
+    /// The generation that introduced today's splitting maps one to one.
+    func testThirdGenerationPreparationIsCarriedForwardWhole() throws {
+        let text = "One. Two. Three."
+        let units = SentenceParser.parse(text).map(\.text)
+        _ = try writeLegacy(text: text, units: units, suffix: "-s3")
+
+        let key = PreparedAudioStore.key(speechID: speechID, voice: "af_heart", text: text)
+        XCTAssertEqual(PreparedAudioStore.preparedCount(for: key, units: units), units.count)
+    }
+
+    /// Text recovered by re-splitting is only trustworthy for the SAME text.
+    /// An edited document's old preparation is left alone, not guessed at.
+    func testLegacyPreparationForEditedTextIsLeftAlone() throws {
+        let original = "One. Two. Three."
+        let legacy = try writeLegacy(
+            text: original, units: SentenceParser.parse(original).map(\.text), suffix: "-s3"
+        )
+        let edited = "One. Two, changed. Three."
+        let key = PreparedAudioStore.key(speechID: speechID, voice: "af_heart", text: edited)
+
+        XCTAssertEqual(
+            PreparedAudioStore.preparedCount(for: key, units: SentenceParser.parse(edited).map(\.text)), 0
+        )
+        XCTAssertTrue(FileManager.default.fileExists(atPath: legacy.path), "not ours to delete")
+    }
+
+    /// The 280-character generation never shipped and can't be reproduced.
+    func testUnreproducibleGenerationIsLeftAlone() throws {
+        let text = "One. Two."
+        let legacy = try writeLegacy(
+            text: text, units: SentenceParser.parse(text).map(\.text), suffix: "-s2"
+        )
+        let key = PreparedAudioStore.key(speechID: speechID, voice: "af_heart", text: text)
+        XCTAssertEqual(PreparedAudioStore.preparedCount(for: key, units: ["One.", "Two."]), 0)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: legacy.path))
     }
 
     func testPruneDropsPreparationsForDeletedSpeeches() throws {
@@ -136,10 +257,12 @@ final class PreparedAudioBufferTests: XCTestCase {
         let key = PreparedAudioStore.key(speechID: speechID, voice: voice, text: text)
         try PreparedAudioStore.prepare(key)
         var entries: [PreparedAudioStore.Manifest.Entry] = []
-        for index in sentences.indices {
-            let url = PreparedAudioStore.clipURL(for: key, index: index)
+        for (index, sentence) in sentences.enumerated() {
+            let url = PreparedAudioStore.clipURL(for: key, text: sentence)
             FileManager.default.createFile(atPath: url.path, contents: Data("audio".utf8))
-            entries.append(.init(index: index, duration: 2, words: []))
+            entries.append(.init(
+                index: index, duration: 2, words: [], text: sentence, file: url.lastPathComponent
+            ))
         }
         try PreparedAudioStore.save(
             .init(textHash: PreparedAudioStore.hash(text), voice: voice, entries: entries),
@@ -189,12 +312,10 @@ final class PreparedAudioBufferTests: XCTestCase {
         XCTAssertTrue(buffer.canMakeProgress)
     }
 
-    func testAKeyForDifferentTextDoesNotMatchPreparedAudio() throws {
+    /// Edited text re-renders rather than serving the old audio — now decided
+    /// per unit, by text, under the same key.
+    func testEditedTextIsRenderedNotServedStale() throws {
         let key = try makePrepared(voice: "af_heart", text: sentences.joined(separator: " "))
-        _ = key
-        let staleKey = PreparedAudioStore.key(
-            speechID: speechID, voice: "af_heart", text: "completely different text"
-        )
         let engine = CountingEngine()
         let buffer = RenderAheadBuffer(
             engine: engine, directory: directory,
@@ -203,14 +324,11 @@ final class PreparedAudioBufferTests: XCTestCase {
         )
 
         buffer.begin(.init(
-            speechID: speechID, sentences: sentences, voice: "af_heart",
-            rate: 1, preparedKey: staleKey
+            speechID: speechID, sentences: ["One, rewritten.", "Two.", "Three."],
+            voice: "af_heart", rate: 1, preparedKey: key
         ))
 
-        XCTAssertGreaterThan(
-            engine.renderCount, 0,
-            "edited text must re-render rather than serve the old audio"
-        )
+        XCTAssertEqual(engine.renderCount, 1, "only the rewritten unit should render")
     }
 }
 

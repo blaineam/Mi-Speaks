@@ -9,6 +9,61 @@ read-along highlighting, chapter navigation, and a free tier that finally lets
 someone evaluate the app before paying for it.
 
 
+### A prepared document stays prepared
+
+- **Prepared audio is now matched by the words each clip speaks, not by its
+  position.** It used to be filed under a key that hashed the whole document
+  and the version of the sentence splitter, so editing one word — or an update
+  that changed how text is divided into passages — silently discarded the
+  entire preparation, which can be an hour of rendering. Now an edit
+  re-prepares only the passages that changed, and a change to splitting
+  re-prepares only passages whose boundaries moved.
+- **Existing preparations are carried forward** the first time each document
+  is opened, rather than thrown away. Where the old files can't be matched to
+  today's text with certainty, they are left on disk untouched rather than
+  guessed at.
+- **"Ready — plays with the screen off" survives a relaunch.** It used to exist
+  only in the session that did the preparing, so a fully prepared document
+  offered "Prepare Full Document" again after any relaunch or update. The
+  reader now checks what is on disk, and a partly prepared document offers
+  Resume.
+
+### Tapping a new spot mid-read jumps there with Studio Voices
+
+- A tap while a passage was being prepared left the reader stuck until it was
+  paused and restarted. The jump asked for the new passage while the old one
+  was still being generated, which was refused; the old one then finished,
+  saw it was no longer wanted, and discarded itself without asking for the new
+  one. Nothing ever did. The discarded work now hands straight over to the new
+  position, so tapping around a PDF mid-read works the way it does with system
+  voices.
+
+### Lock screen and Control Center
+
+- **Cover art.** The app icon now shows instead of an empty square, and
+  the title is the chapter being read (or the document's first line) rather
+  than just "Mi Speaks".
+- **Skip by chapter.** For documents with chapters, the skip buttons move to
+  the next chapter, or back — to the start of the current chapter, then to the
+  one before on a second press, the way a music player does. Without chapters
+  they stay greyed out rather than doing nothing.
+- Playback controls were registered again on every Play, so after a few plays
+  one tap on the lock screen's pause fired pause several times. They are now
+  registered once.
+
+### Landscape
+
+- On a phone held sideways, the large logo header is replaced by a small mark
+  in the control row, the top controls match the size of the transport row,
+  and the reading text no longer draws underneath the controls.
+
+### Launch no longer waits on the speech service
+
+- Checking whether to suggest better voices asked the system for its voice
+  list on the main thread during the first frame. That call waits until the
+  speech service answers, so when the service was slow the app did not finish
+  launching. It now runs in the background.
+
 ### Studio Voices actually play in the shipping build
 
 - **Every Release build had Studio Voices switched off, with no way to turn

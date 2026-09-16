@@ -117,18 +117,34 @@ struct ContentView: View {
     @AppStorage(SpeakEasy.selectedVoiceDefaultsKey) private var selectedVoiceName: String = ""
     @SceneStorage("ContentView.playbackPosition") private var savedPlaybackPosition: Int = 0
     @SceneStorage("ContentView.currentSpeechId") private var savedSpeechId: String = ""
-    
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
+
+    /// A phone on its side. Everything in the chrome was sized for portrait —
+    /// a 75pt logo header plus two rows of large controls — which left a
+    /// landscape iPhone a sliver of text, and the text drew under the controls.
+    private var isCompactHeight: Bool { verticalSizeClass == .compact }
+
     var body: some View {
-        VStack {
-            HStack {
-                Image(
-                    uiImage: #imageLiteral(resourceName: "Logo.png")).resizable().scaledToFit()
-                    .frame(maxWidth: 75)
-                Text("Mi Speaks")
-                    .font(.largeTitle)
+        VStack(spacing: isCompactHeight ? 4 : nil) {
+            // The logo header is portrait-only; in landscape a small mark sits
+            // in the control row instead.
+            if !isCompactHeight {
+                HStack {
+                    Image(
+                        uiImage: #imageLiteral(resourceName: "Logo.png")).resizable().scaledToFit()
+                        .frame(maxWidth: 75)
+                    Text("Mi Speaks")
+                        .font(.largeTitle)
+                }
+                .font(.title)
             }
-            .font(.title)
             HStack {
+                if isCompactHeight {
+                    Image(uiImage: #imageLiteral(resourceName: "Logo.png"))
+                        .resizable().scaledToFit()
+                        .frame(width: 28, height: 28)
+                        .accessibilityLabel("Mi Speaks")
+                }
                 Spacer()
                 Button {
                     // The library is open to everyone — free keeps up to
@@ -142,13 +158,13 @@ struct ContentView: View {
                     self.speechesView.toggle()
                 } label: {
                     Image(systemName: "list.bullet.rectangle.portrait")
-                }.padding(10).glassEffect(.regular, in: .circle)
+                }.padding(topRowPadding).glassEffect(.regular, in: .circle)
                 Spacer()
                 Button {
                     self.openFile.toggle()
                 } label: {
                     Image(systemName: "doc.richtext")
-                }.padding(10).glassEffect(.regular, in: .circle)
+                }.padding(topRowPadding).glassEffect(.regular, in: .circle)
                 Spacer()
                 PhotosPicker(
                     selection: $selectedItems,
@@ -156,7 +172,7 @@ struct ContentView: View {
                     photoLibrary: .shared()
                 ) {
                     Image(systemName: "text.viewfinder")
-                }.padding(10).glassEffect(.regular, in: .circle)
+                }.padding(topRowPadding).glassEffect(.regular, in: .circle)
                 Spacer()
                 if !spek.speech.isEmpty {
                     Button(action: {
@@ -180,7 +196,7 @@ struct ContentView: View {
                         }
                     }) {
                         Image(systemName: editText ? "text.alignleft" : "square.and.pencil")
-                    }.padding(10).glassEffect(.regular, in: .circle)
+                    }.padding(topRowPadding).glassEffect(.regular, in: .circle)
                     Spacer()
                 }
                 Button {
@@ -194,10 +210,10 @@ struct ContentView: View {
                     speechSelected = false
                 } label: {
                     Image(systemName: "trash")
-                }.padding(10).glassEffect(.regular, in: .circle)
+                }.padding(topRowPadding).glassEffect(.regular, in: .circle)
                 Spacer()
             }
-            .font(.title)
+            .font(isCompactHeight ? .title3 : .title)
             if needsBetterVoice && !didDismissVoiceBanner && !StudioVoiceStore.isModelInstalled {
                 betterVoicesBanner
             }
@@ -244,7 +260,7 @@ struct ContentView: View {
                                 }
                             }
                             .padding()
-                            }.disabled(true).scrollClipDisabled(true)
+                            }.disabled(true).scrollClipDisabled(!isCompactHeight)
                                 .ignoresSafeArea(edges: [.top, .bottom])
                         .onChange(of: spek.currentSentenceIndex) { _, newIndex in
                             // Debounce the scroll to prevent multiple updates per frame
@@ -535,6 +551,16 @@ struct ContentView: View {
             // Instant: mid-speech, the current sentence restarts in the new
             // voice (also fires when the Set Voice intent writes defaults).
             spek.applyVoiceChange(named: newName)
+            // Preparation is per voice: a "Ready" for the previous voice would
+            // be a lie about this one. A run in progress is left to finish.
+            if !preparer.isRunning { preparer.reset() }
+        }
+        .task(id: "\(spek.speechId.uuidString)|\(selectedVoiceName)|\(spek.speech.utf16.count)") {
+            // Say what is already prepared on disk. Debounced, because the
+            // text length changes on every keystroke in the editor.
+            try? await Task.sleep(for: .milliseconds(400))
+            guard !Task.isCancelled else { return }
+            preparer.restore(speechID: spek.speechId, text: spek.speech, voice: selectedVoiceName)
         }
         .task(id: selectedVoiceName) {
             // Warm the Studio engine as soon as we know the selected voice, not
@@ -615,6 +641,17 @@ struct ContentView: View {
                     didStartEditing = true
                 }
             }
+        }
+        .onChange(of: pdfStructure, initial: true) { _, structure in
+            // The lock screen's skip buttons move by chapter. Top level only:
+            // an outline's sub-sections would make "next" crawl.
+            let chapters = structure?.chapters ?? []
+            let topLevel = chapters.map(\.level).min()
+            spek.setChapters(
+                chapters
+                    .filter { $0.level == topLevel }
+                    .map { (title: $0.title, location: $0.location) }
+            )
         }
         .onChange(of: entitlementManager.hasPremium) { _, hasPremium in
             if hasPremium {
@@ -876,6 +913,9 @@ struct ContentView: View {
         }
     }
     
+    /// Portrait keeps the large top row; landscape matches the transport row.
+    private var topRowPadding: CGFloat { isCompactHeight ? 8 : 10 }
+
     /// Everything the Studio voice has to say about itself, in ONE row, next to
     /// the transport — because all of it is about playback, and none of it is a
     /// primary action.
@@ -1061,17 +1101,29 @@ struct ContentView: View {
         .padding(.bottom, 4)
     }
 
-    /// Recompute whether the "better voices" banner should show. Cheap, and
-    /// re-run when the installed voice list changes so the banner disappears
-    /// the moment a Premium voice finishes downloading.
+    /// Recompute whether the "better voices" banner should show. Re-run when
+    /// the installed voice list changes so the banner disappears the moment a
+    /// Premium voice finishes downloading.
+    ///
+    /// Off the main thread. `speechVoices()` is a synchronous round trip to the
+    /// speech service and blocks on a semaphore until it answers; this ran in
+    /// the first frame's `onAppear`, so when the service was slow the app never
+    /// finished launching. That is what hung the test runner ("hung before
+    /// establishing connection") and the UI tests ("Wait for app to idle") on
+    /// the simulator, and on a phone it is watchdog-kill territory.
     private func refreshVoiceQualityBanner() {
-        let installed = AVSpeechSynthesisVoice.speechVoices()
-        guard !installed.isEmpty else { return }
-        needsBetterVoice = !VoiceCatalog.hasHighQualityVoice(
-            in: installed,
-            localeIdentifier: VoiceCatalog.preferredLanguageIdentifier(),
-            personalVoicesAllowed: VoiceCatalog.personalVoicesAuthorized
-        )
+        let locale = VoiceCatalog.preferredLanguageIdentifier()
+        let personalAllowed = VoiceCatalog.personalVoicesAuthorized
+        DispatchQueue.global(qos: .utility).async {
+            let installed = AVSpeechSynthesisVoice.speechVoices()
+            guard !installed.isEmpty else { return }
+            let needsBetter = !VoiceCatalog.hasHighQualityVoice(
+                in: installed,
+                localeIdentifier: locale,
+                personalVoicesAllowed: personalAllowed
+            )
+            DispatchQueue.main.async { needsBetterVoice = needsBetter }
+        }
     }
 
     /// Whether the speech on screen is already a library entry. This — not

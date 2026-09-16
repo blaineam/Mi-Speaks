@@ -78,6 +78,40 @@ final class RenderAheadBufferTests: XCTestCase {
         )
     }
 
+    /// Tapping a new spot while a render is in flight must render the new
+    /// spot once that render finishes.
+    ///
+    /// On device this stuck the reader until Play was pressed again: the seek's
+    /// `begin()` found a render in flight and scheduled nothing, and the
+    /// in-flight render, finding itself stale, discarded its result and
+    /// returned WITHOUT pumping — so nothing ever asked for the new position.
+    func testSeekWhileARenderIsInFlightRendersTheNewPosition() {
+        let scheduler = ManualRenderScheduler()
+        let seekable = RenderAheadBuffer(
+            engine: engine,
+            directory: directory,
+            configuration: .init(lookaheadSeconds: 12, maxClipsAhead: 10, retainBehind: 2),
+            scheduler: scheduler
+        )
+        defer { seekable.stop() }
+        let req = request()
+
+        seekable.begin(req, startingAt: 0)
+        XCTAssertEqual(scheduler.pendingCount, 1, "sentence 0 is in flight")
+
+        // The tap: jump far ahead while sentence 0 is still rendering.
+        seekable.begin(req, startingAt: 30)
+
+        // Sentence 0 finishes (stale) and everything it queues runs.
+        scheduler.drain()
+
+        XCTAssertNotNil(
+            seekable.clip(at: 30),
+            "the tapped position was never rendered — rendered: \(engine.rendered)"
+        )
+        XCTAssertNil(seekable.clip(at: 0), "the stale render must not land in the new buffer")
+    }
+
     func testFillsAheadUpToTheLookaheadWindow() {
         buffer.begin(request())
         // 12s window at 3s per clip = 4 clips.

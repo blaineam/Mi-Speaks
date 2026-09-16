@@ -262,9 +262,12 @@ final class RenderAheadBuffer: @unchecked Sendable {
             guard !working, let request, let next = nextIndexToRender(for: request) else {
                 lock.unlock(); break
             }
+            // By the unit's TEXT: prepared audio stays valid across edits
+            // elsewhere in the document and across changes to how it's split.
             guard let key = request.preparedKey,
-                  let manifest = PreparedAudioStore.manifest(for: key),
-                  let prepared = PreparedAudioStore.clip(for: key, index: next, manifest: manifest)
+                  let prepared = PreparedAudioStore.clip(
+                    for: key, text: request.sentences[next], index: next
+                  )
             else { lock.unlock(); break }
             clips[next] = prepared
             lock.unlock()
@@ -351,6 +354,13 @@ final class RenderAheadBuffer: @unchecked Sendable {
         if stale {
             lock.unlock()
             if let result { try? FileManager.default.removeItem(at: result.url) }
+            // And then START the new generation's work. The seek that made this
+            // stale called `pump()` while this render held `working`, so it
+            // scheduled nothing; returning here without pumping left the
+            // buffer idle with the new position never requested. On device a
+            // tap mid-read stuck the reader until Play was pressed again. The
+            // scheduler is asynchronous, so this cannot recurse.
+            pump()
             return
         }
         if let result {

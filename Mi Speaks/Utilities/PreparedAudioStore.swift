@@ -12,9 +12,17 @@
 //  renders a whole document up front and keeps it, so the buffer can find it
 //  already done.
 //
-//  Keyed by speech AND voice AND text: changing any of those invalidates the
-//  audio, and serving a clip rendered from text the user has since edited
-//  would be worse than re-rendering it.
+//  Stored per speech and voice, and each clip is found by the exact TEXT it
+//  speaks rather than by its position. A clip is only ever served for text
+//  identical to what it was rendered from, so an edited passage is simply
+//  re-rendered — and everything else survives.
+//
+//  It used to be addressed by position, under a key that also hashed the whole
+//  document and carried a "split generation". Correct, but ruinous: changing
+//  how text is divided into units, or editing one word, orphaned the ENTIRE
+//  preparation — an hour of foreground rendering — with nothing on screen to
+//  say so. An app update that touched sentence splitting would have done that
+//  to every user. `migrateLegacy` carries those old preparations forward.
 //
 
 import Foundation
@@ -24,9 +32,17 @@ enum PreparedAudioStore {
     /// One clip's timings, stored next to the audio.
     struct Manifest: Codable, Equatable {
         struct Entry: Codable, Equatable {
+            /// Where the unit sat when it was rendered. Informational only for
+            /// entries that carry `text`; lookups go by text.
             let index: Int
             let duration: TimeInterval
             let words: [SpokenWord]
+            /// The exact unit text this clip speaks. Nil only in manifests
+            /// written before audio was addressed by text.
+            var text: String? = nil
+            /// The clip's filename in the preparation's directory. Nil means
+            /// the pre-text layout, `<index>.wav`.
+            var file: String? = nil
         }
         var textHash: String
         var voice: String
@@ -39,17 +55,19 @@ enum PreparedAudioStore {
     }
 
     /// Short, stable, filename-safe key for a document + voice pairing.
-    /// Bumped whenever sentence splitting changes.
     ///
-    /// A manifest records clips BY SENTENCE INDEX, and the key only hashed the
-    /// text — so changing how text is divided would leave old entries mapping
-    /// index 5 to a different sentence entirely, and prepared audio would play
-    /// the wrong words with nothing amiss. Old manifests simply stop matching.
-    private static let splitGeneration = 3
+    /// Deliberately NOT derived from the text or from how the text is split:
+    /// see the file comment. Correctness comes from matching each clip's text.
+    static func key(speechID: UUID, voice: String) -> String {
+        "\(speechID.uuidString)-\(voice.replacingOccurrences(of: ",", with: "+"))"
+    }
 
+    /// The key for a document as it reads now, after carrying forward anything
+    /// prepared for it under the older, position-addressed layout.
     static func key(speechID: UUID, voice: String, text: String) -> String {
-        let voiceKey = voice.replacingOccurrences(of: ",", with: "+")
-        return "\(speechID.uuidString)-\(voiceKey)-\(hash(text))-s\(splitGeneration)"
+        let key = key(speechID: speechID, voice: voice)
+        migrateLegacy(into: key, voice: voice, text: text)
+        return key
     }
 
     /// Cheap content hash. Not cryptographic — it only has to notice that the
@@ -66,8 +84,15 @@ enum PreparedAudioStore {
         root.appendingPathComponent(key, isDirectory: true)
     }
 
+    /// The pre-text layout's filename. Kept for migration and its tests.
     static func clipURL(for key: String, index: Int) -> URL {
         directory(for: key).appendingPathComponent("\(index).wav")
+    }
+
+    /// Where the clip for a unit of text lives. Identical text shares a clip,
+    /// which is correct — it is the same audio.
+    static func clipURL(for key: String, text: String) -> URL {
+        directory(for: key).appendingPathComponent("\(hash(text)).wav")
     }
 
     static func manifestURL(for key: String) -> URL {
@@ -82,21 +107,137 @@ enum PreparedAudioStore {
     static func save(_ manifest: Manifest, for key: String) throws {
         try prepare(key)
         try JSONEncoder().encode(manifest).write(to: manifestURL(for: key), options: .atomic)
+        invalidate(key)
     }
 
-    /// A clip is usable only when both the audio and its timings are present.
-    static func clip(for key: String, index: Int, manifest: Manifest) -> RenderedClip? {
-        guard let entry = manifest.entries.first(where: { $0.index == index }) else { return nil }
-        let url = clipURL(for: key, index: index)
+    // MARK: - Lookup by text
+
+    /// text → entry, per key. The buffer asks once per unit while a document
+    /// plays, and decoding a thousand-entry manifest each time is wasteful.
+    /// Cleared on every write, so a preparation running alongside playback is
+    /// picked up as it saves.
+    nonisolated(unsafe) private static var tables: [String: [String: Manifest.Entry]] = [:]
+    private static let tablesLock = NSLock()
+
+    private static func table(for key: String) -> [String: Manifest.Entry] {
+        tablesLock.lock()
+        if let cached = tables[key] { tablesLock.unlock(); return cached }
+        tablesLock.unlock()
+        var table: [String: Manifest.Entry] = [:]
+        for entry in manifest(for: key)?.entries ?? [] {
+            if let text = entry.text { table[text] = entry }
+        }
+        tablesLock.lock(); tables[key] = table; tablesLock.unlock()
+        return table
+    }
+
+    private static func invalidate(_ key: String? = nil) {
+        tablesLock.lock(); defer { tablesLock.unlock() }
+        if let key { tables[key] = nil } else { tables.removeAll() }
+    }
+
+    /// The prepared clip for this exact text, reported at `index` — the unit's
+    /// position NOW, which need not be where it was when rendered. Usable only
+    /// when both the audio and its timings are present.
+    static func clip(for key: String, text: String, index: Int) -> RenderedClip? {
+        guard let entry = table(for: key)[text] else { return nil }
+        let url = directory(for: key)
+            .appendingPathComponent(entry.file ?? "\(entry.index).wav")
         guard (try? url.checkResourceIsReachable()) == true else { return nil }
         return RenderedClip(
             sentenceIndex: index, url: url, duration: entry.duration, words: entry.words
         )
     }
 
-    /// How complete a preparation is, for a progress label.
+    /// Whether this text already has prepared audio.
+    static func hasClip(for key: String, text: String) -> Bool {
+        table(for: key)[text] != nil
+    }
+
+    /// How many of `units` are prepared, for "Ready" and "Paused at N of M".
+    static func preparedCount(for key: String, units: [String]) -> Int {
+        let table = table(for: key)
+        return units.reduce(0) { $0 + (table[$1] == nil ? 0 : 1) }
+    }
+
+    /// Raw entry count, for storage accounting.
     static func preparedCount(for key: String) -> Int {
         manifest(for: key)?.entries.count ?? 0
+    }
+
+    // MARK: - Migration
+
+    /// Carry preparations made under the position-addressed layout into `key`.
+    ///
+    /// Those live in sibling directories named `<key>-<texthash>` (the first
+    /// layout) or `<key>-<texthash>-s<N>` and record clips only BY INDEX, so
+    /// the text each clip speaks has to be recovered by splitting the document
+    /// the way that layout did. That is only sound when the document is
+    /// byte-identical to the one prepared — the stored hash says so — and when
+    /// the splitting can be reproduced:
+    ///
+    ///  - no suffix: sentence punctuation only, no length bound
+    ///  - `s3`: today's splitting, which that generation introduced
+    ///  - `s2`: a 280-character bound that never shipped; not reproducible,
+    ///    so left alone rather than guessed at
+    ///
+    /// Anything that can't be recovered safely stays on disk untouched. Moved
+    /// clips are renamed to the text layout, and an emptied legacy directory
+    /// is removed.
+    static func migrateLegacy(into key: String, voice: String, text: String) {
+        let prefix = key + "-"
+        guard let siblings = try? FileManager.default.contentsOfDirectory(
+            at: root, includingPropertiesForKeys: nil
+        ) else { return }
+        let legacy = siblings.filter { $0.lastPathComponent.hasPrefix(prefix) }
+        guard !legacy.isEmpty else { return }
+
+        let currentHash = hash(text)
+        var target = manifest(for: key)
+            ?? Manifest(textHash: currentHash, voice: voice, entries: [])
+        var known = Set(target.entries.compactMap(\.text))
+        var moved = false
+
+        for directory in legacy {
+            let parts = directory.lastPathComponent.dropFirst(prefix.count).split(separator: "-")
+            let generation = parts.count > 1 ? Int(parts[1].dropFirst()) : 1
+            guard let data = try? Data(contentsOf: directory.appendingPathComponent("manifest.json")),
+                  let old = try? JSONDecoder().decode(Manifest.self, from: data),
+                  old.textHash == currentHash
+            else { continue }
+
+            let units: [String]
+            switch generation {
+            case 1: units = SentenceParser.parse(text, boundingSpokenLength: false).map(\.text)
+            case 3: units = SentenceParser.parse(text).map(\.text)
+            default: continue
+            }
+
+            try? prepare(key)
+            for entry in old.entries where entry.index < units.count {
+                let unit = units[entry.index]
+                let source = directory.appendingPathComponent(entry.file ?? "\(entry.index).wav")
+                guard !known.contains(unit),
+                      (try? source.checkResourceIsReachable()) == true
+                else { continue }
+                let destination = clipURL(for: key, text: unit)
+                try? FileManager.default.removeItem(at: destination)
+                guard (try? FileManager.default.moveItem(at: source, to: destination)) != nil
+                else { continue }
+                target.entries.append(.init(
+                    index: entry.index, duration: entry.duration, words: entry.words,
+                    text: unit, file: destination.lastPathComponent
+                ))
+                known.insert(unit)
+                moved = true
+            }
+            try? FileManager.default.removeItem(at: directory)
+        }
+
+        if moved {
+            target.textHash = currentHash
+            try? save(target, for: key)
+        }
     }
 
     static func prepare(_ key: String) throws {
@@ -112,10 +253,12 @@ enum PreparedAudioStore {
 
     static func remove(key: String) {
         try? FileManager.default.removeItem(at: directory(for: key))
+        invalidate(key)
     }
 
     static func removeAll() {
         try? FileManager.default.removeItem(at: root)
+        invalidate()
     }
 
     /// Drop preparations for speeches that no longer exist, and any stale
@@ -133,6 +276,7 @@ enum PreparedAudioStore {
                 continue
             }
         }
+        invalidate()
     }
 
     static var totalBytes: Int64 {
