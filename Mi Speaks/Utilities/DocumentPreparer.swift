@@ -109,6 +109,12 @@ final class DocumentPreparer: ObservableObject {
                 var manifest = PreparedAudioStore.manifest(for: key)
                     ?? .init(textHash: PreparedAudioStore.hash(text), voice: voice, entries: [])
                 manifest.textHash = PreparedAudioStore.hash(text)
+                // Drop entries whose audio has gone, so they are rendered again
+                // rather than skipped as done.
+                manifest.entries.removeAll { entry in
+                    guard let text = entry.text else { return false }
+                    return !PreparedAudioStore.hasClip(for: key, text: text)
+                }
                 // Identical units share one clip, so progress counts units,
                 // not renders.
                 let occurrences = Dictionary(sentences.map { ($0, 1) }, uniquingKeysWith: +)

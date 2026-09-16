@@ -11,6 +11,15 @@ someone evaluate the app before paying for it.
 
 ### A prepared document stays prepared
 
+- **Listening to a prepared document no longer deletes its preparation.**
+  While playing, the reader frees passages it has moved past — and for a
+  prepared document those were the preparation's own files. Every passage you
+  listened to lost its prepared audio, so skipping back to one found nothing
+  and stalled, and a "prepared" document gradually needed preparing again. The
+  reader now only deletes audio it generated itself, and a passage whose audio
+  is missing is no longer counted as prepared: it is offered for preparation
+  again, and the lock screen won't skip to it in the meantime.
+
 - **Prepared audio is now matched by the words each clip speaks, not by its
   position.** It used to be filed under a key that hashed the whole document
   and the version of the sentence splitter, so editing one word — or an update

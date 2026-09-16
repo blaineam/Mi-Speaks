@@ -123,9 +123,16 @@ enum PreparedAudioStore {
         tablesLock.lock()
         if let cached = tables[key] { tablesLock.unlock(); return cached }
         tablesLock.unlock()
+        // Only entries whose audio is actually on disk. A manifest can outlive
+        // a file — the buffer used to delete prepared clips during playback —
+        // and trusting it made "prepared" a lie: skips were allowed to
+        // passages with no audio, and preparing again skipped them.
         var table: [String: Manifest.Entry] = [:]
+        let folder = directory(for: key)
         for entry in manifest(for: key)?.entries ?? [] {
-            if let text = entry.text { table[text] = entry }
+            guard let text = entry.text else { continue }
+            let file = folder.appendingPathComponent(entry.file ?? "\(entry.index).wav")
+            if FileManager.default.fileExists(atPath: file.path) { table[text] = entry }
         }
         tablesLock.lock(); tables[key] = table; tablesLock.unlock()
         return table

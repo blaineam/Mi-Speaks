@@ -174,9 +174,7 @@ final class RenderAheadBuffer: @unchecked Sendable {
         let cutoff = index - configuration.retainBehind
         let stale = clips.keys.filter { $0 < cutoff }
         for key in stale {
-            if let clip = clips.removeValue(forKey: key) {
-                try? FileManager.default.removeItem(at: clip.url)
-            }
+            if let clip = clips.removeValue(forKey: key) { discard(clip.url) }
         }
         lock.unlock()
         pump()
@@ -370,7 +368,7 @@ final class RenderAheadBuffer: @unchecked Sendable {
         let stale = currentGeneration != generation
         if stale {
             lock.unlock()
-            if let result { try? FileManager.default.removeItem(at: result.url) }
+            if let result { discard(result.url) }
             // And then START the new generation's work. The seek that made this
             // stale called `pump()` while this render held `working`, so it
             // scheduled nothing; returning here without pumping left the
@@ -417,6 +415,19 @@ final class RenderAheadBuffer: @unchecked Sendable {
             count += 1
         }
         return nil
+    }
+
+    /// Delete a clip file ONLY if this buffer made it.
+    ///
+    /// Clips served from a preparation point at the preparation's own files.
+    /// Eviction behind the playhead used to delete whatever URL a clip had, so
+    /// listening to a prepared document deleted its prepared audio passage by
+    /// passage: a skip back to a passage already heard found its file gone and
+    /// stalled, and a "prepared" document quietly needed preparing again.
+    private func discard(_ url: URL) {
+        let own = directory.standardizedFileURL.path
+        guard url.standardizedFileURL.path.hasPrefix(own + "/") else { return }
+        try? FileManager.default.removeItem(at: url)
     }
 
     private func purgeDirectory() {

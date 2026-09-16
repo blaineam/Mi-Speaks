@@ -418,6 +418,51 @@ final class PreparedAudioWhileRenderingTests: XCTestCase {
         XCTAssertFalse(buffer.canMakeProgress, "should report running out, not wait forever")
     }
 
+    /// The deletion bug. Playing a prepared document past its first passages
+    /// must leave every prepared file in place — they belong to the
+    /// preparation, not the buffer.
+    func testPlayingThroughAPreparedDocumentKeepsItsFiles() throws {
+        let key = PreparedAudioStore.key(speechID: speechID, voice: "af_heart")
+        try PreparedAudioStore.prepare(key)
+        let many = (0..<8).map { "Passage number \($0)." }
+        var entries: [PreparedAudioStore.Manifest.Entry] = []
+        for (index, unit) in many.enumerated() {
+            let url = PreparedAudioStore.clipURL(for: key, text: unit)
+            FileManager.default.createFile(atPath: url.path, contents: Data("a".utf8))
+            entries.append(.init(index: index, duration: 1, words: [], text: unit, file: url.lastPathComponent))
+        }
+        try PreparedAudioStore.save(.init(textHash: "h", voice: "af_heart", entries: entries), for: key)
+
+        let buffer = RenderAheadBuffer(
+            engine: HeldEngine(), directory: directory,
+            configuration: .init(lookaheadSeconds: 3, maxClipsAhead: 3, retainBehind: 1),
+            scheduler: ImmediateRenderScheduler()
+        )
+        defer { buffer.stop() }
+        buffer.begin(.init(
+            speechID: speechID, sentences: many, voice: "af_heart", rate: 1, preparedKey: key
+        ))
+        for index in 1..<many.count { buffer.advance(to: index) }
+
+        for unit in many {
+            XCTAssertTrue(
+                FileManager.default.fileExists(atPath: PreparedAudioStore.clipURL(for: key, text: unit).path),
+                "playback deleted the prepared audio for \(unit)"
+            )
+        }
+        XCTAssertNotNil(PreparedAudioStore.clip(for: key, text: many[0], index: 0), "a skip back must still find it")
+    }
+
+    /// A manifest entry whose file is gone is not prepared — for the skip
+    /// guard, for "Ready", and for preparing again.
+    func testAnEntryWithoutItsFileDoesNotCountAsPrepared() throws {
+        let key = try prepareAllButOne()
+        try FileManager.default.removeItem(at: PreparedAudioStore.clipURL(for: key, text: units[0]))
+
+        XCTAssertFalse(PreparedAudioStore.hasClip(for: key, text: units[0]))
+        XCTAssertEqual(PreparedAudioStore.preparedCount(for: key, units: units), 1)
+    }
+
     /// Starting mid-passage keeps the read head where it was put.
     func testEnteringAUnitKeepsAPositionInsideIt() {
         let unit = NSRange(location: 100, length: 50)
