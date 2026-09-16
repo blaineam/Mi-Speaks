@@ -35,7 +35,10 @@ import Foundation
 import Kokoro
 import Misaki
 import MLX
+import OSLog
 import UIKit
+
+private let timingLog = Logger(subsystem: "com.blaineam.Mi-Speaks", category: "timing")
 
 final class KokoroSpeechEngine: SpeechEngine {
 
@@ -122,14 +125,38 @@ final class KokoroSpeechEngine: SpeechEngine {
     /// first tap of Play. Blocking; call off the main thread.
     @discardableResult
     func warmUp() throws -> TimeInterval {
+        try warmUp(voice: StudioVoice.default)
+    }
+
+    /// Warm for the voice that will actually be used.
+    ///
+    /// This used to warm `.american` unconditionally, so selecting a British
+    /// voice left its 12 MB lexicon to be parsed on the RENDER path — a second
+    /// cold start, in front of someone who had just pressed Play and was
+    /// already waiting.
+    @discardableResult
+    func warmUp(voice: String) throws -> TimeInterval {
         guard Self.isSupported else { throw SpeechEngineError.notPermittedRightNow }
         renderLock.lock(); defer { renderLock.unlock() }
         let started = Date()
-        let (model, voices, g2p) = try loaded(for: .american)
+        let accent = StudioVoice.accent(of: voice)
+        let (model, voices, g2p) = try loaded(for: accent)
+        var mark = Date()
         // A one-word forward is enough to force kernel compilation.
-        let style = try voices.styleVector(for: StudioVoice.default, phonemeCount: 8)
+        let warmVoice = StudioVoice.components(of: voice).first?.id ?? StudioVoice.default
+        let style = try voices.styleVector(for: warmVoice, phonemeCount: 8)
         _ = try model.forward(phonemes: g2p("Ready.").phonemes, refS: style, speed: 1.0)
         MLX.Memory.clearCache()
+        timingLog.notice(
+            "warm-up forward \(Int(Date().timeIntervalSince(mark) * 1000))ms, total \(Int(Date().timeIntervalSince(started) * 1000))ms for \(accent.rawValue, privacy: .public)"
+        )
+        #if DEBUG
+        StudioTiming.mark(
+            "warm-up done",
+            "\(accent.rawValue) forward \(Int(Date().timeIntervalSince(mark) * 1000))ms total \(Int(Date().timeIntervalSince(started) * 1000))ms"
+        )
+        #endif
+        mark = Date()
         return Date().timeIntervalSince(started)
     }
 
@@ -142,6 +169,13 @@ final class KokoroSpeechEngine: SpeechEngine {
         to url: URL
     ) throws -> RenderedClip {
         let trimmed = sentence.trimmingCharacters(in: .whitespacesAndNewlines)
+        #if DEBUG
+        let renderBegan = Date()
+        StudioTiming.mark("render requested", "\(voice) \(trimmed.prefix(28))…")
+        defer {
+            StudioTiming.mark("render returned", "\(Int(Date().timeIntervalSince(renderBegan) * 1000))ms")
+        }
+        #endif
         guard !trimmed.isEmpty else { throw SpeechEngineError.emptyText }
         guard Self.isSupported else {
             throw SpeechEngineError.renderFailed(
@@ -160,7 +194,14 @@ final class KokoroSpeechEngine: SpeechEngine {
         // Serialise here rather than asking every caller to co-operate: the
         // render-ahead buffer, Prepare for Offline and the voice previewer are
         // independent of each other and all legitimately want to render.
+        #if DEBUG
+        let lockWait = Date()
+        #endif
         renderLock.lock(); defer { renderLock.unlock() }
+        #if DEBUG
+        let waited = Int(Date().timeIntervalSince(lockWait) * 1000)
+        if waited > 50 { StudioTiming.mark("waited for render lock", "\(waited)ms") }
+        #endif
         // Re-check after waiting — the app may have been backgrounded while
         // this render sat in the queue, and submitting then is fatal.
         guard foreground.isActive else { throw SpeechEngineError.notPermittedRightNow }
@@ -255,14 +296,36 @@ final class KokoroSpeechEngine: SpeechEngine {
             // at which it is safe: a device, with weights on disk.
             MLX.Memory.cacheLimit = Self.gpuCacheLimit
         }
-        let model = try existing.0 ?? KModel(
-            configURL: StudioVoiceStore.configURL,
-            weightsURL: StudioVoiceStore.weightsURL
-        )
+        var mark = Date()
+        let model: KModel
+        if let existingModel = existing.0 {
+            model = existingModel
+        } else {
+            model = try KModel(
+                configURL: StudioVoiceStore.configURL,
+                weightsURL: StudioVoiceStore.weightsURL
+            )
+            timingLog.notice("weights loaded in \(Int(Date().timeIntervalSince(mark) * 1000))ms")
+            #if DEBUG
+            StudioTiming.mark("weights loaded", "\(Int(Date().timeIntervalSince(mark) * 1000))ms")
+            #endif
+            mark = Date()
+        }
         let voices = existing.1 ?? VoiceLoader(
             baseDirectory: StudioVoiceStore.voicesDirectory, enableDownload: false
         )
-        let g2p = try existing.2 ?? G2P(british: accent.isBritish, unk: Self.unknownMarker)
+        let g2p: G2P
+        if let existingG2P = existing.2 {
+            g2p = existingG2P
+        } else {
+            g2p = try G2P(british: accent.isBritish, unk: Self.unknownMarker)
+            timingLog.notice(
+                "\(accent.rawValue, privacy: .public) lexicon loaded in \(Int(Date().timeIntervalSince(mark) * 1000))ms"
+            )
+            #if DEBUG
+            StudioTiming.mark("lexicon loaded", "\(accent.rawValue) \(Int(Date().timeIntervalSince(mark) * 1000))ms")
+            #endif
+        }
 
         lock.lock()
         self.model = model

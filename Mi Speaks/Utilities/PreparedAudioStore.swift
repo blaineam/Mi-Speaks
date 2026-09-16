@@ -39,9 +39,17 @@ enum PreparedAudioStore {
     }
 
     /// Short, stable, filename-safe key for a document + voice pairing.
+    /// Bumped whenever sentence splitting changes.
+    ///
+    /// A manifest records clips BY SENTENCE INDEX, and the key only hashed the
+    /// text — so changing how text is divided would leave old entries mapping
+    /// index 5 to a different sentence entirely, and prepared audio would play
+    /// the wrong words with nothing amiss. Old manifests simply stop matching.
+    private static let splitGeneration = 2
+
     static func key(speechID: UUID, voice: String, text: String) -> String {
         let voiceKey = voice.replacingOccurrences(of: ",", with: "+")
-        return "\(speechID.uuidString)-\(voiceKey)-\(hash(text))"
+        return "\(speechID.uuidString)-\(voiceKey)-\(hash(text))-s\(splitGeneration)"
     }
 
     /// Cheap content hash. Not cryptographic — it only has to notice that the

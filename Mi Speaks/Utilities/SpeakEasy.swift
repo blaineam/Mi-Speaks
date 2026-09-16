@@ -456,6 +456,9 @@ internal final class SpeakEasy: NSObject, ObservableObject {
     }
 
     internal func speak(_ voice: String) {
+        #if DEBUG
+        StudioTiming.mark("PLAY pressed", voice)
+        #endif
         do {
             // Reset stopping flag when starting playback
             self.isStopping = false
@@ -961,6 +964,13 @@ internal final class SpeakEasy: NSObject, ObservableObject {
     /// dictionary parse, and the one-time ~4.8s Metal shader compile. That is
     /// the ten-second silence after pressing Play.
     func prepareStudioVoiceIfNeeded(_ voice: String) {
+        #if DEBUG
+        if hasWarmedStudio {
+            StudioTiming.mark("warm-up skipped", "already warmed, voice \(voice)")
+        } else {
+            StudioTiming.mark("warm-up requested", voice)
+        }
+        #endif
         guard !hasWarmedStudio,
               StudioVoiceSettings.canUse(
                 voice: voice,
@@ -984,7 +994,7 @@ internal final class SpeakEasy: NSObject, ObservableObject {
             // the user as words quietly going missing: the loader threw, nobody
             // looked, and the only symptom was speech with holes in it.
             do {
-                _ = try box.engine.warmUp()
+                _ = try box.engine.warmUp(voice: voice)
             } catch {
                 engineLog.error(
                     "Studio engine warm-up failed, speech falls back: \(String(describing: error), privacy: .public)"
@@ -1023,6 +1033,9 @@ internal final class SpeakEasy: NSObject, ObservableObject {
             active: UIApplication.shared.applicationState == .active
         )
 
+        #if DEBUG
+        StudioTiming.mark("clip playback start", "sentence \(currentSentenceIndex) of \(allSentences.count)")
+        #endif
         clipPlayer.start(
             speechID: speechId,
             sentences: allSentences,
@@ -1042,6 +1055,9 @@ internal final class SpeakEasy: NSObject, ObservableObject {
         ClipPlayer.Callbacks(
             onSentenceChanged: { [weak self] index in
                 guard let self else { return }
+                #if DEBUG
+                StudioTiming.mark("AUDIO sentence started", "\(index)")
+                #endif
                 self.currentSentenceIndex = index
                 if self.sentenceRanges.indices.contains(index) {
                     self.playbackPosition = self.sentenceRanges[index].location
@@ -1098,6 +1114,9 @@ internal final class SpeakEasy: NSObject, ObservableObject {
                 // Honest failure: the prepared audio ran out and more cannot
                 // be made right now. Silence with no explanation would be
                 // worse than saying so.
+                #if DEBUG
+                StudioTiming.mark("RAN OUT", "buffer idle and cannot make progress")
+                #endif
                 self?.studioAudioRanOut = true
             }
         )

@@ -25,11 +25,20 @@ enum SentenceParser {
         var sentences: [Sentence] = []
         let text = speech as NSString
 
-        // Sentence splitting pattern - only split on actual sentence endings
-        // Matches: periods, exclamation marks, or question marks followed by
-        // space or end of string. Does NOT split on apostrophes, quotes,
-        // hyphens, or any other punctuation.
-        let sentencePattern = #"[.!?]+(?:\s+|$)"#
+        // Sentence splitting pattern - only split on actual sentence endings.
+        // Two families, because they are punctuated differently:
+        //
+        //  - Latin [.!?] must be FOLLOWED BY whitespace or end of string, which
+        //    is what keeps "3.5" and "e.g. this" from splitting.
+        //  - CJK 。！？ terminate a sentence on their own and are not followed
+        //    by a space. Requiring one left Japanese and Chinese as a SINGLE
+        //    sentence for the whole text: no sentence navigation, the slider
+        //    pinned at zero, and the entire document handed to the renderer as
+        //    one unit.
+        //
+        // Does NOT split on apostrophes, quotes, hyphens, or any other
+        // punctuation.
+        let sentencePattern = #"(?:[.!?]+(?:\s+|$)|[。！？]+\s*)"#
         let regex = try! NSRegularExpression(pattern: sentencePattern)
         let matches = regex.matches(in: speech, range: NSRange(location: 0, length: speech.count))
 
@@ -56,7 +65,60 @@ enum SentenceParser {
             }
         }
 
-        return sentences
+        return sentences.flatMap(splitIfOverlong)
+    }
+
+    /// The longest run of text handed to the renderer as one unit.
+    ///
+    /// Nothing to do with grammar — it is a latency bound. The render-ahead
+    /// buffer renders a whole "sentence" before any of it can play, so the time
+    /// to first audio is the time to render one unit. A document with no
+    /// sentence-ending punctuation (a résumé, an address block, a list, a poem)
+    /// produced ONE sentence for the entire text: measured on device, a single
+    /// render took 17.6 SECONDS, during which the app looked like it had simply
+    /// failed to start. At roughly 200 characters per second of compute this
+    /// keeps first audio near a second for any input.
+    static let maxRenderableLength = 280
+
+    /// Break an overlong run at the most natural boundary available, and keep
+    /// the pieces contiguous — ranges are character offsets the playback
+    /// position, the highlight and the page mapping all index into.
+    private static func splitIfOverlong(_ sentence: Sentence) -> [Sentence] {
+        guard sentence.range.length > maxRenderableLength else { return [sentence] }
+        let text = sentence.text as NSString
+        var pieces: [Sentence] = []
+        var offset = 0
+        while offset < text.length {
+            let remaining = text.length - offset
+            if remaining <= maxRenderableLength {
+                pieces.append(piece(of: text, from: offset, length: remaining, in: sentence))
+                break
+            }
+            let window = NSRange(location: offset, length: maxRenderableLength)
+            // A line break is a real phrase boundary in exactly the documents
+            // this happens to; a space is the fallback; a hard cut is the last
+            // resort for text with neither (a long URL, CJK without spaces).
+            var cut = text.rangeOfCharacter(from: .newlines, options: .backwards, range: window).location
+            if cut == NSNotFound || cut <= offset {
+                cut = text.rangeOfCharacter(from: .whitespaces, options: .backwards, range: window).location
+            }
+            let length = (cut == NSNotFound || cut <= offset)
+                ? maxRenderableLength
+                : cut - offset + 1
+            pieces.append(piece(of: text, from: offset, length: length, in: sentence))
+            offset += length
+        }
+        return pieces.isEmpty ? [sentence] : pieces
+    }
+
+    private static func piece(
+        of text: NSString, from offset: Int, length: Int, in sentence: Sentence
+    ) -> Sentence {
+        let slice = text.substring(with: NSRange(location: offset, length: length))
+        return Sentence(
+            text: slice.trimmingCharacters(in: .whitespacesAndNewlines),
+            range: NSRange(location: sentence.range.location + offset, length: length)
+        )
     }
 
     /// Finds the index of the sentence containing `position`, mirroring the

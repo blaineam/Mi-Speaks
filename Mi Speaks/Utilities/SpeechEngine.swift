@@ -101,6 +101,11 @@ protocol SpeechEngine: AnyObject {
     @discardableResult
     func warmUp() throws -> TimeInterval
 
+    /// Warm for the voice that will actually be used, so a lexicon the voice
+    /// needs is not parsed on the render path.
+    @discardableResult
+    func warmUp(voice: String) throws -> TimeInterval
+
     /// Release anything `warmUp` loaded.
     func unload()
 
@@ -113,6 +118,9 @@ extension SpeechEngine {
 
     @discardableResult
     func warmUp() throws -> TimeInterval { 0 }
+
+    @discardableResult
+    func warmUp(voice: String) throws -> TimeInterval { try warmUp() }
 
     func unload() {}
 
