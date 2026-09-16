@@ -132,3 +132,58 @@ final class OverlongSentenceTests: XCTestCase {
         }
     }
 }
+
+/// A table of contents used to become hundreds of one-dot "sentences": the
+/// reader showed a column of dots, and each was spoken on its own.
+final class DotLeaderTests: XCTestCase {
+
+    private func texts(_ text: String) -> [String] {
+        SentenceParser.parse(text).map(\.text)
+    }
+
+    private func hasSpeakableText(_ unit: String) -> Bool {
+        unit.unicodeScalars.contains { CharacterSet.alphanumerics.contains($0) }
+    }
+
+    func testSpacedLeadersDoNotSplit() {
+        let toc = "Table of contents\nChapter 1 . . . . . . . . . . 3\nChapter 2 . . . . . . . . . . 12\nChapter 3 . . . . . . . . 20"
+        let units = texts(toc)
+        XCTAssertTrue(units.allSatisfy(hasSpeakableText), "a unit of nothing but dots: \(units)")
+        XCTAssertLessThanOrEqual(units.count, 4, "\(units.count) units for four lines: \(units)")
+    }
+
+    func testRunTogetherLeadersDoNotSplit() {
+        let toc = "Chapter 1 .......... 3\nChapter 2 .......... 12"
+        XCTAssertTrue(texts(toc).allSatisfy(hasSpeakableText))
+        XCTAssertFalse(texts(toc).contains { $0.hasPrefix("3") }, "a page number was pushed onto the next entry")
+    }
+
+    /// The reader's own screenshot: a heading, then its leader.
+    func testHeadingFollowedByALeader() {
+        let units = texts("A Scandal in Bohemia\nTable of contents\nChapter 1 . . . . . . . . . . . .\n")
+        XCTAssertTrue(units.allSatisfy(hasSpeakableText), "\(units)")
+    }
+
+    /// Symbol-only fragments join their neighbour; ranges stay contiguous.
+    func testSceneBreaksJoinTheirNeighbour() {
+        let text = "The end of one part. * * * The start of the next."
+        let sentences = SentenceParser.parse(text)
+        XCTAssertEqual(sentences.count, 2, "\(sentences.map(\.text))")
+        XCTAssertTrue(sentences.map(\.text).allSatisfy(hasSpeakableText))
+        XCTAssertEqual(sentences[0].range.location + sentences[0].range.length, sentences[1].range.location)
+    }
+
+    /// Ordinary punctuation is untouched.
+    func testEllipsisAndDecimalsBehaveAsBefore() {
+        XCTAssertEqual(texts("Wait... What happened? Nothing."), ["Wait...", "What happened?", "Nothing."])
+        XCTAssertEqual(texts("Pi is 3.14159 and that is that."), ["Pi is 3.14159 and that is that."])
+        XCTAssertEqual(texts("One. Two! Three?"), ["One.", "Two!", "Three?"])
+    }
+
+    /// Migration reproduces the old splitting exactly, leaders and all.
+    func testLegacySplittingIsStillAvailable() {
+        let toc = "Chapter 1 . . . 3"
+        let legacy = SentenceParser.parse(toc, boundingSpokenLength: false, joiningLeaders: false).map(\.text)
+        XCTAssertTrue(legacy.contains("."), "legacy splitting must still produce the old one-dot units")
+    }
+}

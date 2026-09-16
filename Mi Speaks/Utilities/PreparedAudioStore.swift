@@ -224,7 +224,8 @@ enum PreparedAudioStore {
     /// the splitting can be reproduced:
     ///
     ///  - no suffix: sentence punctuation only, no length bound
-    ///  - `s3`: today's splitting, which that generation introduced
+    ///  - `s3`: the length bound that generation introduced, with dot leaders
+    ///    still split at every dot
     ///  - `s2`: a 280-character bound that never shipped; not reproducible,
     ///    so left alone rather than guessed at
     ///
@@ -255,8 +256,8 @@ enum PreparedAudioStore {
 
             let units: [String]
             switch generation {
-            case 1: units = SentenceParser.parse(text, boundingSpokenLength: false).map(\.text)
-            case 3: units = SentenceParser.parse(text).map(\.text)
+            case 1: units = SentenceParser.parse(text, boundingSpokenLength: false, joiningLeaders: false).map(\.text)
+            case 3: units = SentenceParser.parse(text, joiningLeaders: false).map(\.text)
             default: continue
             }
 

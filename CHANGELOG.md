@@ -9,6 +9,18 @@ read-along highlighting, chapter navigation, and a free tier that finally lets
 someone evaluate the app before paying for it.
 
 
+### Tables of contents read as entries, not dots
+
+- Every "dot, space" ended a sentence, so the dot leaders in a book's table of
+  contents (`Chapter 1 . . . . . . 5`) became hundreds of one-dot passages. In
+  one book that was 636 of them: the reader showed a column of lone dots where
+  the text should be, and each dot was spoken — or rendered — on its own.
+  Leader dots no longer end a passage, anything left with no letters or digits
+  joins its neighbour, and leader dots don't count toward a passage's spoken
+  length, so each entry stays whole with its page number. The same book now
+  has no dot-only passages, and its first story begins exactly where its
+  outline says. An ordinary ellipsis still ends a sentence.
+
 ### Listening never stops with the screen off
 
 - **An unprepared passage now plays in a system voice instead of stopping.**
