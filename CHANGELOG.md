@@ -67,7 +67,9 @@ someone evaluate the app before paying for it.
   stuck on the last of them for the whole document, and Previous jumped from
   anywhere back to the top. Where chapters do divide a document, the title now
   changes as soon as reading crosses into the next one, including a chapter
-  that begins partway through a passage, rather than a passage late.
+  that begins partway through a passage, rather than a passage late. In a
+  document without chapters the title is the passage being read, so it moves
+  with every skip, and the document's name shows beneath it.
 - **Skipping chapters from the lock screen no longer stops playback.** Audio
   already prepared for a passage was only handed over while nothing was being
   generated, so a skip made while a passage was still being generated sat in

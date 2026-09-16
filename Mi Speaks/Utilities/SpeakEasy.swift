@@ -120,7 +120,11 @@ internal final class SpeakEasy: NSObject, ObservableObject {
         return ClipPlayer(buffer: buffer, callbacks: clipCallbacks())
     }()
     @Published var visibleSentences: [SentenceSegment] = []
-    @Published var currentSentenceIndex: Int = 0
+    /// Also watched for the lock screen's title, which names the passage in a
+    /// document without chapters.
+    @Published var currentSentenceIndex: Int = 0 {
+        didSet { if currentSentenceIndex != oldValue { refreshNowPlayingIfChanged() } }
+    }
     @Published var currentWordInSentence: NSRange?
     @Published var visibleSentenceCount = 20 // Dynamic based on screen size
     private let synthesizer: AVSpeechSynthesizer = AVSpeechSynthesizer()
@@ -135,12 +139,10 @@ internal final class SpeakEasy: NSObject, ObservableObject {
     @Published var isPaused: Bool = false
     @Published var isStopping: Bool = false
     @Published var isShowingSpeakingErrorAlert: Bool = false
-    /// Watched for the lock screen's title. It used to hang off
-    /// `currentSentenceIndex`, which changes BEFORE this does when a passage
-    /// starts, so the title was computed from the previous passage's position
-    /// — a passage late — and never noticed a chapter that begins mid-passage.
+    /// Watched for the lock screen's title, so a chapter that begins
+    /// mid-passage is noticed as the words reach it, not a passage late.
     @Published var playbackPosition: Int = 0 {
-        didSet { if playbackPosition != oldValue { refreshNowPlayingIfChapterChanged() } }
+        didSet { if playbackPosition != oldValue { refreshNowPlayingIfChanged() } }
     }
     private var initialPosition: Int = 0
     @Published var cursorPercentage: Int?
@@ -1057,19 +1059,43 @@ internal final class SpeakEasy: NSObject, ObservableObject {
         return MPMediaItemArtwork(boundsSize: image.size) { _ in image }
     }()
 
-    /// The chapter being read, or the document's first line.
+    /// What the lock screen names: the chapter being read, or — for a document
+    /// without real chapters — the passage being read.
+    ///
+    /// It used to fall back to the document's first line, which never changes;
+    /// with skips moving by passage, every press left the title exactly where
+    /// it was. The document's name moves to the album line instead.
     var nowPlayingTitle: String {
         if let chapter = navigableChapters.last(where: { $0.location <= playbackPosition }) {
             return chapter.title
         }
-        // Only the opening of the document: this runs as the read head moves,
-        // and splitting a whole book into lines each time would be absurd.
-        let firstLine = speech.prefix(1_000)
+        if allSentences.indices.contains(currentSentenceIndex) {
+            let passage = Self.headline(allSentences[currentSentenceIndex])
+            if !passage.isEmpty { return passage }
+        }
+        return documentTitle
+    }
+
+    /// The document's first line.
+    var documentTitle: String {
+        // Only the opening of the document: splitting a whole book into lines
+        // to find its first would be absurd.
+        let title = Self.headline(String(speech.prefix(1_000)))
+        return title.isEmpty ? "Mi Speaks" : title
+    }
+
+    /// A lock-screen-sized name for some text: its first non-empty line, with
+    /// runs of whitespace collapsed, cut at a word near 80 characters.
+    nonisolated static func headline(_ text: String, limit: Int = 80) -> String {
+        let line = text
             .split(whereSeparator: \.isNewline)
             .lazy
-            .map { $0.trimmingCharacters(in: .whitespaces) }
-            .first { !$0.isEmpty }
-        return firstLine.map { String($0.prefix(80)) } ?? "Mi Speaks"
+            .map { $0.split(whereSeparator: \.isWhitespace).joined(separator: " ") }
+            .first { !$0.isEmpty } ?? ""
+        guard line.count > limit else { return line }
+        let cut = line.prefix(limit)
+        let atWord = cut.lastIndex(of: " ").map { cut[..<$0] } ?? cut
+        return String(atWord) + "…"
     }
 
     private var lastPublishedTitle: String?
@@ -1081,17 +1107,22 @@ internal final class SpeakEasy: NSObject, ObservableObject {
             MPMediaItemPropertyTitle: title,
             MPMediaItemPropertyArtist: "Mi Speaks",
         ]
+        let document = documentTitle
+        if document != title { info[MPMediaItemPropertyAlbumTitle] = document }
         if let artwork = Self.artwork { info[MPMediaItemPropertyArtwork] = artwork }
         MPNowPlayingInfoCenter.default().nowPlayingInfo = info
+        #if STUDIO_TIMING
+        StudioTiming.mark("now playing", title)
+        #endif
     }
 
-    /// Keep the lock screen's title on the chapter actually being read, as
-    /// reading crosses into the next one. Cheap when nothing changed.
-    private func refreshNowPlayingIfChapterChanged() {
-        guard remoteCommandsRegistered, !navigableChapters.isEmpty else { return }
+    /// Keep the lock screen's title on what is actually being read, as reading
+    /// crosses into the next chapter or passage. Cheap when nothing changed.
+    private func refreshNowPlayingIfChanged() {
+        guard remoteCommandsRegistered else { return }
         if nowPlayingTitle != lastPublishedTitle { updateNowPlaying() }
     }
-    
+
     internal func pause() {
         if isUsingClips {
             clipPlayer.pause()

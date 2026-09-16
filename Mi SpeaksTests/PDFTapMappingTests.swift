@@ -185,3 +185,30 @@ final class NavigableChapterTests: XCTestCase {
         XCTAssertTrue(SpeakEasy.navigable([(title: "A", location: 0)], textLength: 0).isEmpty)
     }
 }
+
+/// The lock screen names the passage being read in a document without chapters.
+final class NowPlayingHeadlineTests: XCTestCase {
+
+    func testShortPassageIsUsedWhole() {
+        XCTAssertEqual(SpeakEasy.headline("Lessee Address: 15628 Renteria Dr"), "Lessee Address: 15628 Renteria Dr")
+    }
+
+    /// PDF passages break mid-phrase; only the first non-empty line is a title.
+    func testFirstNonEmptyLineOnly() {
+        XCTAssertEqual(SpeakEasy.headline("\n\nBurgundy Alpine Loop -\nM\nLease Agreement"), "Burgundy Alpine Loop -")
+    }
+
+    func testWhitespaceRunsCollapse() {
+        XCTAssertEqual(SpeakEasy.headline("Total   Amount\tDue"), "Total Amount Due")
+    }
+
+    func testLongLinesAreCutAtAWord() {
+        let long = String(repeating: "word ", count: 40)
+        let headline = SpeakEasy.headline(long, limit: 20)
+        XCTAssertEqual(headline, "word word word word…")
+    }
+
+    func testEmptyTextHasNoHeadline() {
+        XCTAssertEqual(SpeakEasy.headline("  \n \n"), "")
+    }
+}
