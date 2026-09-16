@@ -207,13 +207,26 @@ enum StudioVoiceSettings {
     nonisolated(unsafe) private static let defaults = EntitlementManager.userDefaults
     private static let enabledKey = "MiSpeaks.studioVoicesEnabled"
 
+    #if STUDIO_TIMING
+    nonisolated(unsafe) private static var lastRefusal: String?
+    #endif
+
+    /// On unless something has explicitly turned it off.
+    ///
+    /// This was a staged-rollout gate that defaulted OFF in Release ("Release
+    /// still defaults off") and ON in Debug, to be flipped at launch. It never
+    /// was, and nothing in the app writes the key — there is no switch — so
+    /// every Release build had Studio Voices permanently disabled with no way
+    /// to enable them. The picker and the previews don't consult this flag, so
+    /// a subscriber could choose Bella, hear her preview, press Play, and get
+    /// the system voice in silence. Every Debug install masked it.
+    ///
+    /// The default is now the same in every configuration, because a
+    /// difference here is precisely what made the shipping build untestable
+    /// from a development one. The setter remains for a kill switch.
     static var isEnabled: Bool {
         get {
-#if DEBUG
-            // On in debug builds so the path is exercised during development
-            // without hunting for a switch. Release still defaults off.
-            if defaults.object(forKey: enabledKey) == nil { return true }
-#endif
+            guard defaults.object(forKey: enabledKey) != nil else { return true }
             return defaults.bool(forKey: enabledKey)
         }
         set { defaults.set(newValue, forKey: enabledKey) }
@@ -225,11 +238,35 @@ enum StudioVoiceSettings {
     /// entitlement is read from the same verified store the rest of the app
     /// uses rather than trusted from a cached flag alone.
     static func canUse(voice: String, hasPremium: Bool) -> Bool {
-        isEnabled
+        let result = isEnabled
             && hasPremium
             && StudioEngine.isAvailable
             && StudioVoice.isStudioVoice(voice)
             && StudioVoiceStore.isModelInstalled
             && StudioVoiceStore.isVoiceInstalled(voice)
+        #if STUDIO_TIMING
+        if !result {
+            // WHICH condition refused, not merely that one did: playback
+            // falling back to the system voice looked like an engine fault and
+            // was not one.
+            var why: [String] = []
+            if !isEnabled { why.append("disabled-in-settings") }
+            if !hasPremium { why.append("no-premium") }
+            if !StudioEngine.isAvailable { why.append("engine-unavailable") }
+            if !StudioVoice.isStudioVoice(voice) { why.append("not-a-studio-voice") }
+            if !StudioVoiceStore.isModelInstalled { why.append("model-not-installed") }
+            if !StudioVoiceStore.isVoiceInstalled(voice) { why.append("voice-not-installed") }
+            let line = "\(voice): \(why.joined(separator: ", "))"
+            // Views evaluate this every frame; record a refusal once per
+            // change of reason rather than burying the trace in repeats.
+            if line != lastRefusal {
+                lastRefusal = line
+                StudioTiming.mark("studio gate REFUSED", line)
+            }
+        } else {
+            lastRefusal = nil
+        }
+        #endif
+        return result
     }
 }

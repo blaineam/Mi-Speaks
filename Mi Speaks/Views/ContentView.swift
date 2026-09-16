@@ -210,7 +210,12 @@ struct ContentView: View {
                     jumpToken: pdfJumpToken,
                     jumpTarget: pdfJumpTarget,
                     onTapWord: { character in
-                        spek.setPlaybackPosition(character: character, voice: selectedVoiceName)
+                        // Snap to the word under the finger: PDFKit reports the
+                        // exact character, which is mid-word for most taps.
+                        let snapped = PDFTapMapping.startOfWord(
+                            containing: character, in: spek.speech as NSString
+                        )
+                        spek.setPlaybackPosition(character: snapped, voice: selectedVoiceName)
                     }
                 )
                 .clipShape(RoundedRectangle(cornerRadius: 12))

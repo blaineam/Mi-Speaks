@@ -31,11 +31,17 @@ protocol ClipAudioOutput: AnyObject {
     /// Called when the clip reaches its end.
     var onFinish: (() -> Void)? { get set }
 
-    func play(url: URL, rate: Float) throws
+    /// `at` starts partway into the clip, for "read from this word".
+    func play(url: URL, rate: Float, at time: TimeInterval) throws
     func pause()
     func resume()
     func stop()
     func set(rate: Float)
+}
+
+extension ClipAudioOutput {
+    /// From the top, for callers that play a whole clip (voice previews).
+    func play(url: URL, rate: Float) throws { try play(url: url, rate: rate, at: 0) }
 }
 
 /// `AVAudioPlayer`. `enableRate` gives pitch-corrected speed, so changing
@@ -48,12 +54,15 @@ nonisolated final class AVAudioPlayerOutput: NSObject, ClipAudioOutput, AVAudioP
     var isPlaying: Bool { player?.isPlaying ?? false }
     var currentTime: TimeInterval { player?.currentTime ?? 0 }
 
-    func play(url: URL, rate: Float) throws {
+    func play(url: URL, rate: Float, at time: TimeInterval) throws {
         let player = try AVAudioPlayer(contentsOf: url)
         player.delegate = self
         player.enableRate = true
         player.rate = rate
         player.prepareToPlay()
+        // Set AFTER prepareToPlay: preparing resets the playhead, so seeking
+        // first would be silently undone and the clip would start from the top.
+        if time > 0 { player.currentTime = min(time, max(0, player.duration)) }
         self.player = player
         player.play()
     }
@@ -97,6 +106,14 @@ final class ClipPlayer {
 
     private var sentences: [String] = []
     private var index = 0
+    /// Character offset WITHIN the starting unit that playback should begin at,
+    /// consumed by the first clip that plays.
+    ///
+    /// A tap in the PDF used to start the unit from its first word, because
+    /// `start(at:)` takes a unit index and nothing finer — so tapping the
+    /// middle of a unit read from its beginning and highlighted a word near
+    /// the tap rather than the one tapped.
+    private var pendingStartCharacter: Int?
     private var voice = ""
     private var rate: Float = 1.0
     private var speechID = UUID()
@@ -144,12 +161,14 @@ final class ClipPlayer {
         at index: Int,
         voice: String,
         rate: Float,
-        preparedKey: String? = nil
+        preparedKey: String? = nil,
+        startingAtCharacter character: Int? = nil
     ) {
         Self.onMain { [weak self] in
             self?.startOnMain(
                 speechID: speechID, sentences: sentences, at: index,
-                voice: voice, rate: rate, preparedKey: preparedKey
+                voice: voice, rate: rate, preparedKey: preparedKey,
+                startingAtCharacter: character
             )
         }
     }
@@ -160,7 +179,8 @@ final class ClipPlayer {
         at index: Int,
         voice: String,
         rate: Float,
-        preparedKey: String?
+        preparedKey: String?,
+        startingAtCharacter character: Int? = nil
     ) {
         stopOnMain()
         guard !sentences.isEmpty else { return }
@@ -169,6 +189,7 @@ final class ClipPlayer {
         self.index = min(max(0, index), sentences.count - 1)
         self.voice = voice
         self.rate = rate
+        self.pendingStartCharacter = character
 
         buffer.begin(
             .init(
@@ -275,14 +296,38 @@ final class ClipPlayer {
         }
         isStalled = false
         currentClip = clip
+        // Only the unit the caller asked for starts partway in; everything
+        // after it plays from the top.
+        let offset = pendingStartCharacter.map { Self.time(of: $0, in: clip) } ?? 0
+        pendingStartCharacter = nil
         do {
-            try output.play(url: clip.url, rate: rate)
+            try output.play(url: clip.url, rate: rate, at: offset)
             startTicker()
         } catch {
             // A clip that will not play is worse than a missing one: skip it
             // rather than wedging the reader on it.
             advance()
         }
+    }
+
+    /// When in `clip` the word covering `character` is spoken.
+    ///
+    /// Word ranges are relative to the unit's own text, the same space the
+    /// caller's offset is converted into. Falls forward to the next word when
+    /// the offset lands in whitespace or punctuation, and to the start of the
+    /// clip when nothing matches — beginning a moment early is recoverable,
+    /// while refusing to play is not.
+    nonisolated static func time(of character: Int, in clip: RenderedClip) -> TimeInterval {
+        guard character > 0, !clip.words.isEmpty else { return 0 }
+        if let containing = clip.words.first(where: {
+            character >= $0.range.location && character < $0.range.location + $0.range.length
+        }) {
+            return containing.start
+        }
+        if let next = clip.words.first(where: { $0.range.location >= character }) {
+            return next.start
+        }
+        return clip.words.last?.start ?? 0
     }
 
     private func clipBecameReady(_ clip: RenderedClip) {

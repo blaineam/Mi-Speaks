@@ -9,6 +9,29 @@ read-along highlighting, chapter navigation, and a free tier that finally lets
 someone evaluate the app before paying for it.
 
 
+### Studio Voices actually play in the shipping build
+
+- **Every Release build had Studio Voices switched off, with no way to turn
+  them on.** The enable flag was a staged-rollout gate that defaulted off in
+  Release and on in Debug, meant to be flipped at launch, and nothing in the
+  app ever wrote it. The voice picker and the previews don't consult it, so a
+  subscriber could pick Bella, hear her preview, press Play, and get the system
+  voice without a word of explanation. Every development build masked it. It
+  now defaults on in every configuration, and a test fails if the default ever
+  branches on the build configuration again.
+- Because the same gate also refused the launch warm-up, the engine was cold
+  on every first Play. It now warms at launch in under a second.
+
+### Tapping a word reads that word
+
+- Playback began at the start of the passage containing the tap, so tapping
+  mid-passage read from its first word and highlighted a word near the tap
+  rather than the one tapped. The clips already carry per-word timings; a tap
+  now starts at the tapped word's own time.
+- PDFKit reports the exact character under the finger, which is mid-word for
+  most taps. A tap now snaps to the start of that word, and a tap in the gap
+  between two words takes the one after it.
+
 ### Tapping a word in the PDF no longer crashes the app
 
 - PDFKit reports "no character under this point" two different ways depending

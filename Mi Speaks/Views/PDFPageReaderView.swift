@@ -326,4 +326,34 @@ enum PDFTapMapping {
         else { return nil }
         return pageStart + character
     }
+
+    /// Move `character` back to the first character of the word it falls in.
+    ///
+    /// PDFKit answers with the exact character under the finger, which is
+    /// mid-word for most taps. Reading is word-granular, so an offset pointing
+    /// at the "d" of "delivery" should begin at "delivery" and highlight it —
+    /// not begin at whatever the following word turns out to be.
+    static func startOfWord(containing character: Int, in text: NSString) -> Int {
+        guard character > 0, character < text.length else { return max(0, character) }
+        let separators = CharacterSet.whitespacesAndNewlines
+        var index = character
+        // A tap that lands in the gap between words belongs to the word after
+        // it, which is what the eye is pointing at.
+        if separators.contains(unicodeScalar(text.character(at: index))) {
+            while index < text.length,
+                  separators.contains(unicodeScalar(text.character(at: index))) {
+                index += 1
+            }
+            return index
+        }
+        while index > 0,
+              !separators.contains(unicodeScalar(text.character(at: index - 1))) {
+            index -= 1
+        }
+        return index
+    }
+
+    private static func unicodeScalar(_ unit: unichar) -> Unicode.Scalar {
+        Unicode.Scalar(unit) ?? " "
+    }
 }

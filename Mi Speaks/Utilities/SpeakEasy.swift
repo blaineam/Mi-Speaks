@@ -1009,7 +1009,7 @@ internal final class SpeakEasy: NSObject, ObservableObject {
         }
     }
 
-    private func startClipPlayback(voice: String) throws {
+    private func startClipPlayback(voice: String, fromCharacter: Int? = nil) throws {
         if allSentences.isEmpty {
             parseSentences()
             guard !allSentences.isEmpty else { return }
@@ -1036,6 +1036,14 @@ internal final class SpeakEasy: NSObject, ObservableObject {
         #if STUDIO_TIMING
         StudioTiming.mark("clip playback start", "sentence \(currentSentenceIndex) of \(allSentences.count)")
         #endif
+        // Convert the absolute position into an offset inside the unit, which
+        // is the space the clip's word timings use.
+        let withinUnit: Int? = fromCharacter.flatMap { absolute in
+            guard currentSentenceIndex < sentenceRanges.count else { return nil }
+            let unit = sentenceRanges[currentSentenceIndex]
+            let offset = absolute - unit.location
+            return (offset > 0 && offset < unit.length) ? offset : nil
+        }
         clipPlayer.start(
             speechID: speechId,
             sentences: allSentences,
@@ -1044,7 +1052,8 @@ internal final class SpeakEasy: NSObject, ObservableObject {
             rate: turbo ? turboConstant : playbackSpeed,
             preparedKey: PreparedAudioStore.key(
                 speechID: speechId, voice: voice, text: speech
-            )
+            ),
+            startingAtCharacter: withinUnit
         )
     }
 
@@ -1150,13 +1159,16 @@ internal final class SpeakEasy: NSObject, ObservableObject {
         guard wasPlaying else { return }
 
         if wasUsingClips {
+            // Start at the word asked for, not at the top of the unit it sits
+            // in: a tap in the middle of a unit used to read from the unit's
+            // first word, so the highlight landed near the tap and not on it.
             // Restart at once. The 0.15s hop below exists for the synthesizer's
             // didCancel; the clip player has no such delivery to wait out, and
             // hopping made the seek racy — the player's teardown could land
             // between the stop and the restart. Audio still takes a moment to
             // arrive because the target sentence has to be rendered, but that
             // is rendering, not a race.
-            try? startClipPlayback(voice: voice)
+            try? startClipPlayback(voice: voice, fromCharacter: playbackPosition)
             return
         }
         // stop() is asynchronous through the synthesizer delegate, so starting

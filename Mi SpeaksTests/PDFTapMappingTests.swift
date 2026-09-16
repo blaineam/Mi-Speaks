@@ -49,3 +49,69 @@ final class PDFTapMappingTests: XCTestCase {
         )
     }
 }
+
+/// Tapping a word must read and highlight THAT word. Two things were wrong:
+/// PDFKit reports the exact character under the finger (mid-word for most
+/// taps), and playback began at the start of the unit the tap fell in.
+final class TapStartsAtTheTappedWordTests: XCTestCase {
+
+    private let text = "Total Electric Charges 142.87\nGas Delivery Charges 18.42" as NSString
+
+    func testMidWordTapSnapsToTheWordStart() {
+        // the "e" of "Electric" (index 6 is 'E', 8 is 'e')
+        XCTAssertEqual(PDFTapMapping.startOfWord(containing: 8, in: text), 6)
+    }
+
+    func testTapOnAWordStartStaysPut() {
+        XCTAssertEqual(PDFTapMapping.startOfWord(containing: 6, in: text), 6)
+    }
+
+    func testTapInTheGapTakesTheFollowingWord() {
+        // index 5 is the space between "Total" and "Electric"
+        XCTAssertEqual(PDFTapMapping.startOfWord(containing: 5, in: text), 6)
+    }
+
+    func testTapAcrossALineBreakTakesTheNextLinesWord() {
+        let newline = text.range(of: "\n").location
+        XCTAssertEqual(PDFTapMapping.startOfWord(containing: newline, in: text), newline + 1)
+    }
+
+    func testFirstAndLastCharactersAreHandled() {
+        XCTAssertEqual(PDFTapMapping.startOfWord(containing: 0, in: text), 0)
+        XCTAssertEqual(
+            PDFTapMapping.startOfWord(containing: text.length - 1, in: text),
+            text.range(of: "18.42").location
+        )
+    }
+
+    /// The clip's word timings are what turn an offset into a playback time.
+    func testOffsetMapsToTheTimeOfItsWord() {
+        let clip = RenderedClip(
+            sentenceIndex: 0,
+            url: URL(fileURLWithPath: "/dev/null"),
+            duration: 3.0,
+            words: [
+                SpokenWord(range: NSRange(location: 0, length: 5), start: 0.0, end: 0.5),
+                SpokenWord(range: NSRange(location: 6, length: 8), start: 0.5, end: 1.2),
+                SpokenWord(range: NSRange(location: 15, length: 7), start: 1.2, end: 1.9),
+            ]
+        )
+        XCTAssertEqual(ClipPlayer.time(of: 6, in: clip), 0.5, accuracy: 0.001)
+        // mid-word resolves to that word, not the next
+        XCTAssertEqual(ClipPlayer.time(of: 10, in: clip), 0.5, accuracy: 0.001)
+        XCTAssertEqual(ClipPlayer.time(of: 15, in: clip), 1.2, accuracy: 0.001)
+        // in the gap: falls forward to the next word
+        XCTAssertEqual(ClipPlayer.time(of: 14, in: clip), 1.2, accuracy: 0.001)
+        // the very start plays from the top rather than seeking
+        XCTAssertEqual(ClipPlayer.time(of: 0, in: clip), 0.0, accuracy: 0.001)
+    }
+
+    /// A clip with no timings must still play rather than refuse.
+    func testClipWithoutWordTimingsPlaysFromTheStart() {
+        let clip = RenderedClip(
+            sentenceIndex: 0, url: URL(fileURLWithPath: "/dev/null"),
+            duration: 1.0, words: []
+        )
+        XCTAssertEqual(ClipPlayer.time(of: 40, in: clip), 0.0, accuracy: 0.001)
+    }
+}

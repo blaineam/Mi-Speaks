@@ -26,15 +26,20 @@ private final class FakeOutput: ClipAudioOutput {
     /// Set to make `play` throw, standing in for an unreadable clip.
     var failNext = false
 
-    func play(url: URL, rate: Float) throws {
+    /// Where each `play` was asked to begin, so a within-unit start is
+    /// observable.
+    private(set) var playedAt: [TimeInterval] = []
+
+    func play(url: URL, rate: Float, at time: TimeInterval) throws {
         if failNext {
             failNext = false
             throw SpeechEngineError.renderFailed("unreadable")
         }
         played.append(url)
+        playedAt.append(time)
         self.rate = rate
         isPlaying = true
-        currentTime = 0
+        currentTime = time
     }
     func pause() { pauseCount += 1; isPlaying = false }
     func resume() { resumeCount += 1; isPlaying = true }
