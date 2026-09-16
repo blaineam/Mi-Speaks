@@ -104,10 +104,50 @@ enum PreparedAudioStore {
         return try? JSONDecoder().decode(Manifest.self, from: data)
     }
 
+    /// Serialises every manifest write in the process.
+    private static let writeLock = NSLock()
+
+    /// Write `manifest`, keeping any entry already on disk that it doesn't
+    /// mention and whose audio still exists.
+    ///
+    /// Two writers share a preparation — the preparer, holding its manifest in
+    /// memory for the whole run, and the reader adopting passages it rendered
+    /// (`adopt`) — so a plain overwrite would let each silently erase the
+    /// other's work.
     static func save(_ manifest: Manifest, for key: String) throws {
+        writeLock.lock(); defer { writeLock.unlock() }
         try prepare(key)
-        try JSONEncoder().encode(manifest).write(to: manifestURL(for: key), options: .atomic)
+        var merged = manifest
+        if let disk = self.manifest(for: key) {
+            let mentioned = Set(manifest.entries.compactMap(\.text))
+            let folder = directory(for: key)
+            for entry in disk.entries {
+                guard let text = entry.text, !mentioned.contains(text) else { continue }
+                let file = folder.appendingPathComponent(entry.file ?? "\(entry.index).wav")
+                if FileManager.default.fileExists(atPath: file.path) { merged.entries.append(entry) }
+            }
+        }
+        try JSONEncoder().encode(merged).write(to: manifestURL(for: key), options: .atomic)
         invalidate(key)
+    }
+
+    /// Keep a passage the reader rendered while playing, for a document the
+    /// user has chosen to prepare.
+    ///
+    /// Without this a hole in a preparation — a passage whose file was lost —
+    /// stayed a hole until Prepare was run again, even though the reader had
+    /// just generated exactly that audio to play it. Documents that were never
+    /// prepared are left alone: listening is not an opt-in to storage.
+    static func adopt(_ clip: RenderedClip, text: String, index: Int, for key: String) {
+        guard let existing = manifest(for: key), !hasClip(for: key, text: text) else { return }
+        let destination = clipURL(for: key, text: text)
+        try? FileManager.default.removeItem(at: destination)
+        guard (try? FileManager.default.copyItem(at: clip.url, to: destination)) != nil else { return }
+        let entry = Manifest.Entry(
+            index: index, duration: clip.duration, words: clip.words,
+            text: text, file: destination.lastPathComponent
+        )
+        try? save(.init(textHash: existing.textHash, voice: existing.voice, entries: [entry]), for: key)
     }
 
     // MARK: - Lookup by text

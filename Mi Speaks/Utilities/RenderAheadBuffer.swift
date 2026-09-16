@@ -368,7 +368,14 @@ final class RenderAheadBuffer: @unchecked Sendable {
         let stale = currentGeneration != generation
         if stale {
             lock.unlock()
-            if let result { discard(result.url) }
+            if let result {
+                // No longer wanted HERE, but still the right audio for its
+                // text: a prepared document keeps it.
+                if let key = request.preparedKey, request.sentences.indices.contains(index) {
+                    PreparedAudioStore.adopt(result, text: request.sentences[index], index: index, for: key)
+                }
+                discard(result.url)
+            }
             // And then START the new generation's work. The seek that made this
             // stale called `pump()` while this render held `working`, so it
             // scheduled nothing; returning here without pumping left the
@@ -388,6 +395,10 @@ final class RenderAheadBuffer: @unchecked Sendable {
         }
         lock.unlock()
 
+        // Outside the lock: this copies a file and rewrites a manifest.
+        if let result, let key = request.preparedKey, request.sentences.indices.contains(index) {
+            PreparedAudioStore.adopt(result, text: request.sentences[index], index: index, for: key)
+        }
         if let result { onClipReady?(result) }
         // Do NOT pump after a denial or a cancellation. The sentence is still
         // pending by design, so pumping would immediately pick the same one and

@@ -19,6 +19,9 @@ someone evaluate the app before paying for it.
   reader now only deletes audio it generated itself, and a passage whose audio
   is missing is no longer counted as prepared: it is offered for preparation
   again, and the lock screen won't skip to it in the meantime.
+- **A prepared document repairs itself as you listen.** When the reader
+  generates a passage the preparation is missing, it now keeps it in the
+  preparation. Documents that were never prepared don't gain any storage.
 
 - **Prepared audio is now matched by the words each clip speaks, not by its
   position.** It used to be filed under a key that hashed the whole document
@@ -52,10 +55,14 @@ someone evaluate the app before paying for it.
 - **Cover art.** The app icon now shows instead of an empty square, and
   the title is the chapter being read (or the document's first line) rather
   than just "Mi Speaks".
-- **Skip by chapter.** For documents with chapters, the skip buttons move to
-  the next chapter, or back — to the start of the current chapter, then to the
-  one before on a second press, the way a music player does. Without chapters
-  they stay greyed out rather than doing nothing.
+- **Skip by chapter, then by passage.** The skip buttons move to the next
+  chapter, or back — to the start of the current chapter, then to the one
+  before on a second press, the way a music player does. Where there is no
+  chapter to go to (none detected, past the last one, or one whose audio isn't
+  available from the lock screen) they move by passage instead, so they always
+  do something. Chapter detection often finds a few "chapters" in a title
+  block and nothing after, which used to leave the buttons dead after one
+  press.
 - **Skipping chapters from the lock screen no longer stops playback.** Audio
   already prepared for a passage was only handed over while nothing was being
   generated, so a skip made while a passage was still being generated sat in

@@ -900,7 +900,7 @@ internal final class SpeakEasy: NSObject, ObservableObject {
             return .success
         }
         // The lock screen's and Control Center's skip buttons move by chapter,
-        // for documents that have them.
+        // or by passage where there's no chapter to go to.
         commandCenter.nextTrackCommand.addTarget { [weak self] _ in
             self?.skipChapter(forward: true) ?? .commandFailed
         }
@@ -926,10 +926,12 @@ internal final class SpeakEasy: NSObject, ObservableObject {
 
     /// Skip buttons are live only when there is somewhere to skip to; with
     /// no chapters they stay greyed rather than doing nothing when pressed.
+    /// Always live: without chapters, or past the last one, the buttons move
+    /// by passage instead.
     private func updateChapterCommands() {
         let center = MPRemoteCommandCenter.shared()
-        center.nextTrackCommand.isEnabled = !chapters.isEmpty
-        center.previousTrackCommand.isEnabled = !chapters.isEmpty
+        center.nextTrackCommand.isEnabled = true
+        center.previousTrackCommand.isEnabled = true
     }
 
     /// Where the read head sits when a unit starts playing.
@@ -960,35 +962,62 @@ internal final class SpeakEasy: NSObject, ObservableObject {
         return current > 0 ? starts[current - 1] : starts[current]
     }
 
+    /// Where a skip goes: a chapter when there is a playable one that way,
+    /// otherwise a passage, by the same music-player rule.
+    ///
+    /// Chapters alone left the buttons dead. Heading detection often finds a
+    /// few "chapters" in a title block and nothing after, so one Next used them
+    /// up and every press after that did nothing; and a chapter whose audio
+    /// wasn't available left Previous able only to restart. `playable` says
+    /// whether a position can actually be played right now.
+    nonisolated static func skipTarget(
+        forward: Bool, position: Int, chapters: [Int], passages: [Int],
+        playable: (Int) -> Bool
+    ) -> Int? {
+        let chapter = forward
+            ? nextChapterStart(after: position, in: chapters)
+            : previousChapterStart(before: position, in: chapters)
+        if let chapter, chapter != position, playable(chapter) { return chapter }
+        let passage = forward
+            ? nextChapterStart(after: position, in: passages)
+            : previousChapterStart(before: position, in: passages)
+        if let passage, playable(passage) { return passage }
+        return nil
+    }
+
     private func skipChapter(forward: Bool) -> MPRemoteCommandHandlerStatus {
-        let starts = chapters.map(\.location)
-        let target = forward
-            ? Self.nextChapterStart(after: playbackPosition, in: starts)
-            : Self.previousChapterStart(before: playbackPosition, in: starts)
-        guard let target else { return .noSuchContent }
         guard let voice = lastUsedVoice else { return .noActionableNowPlayingItem }
-        // From the lock screen the app usually can't render. Jumping to a
-        // chapter with no prepared audio would stop playback — and once audio
-        // stops, iOS suspends the app — so stay where we are instead.
-        let targetUnit = findSentenceIndex(for: target)
-        if isUsingClips, !ForegroundState.shared.isActive,
-           allSentences.indices.contains(targetUnit),
-           !PreparedAudioStore.hasClip(
-               for: PreparedAudioStore.key(speechID: speechId, voice: voice),
-               text: allSentences[targetUnit]
-           ) {
+        // From the lock screen the app usually can't render, so only somewhere
+        // with prepared audio is worth going: jumping to silence stops playback,
+        // and once audio stops iOS suspends the app.
+        let mustBePrepared = isUsingClips && !ForegroundState.shared.isActive
+        let key = PreparedAudioStore.key(speechID: speechId, voice: voice)
+        let units = allSentences
+        let playable: (Int) -> Bool = { [weak self] position in
+            guard mustBePrepared, let self else { return true }
+            let unit = self.findSentenceIndex(for: position)
+            return units.indices.contains(unit)
+                && PreparedAudioStore.hasClip(for: key, text: units[unit])
+        }
+        guard let target = Self.skipTarget(
+            forward: forward,
+            position: playbackPosition,
+            chapters: chapters.map(\.location),
+            passages: sentenceRanges.map(\.location),
+            playable: playable
+        ) else {
             #if STUDIO_TIMING
-            StudioTiming.mark("chapter skip REFUSED", "unit \(targetUnit) not prepared, can't render now")
+            StudioTiming.mark("skip: nowhere playable", "\(forward ? "next" : "previous") from \(playbackPosition)")
             #endif
-            return .noActionableNowPlayingItem
+            return .noSuchContent
         }
         #if STUDIO_TIMING
         StudioTiming.mark(
-            "chapter skip", "\(forward ? "next" : "previous") from \(playbackPosition) to \(target) (unit \(targetUnit))"
+            "skip", "\(forward ? "next" : "previous") from \(playbackPosition) to \(target) (unit \(findSentenceIndex(for: target)))"
         )
         #endif
-        // Restarts playback at the chapter when reading, and just moves the
-        // position when paused — the same behaviour as tapping in the page.
+        // Restarts playback there when reading, and just moves the position
+        // when paused — the same behaviour as tapping in the page.
         setPlaybackPosition(character: target, voice: voice)
         updateNowPlaying()
         return .success

@@ -463,6 +463,113 @@ final class PreparedAudioWhileRenderingTests: XCTestCase {
         XCTAssertEqual(PreparedAudioStore.preparedCount(for: key, units: units), 1)
     }
 
+    // MARK: Self-healing
+
+    /// A passage the reader renders for a PREPARED document joins the
+    /// preparation, so a lost file is restored just by listening.
+    func testRenderedPassageIsAdoptedIntoAnExistingPreparation() throws {
+        let key = try prepareAllButOne()                  // unit 1 missing
+        let buffer = RenderAheadBuffer(
+            engine: HeldEngine(), directory: directory,
+            configuration: .init(lookaheadSeconds: 10, maxClipsAhead: 5, retainBehind: 1),
+            scheduler: ImmediateRenderScheduler()
+        )
+        defer { buffer.stop() }
+        buffer.begin(.init(
+            speechID: speechID, sentences: units, voice: "af_heart", rate: 1, preparedKey: key
+        ), startingAt: 1)
+
+        XCTAssertTrue(PreparedAudioStore.hasClip(for: key, text: units[1]), "the rendered passage was not kept")
+        XCTAssertEqual(PreparedAudioStore.preparedCount(for: key, units: units), units.count)
+    }
+
+    /// Listening is not an opt-in to storage.
+    func testUnpreparedDocumentsGainNoPreparationFromListening() {
+        let key = PreparedAudioStore.key(speechID: speechID, voice: "af_heart")
+        let buffer = RenderAheadBuffer(
+            engine: HeldEngine(), directory: directory,
+            configuration: .init(lookaheadSeconds: 10, maxClipsAhead: 5, retainBehind: 1),
+            scheduler: ImmediateRenderScheduler()
+        )
+        defer { buffer.stop() }
+        buffer.begin(.init(
+            speechID: speechID, sentences: units, voice: "af_heart", rate: 1, preparedKey: key
+        ))
+
+        XCTAssertNil(PreparedAudioStore.manifest(for: key))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: PreparedAudioStore.directory(for: key).path))
+    }
+
+    /// A save from a writer that doesn't know about an entry must not erase it.
+    func testSavingKeepsEntriesAnotherWriterAdded() throws {
+        let key = try prepareAllButOne()
+        let url = PreparedAudioStore.clipURL(for: key, text: units[1])
+        FileManager.default.createFile(atPath: url.path, contents: Data("a".utf8))
+        try PreparedAudioStore.save(.init(textHash: "h", voice: "af_heart", entries: [
+            .init(index: 1, duration: 1, words: [], text: units[1], file: url.lastPathComponent)
+        ]), for: key)
+
+        XCTAssertEqual(PreparedAudioStore.preparedCount(for: key, units: units), units.count)
+    }
+
+    // MARK: Skip targets
+
+    /// The device case: four "chapters" in a title block, then none.
+    private let titleBlockChapters = [0, 24, 44, 69]
+    private let passages = [0, 69, 117, 160, 200]
+
+    func testNextFallsBackToThePassageWhenChaptersRunOut() {
+        let target = SpeakEasy.skipTarget(
+            forward: true, position: 80, chapters: titleBlockChapters, passages: passages,
+            playable: { _ in true }
+        )
+        XCTAssertEqual(target, 117)
+    }
+
+    func testNextSkipsAnUnplayableChapterForThePassage() {
+        let target = SpeakEasy.skipTarget(
+            forward: true, position: 10, chapters: [150], passages: passages,
+            playable: { $0 != 150 }
+        )
+        XCTAssertEqual(target, 69)
+    }
+
+    func testPreviousRestartsTheChapterWhenWellIntoIt() {
+        let target = SpeakEasy.skipTarget(
+            forward: false, position: 110, chapters: titleBlockChapters, passages: passages,
+            playable: { _ in true }
+        )
+        XCTAssertEqual(target, 69)
+    }
+
+    func testPreviousFallsBackToThePassageWhenTheChapterIsUnplayable() {
+        // At 170 the chapter to restart (30) is in an unplayable passage, so the
+        // passage rule applies: 170 is only just into passage 160, so it goes
+        // to the passage before.
+        let target = SpeakEasy.skipTarget(
+            forward: false, position: 170, chapters: [0, 30], passages: passages,
+            playable: { $0 >= 69 }
+        )
+        XCTAssertEqual(target, 117)
+    }
+
+    /// With no chapters at all the buttons still move by passage.
+    func testNoChaptersMovesByPassage() {
+        XCTAssertEqual(SpeakEasy.skipTarget(
+            forward: true, position: 70, chapters: [], passages: passages, playable: { _ in true }
+        ), 117)
+        XCTAssertEqual(SpeakEasy.skipTarget(
+            forward: false, position: 118, chapters: [], passages: passages, playable: { _ in true }
+        ), 69)
+    }
+
+    func testNothingPlayableMeansNoSkip() {
+        XCTAssertNil(SpeakEasy.skipTarget(
+            forward: false, position: 69, chapters: titleBlockChapters, passages: passages,
+            playable: { $0 >= 69 && $0 != 69 }
+        ))
+    }
+
     /// Starting mid-passage keeps the read head where it was put.
     func testEnteringAUnitKeepsAPositionInsideIt() {
         let unit = NSRange(location: 100, length: 50)
