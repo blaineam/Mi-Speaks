@@ -39,8 +39,10 @@ IPHONE="${IPHONE_SIM:-iPhone 17 Pro Max}"
 IPAD="${IPAD_SIM:-iPad Pro 13-inch (M5)}"
 WATCH="${WATCH_SIM:-Apple Watch Series 11 (46mm)}"
 SHOTS=screenshots
-DD=/tmp/mispeaks-shots-dd-ios
-WATCH_DD=/tmp/mispeaks-shots-dd-watch
+# Overridable, so a capture doesn't have to share a build folder with another
+# build or test run that is using the default one.
+DD="${SHOTS_DD:-/tmp/mispeaks-shots-dd-ios}"
+WATCH_DD="${SHOTS_WATCH_DD:-/tmp/mispeaks-shots-dd-watch}"
 PROJ=$(find . -name "*.xcodeproj" -maxdepth 3 | head -1)
 ONLY="${1:-all}"
 

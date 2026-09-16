@@ -35,6 +35,15 @@ someone evaluate the app before paying for it.
   document of its own, instead of replacing the page view and chapters of the
   document that was open before it.
 
+### Long sentences stay whole
+
+- Passages are now bounded at about ten seconds of speech, up from seven, and
+  when a sentence is longer than that it is split at a comma, semicolon, colon
+  or dash — where a reader pauses — rather than at whatever space or page edge
+  fit. At seven seconds, any sentence over about 110 characters showed as two
+  rows with a pause in the middle; in a Sherlock Holmes collection, cuts at a
+  bare line break fell from about 2,370 to about 145.
+
 ### Tables of contents read as entries, not dots
 
 - Every "dot, space" ended a sentence, so the dot leaders in a book's table of

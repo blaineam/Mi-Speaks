@@ -20,10 +20,10 @@ LEGGI E ASCOLTA
 Ogni parola viene evidenziata mentre viene pronunciata. Importa un PDF e potrai seguire il testo sulla pagina reale, con la parola illuminata esattamente dove si trova: non una trascrizione del tuo libro, ma il tuo libro.
 
 RITROVA IL PUNTO GIUSTO
-Passa direttamente a qualsiasi capitolo di un PDF importato. Mi Speaks ricorda dove ti sei fermato, su ogni dispositivo.
+Passa direttamente a qualsiasi capitolo di un PDF importato. Mi Speaks ricorda dove ti sei fermato, su ogni dispositivo. Passa da un capitolo all'altro direttamente dalla schermata di blocco.
 
 PRIMA DI POSARE IL TELEFONO
-Una volta installate, le Voci Studio non richiedono connessione, ma per generarle serve il processore grafico, che iOS non attiva quando l'app non è in primo piano. "Prepara documento completo" genera in anticipo ogni frase: dopo non resta più nulla da elaborare, così l'ascolto prosegue fino in fondo anche a schermo bloccato, in un'altra app o in aereo.
+Una volta installate, le Voci Studio non richiedono connessione, ma per generarle serve il processore grafico, che iOS non attiva quando l'app non è in primo piano. "Prepara documento completo" genera in anticipo ogni frase: dopo non resta più nulla da elaborare, così l'ascolto prosegue fino in fondo anche a schermo bloccato, in un'altra app o in aereo. E se non hai preparato un documento, la lettura non si ferma comunque: ogni parte non ancora pronta viene letta con la tua voce di sistema, e Mi Speaks ti propone di preparare il resto per la volta successiva.
 
 GRATIS, SENZA LIMITI DI TEMPO
 + Leggi documenti di qualsiasi lunghezza
@@ -61,6 +61,8 @@ VOCI STUDIO — 28 voci neurali, americane e britanniche, generate direttamente 
 VISTA PAGINA PDF — segui la lettura sulla pagina reale del tuo libro, con ogni parola evidenziata esattamente dov'è. Passa a qualsiasi capitolo.
 
 PREPARA TUTTO IL DOCUMENTO — elabora in anticipo ogni frase, così una lettura lunga arriva fino in fondo anche a schermo bloccato, mentre usi un'altra app o durante un volo.
+
+LA LETTURA NON SI FERMA MAI: a schermo spento, tutto ciò che non è ancora preparato prosegue con la tua voce di sistema. Condividi un PDF da qualsiasi app e si apre con pagine e capitoli, e i tasti di salto della schermata di blocco passano da un capitolo all'altro.
 
 La lettura resta gratuita, senza limiti di lunghezza, e Premium ora inizia con 7 giorni di prova gratuita.
 

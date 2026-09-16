@@ -20,10 +20,10 @@ MITLESEN
 Jedes Wort wird hervorgehoben, während es gesprochen wird. Importiere ein PDF und folge auf der echten Seite mit — das Wort leuchtet genau dort, wo es steht. Keine Abschrift deines Buches, sondern dein Buch.
 
 DEINE STELLE WIEDERFINDEN
-Springe direkt zu jedem Kapitel eines importierten PDFs. Mi Speaks merkt sich, wo du aufgehört hast — auf jedem Gerät.
+Springe direkt zu jedem Kapitel eines importierten PDFs. Mi Speaks merkt sich, wo du aufgehört hast — auf jedem Gerät. Spring direkt über den Sperrbildschirm von Kapitel zu Kapitel.
 
 BEVOR DU DAS HANDY WEGLEGST
-Studio-Stimmen brauchen nach der Installation keine Verbindung, aber ihre Erzeugung nutzt den Grafikprozessor — und iOS lässt das nicht zu, solange eine App nicht im Vordergrund ist. „Ganzes Dokument vorbereiten“ erzeugt jeden Satz vorab. Danach bleibt nichts mehr zu erzeugen: Es läuft bis zum Ende durch — bei gesperrtem Bildschirm, in einer anderen App oder im Flugzeug.
+Studio-Stimmen brauchen nach der Installation keine Verbindung, aber ihre Erzeugung nutzt den Grafikprozessor — und iOS lässt das nicht zu, solange eine App nicht im Vordergrund ist. „Ganzes Dokument vorbereiten“ erzeugt jeden Satz vorab. Danach bleibt nichts mehr zu erzeugen: Es läuft bis zum Ende durch — bei gesperrtem Bildschirm, in einer anderen App oder im Flugzeug. Und wenn du ein Dokument nicht vorbereitet hast, bricht das Vorlesen trotzdem nicht ab: Jede Passage, die noch nicht bereit ist, wird in deiner eigenen Systemstimme gelesen, und Mi Speaks bietet an, den Rest für das nächste Mal vorzubereiten.
 
 KOSTENLOS, OHNE ZEITLIMIT
 + Dokumente beliebiger Länge lesen
@@ -61,6 +61,8 @@ STUDIO-STIMMEN – 28 neuronale Stimmen, amerikanisch und britisch, direkt auf d
 PDF-SEITENANSICHT – folge dem Text auf der echten Buchseite, jedes Wort genau dort hervorgehoben, wo es steht. Spring direkt zu jedem Kapitel.
 
 GANZES DOKUMENT VORBEREITEN – rendere jeden Satz vorab, damit auch eine lange Lektüre bis zum Ende durchläuft: bei gesperrtem Bildschirm, in einer anderen App oder im Flugzeug.
+
+LIEST IMMER WEITER – bei ausgeschaltetem Bildschirm geht alles, was noch nicht vorbereitet ist, in deiner eigenen Systemstimme weiter. Teile ein PDF aus jeder App, und es öffnet sich mit Seiten und Kapiteln – und die Vor- und Zurück-Tasten im Sperrbildschirm springen von Kapitel zu Kapitel.
 
 Vorlesen bleibt kostenlos und ohne Längenbegrenzung, und Premium startet jetzt mit 7 Tagen Gratis-Testphase.
 

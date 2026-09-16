@@ -187,3 +187,45 @@ final class DotLeaderTests: XCTestCase {
         XCTAssertTrue(legacy.contains("."), "legacy splitting must still produce the old one-dot units")
     }
 }
+
+/// Long prose sentences stay whole, and when one must be split it splits
+/// where a reader would pause. At a 7-second bound, the app's own sample
+/// sentence appeared in the reader as two rows.
+final class ProseSplittingTests: XCTestCase {
+
+    private let sample = "Paste an article, a book chapter, or your own notes — choose a voice you love, press play, and listen hands-free on the go."
+
+    func testTheSampleSentenceIsOneUnit() {
+        XCTAssertEqual(SentenceParser.parse(sample).map(\.text), [sample])
+    }
+
+    func testAnOrdinaryLongSentenceStaysWhole() {
+        let sentence = "She parked where the asphalt gave out and walked the rest, past the boatyard with its hulls up on blocks, past the shuttered ice house."
+        XCTAssertEqual(SentenceParser.parse(sentence).count, 1)
+    }
+
+    /// Too long for one unit: the cut lands after a comma, not mid-phrase.
+    func testAnOverlongSentenceSplitsAtAClause() {
+        let long = (0..<8).map { "the \($0 + 1)th clause of a very long and winding sentence" }.joined(separator: ", ") + "."
+        let units = SentenceParser.parse(long)
+        XCTAssertGreaterThan(units.count, 1)
+        for unit in units.dropLast() {
+            XCTAssertTrue(unit.text.hasSuffix(","), "cut mid-phrase: \"\(unit.text)\"")
+        }
+    }
+
+    /// Hard-wrapped PDF prose: the line breaks are page edges, so a comma is
+    /// still the preferred cut.
+    func testHardWrappedProsePrefersTheCommaOverTheLineBreak() {
+        let wrapped = (0..<8).map { "words that wrap\nat the edge of column \($0)" }.joined(separator: ", ") + "."
+        for unit in SentenceParser.parse(wrapped).dropLast() {
+            XCTAssertTrue(unit.text.hasSuffix(","), "cut at a page edge: \"\(unit.text)\"")
+        }
+    }
+
+    /// Migration still reproduces the earlier 7-second, space-first split.
+    func testLegacyRulesStillSplitTheSample() {
+        let legacy = SentenceParser.parse(sample, joiningLeaders: false)
+        XCTAssertEqual(legacy.count, 2)
+    }
+}

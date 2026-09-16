@@ -20,10 +20,10 @@ ACOMPANHE A LEITURA
 Cada palavra é destacada conforme é falada. Importe um PDF e acompanhe na página real, com a palavra iluminada exatamente onde ela está — não uma transcrição do seu livro, mas o seu livro.
 
 ENCONTRE SEU LUGAR
-Vá direto a qualquer capítulo de um PDF importado. O Mi Speaks lembra onde você parou, em todos os dispositivos.
+Vá direto a qualquer capítulo de um PDF importado. O Mi Speaks lembra onde você parou, em todos os dispositivos. Pule de capítulo em capítulo direto da tela bloqueada.
 
 ANTES DE GUARDAR O CELULAR
-As Vozes Studio não precisam de conexão depois de instaladas, mas gerá-las usa o processador gráfico, e o iOS não executa isso com o app fora da tela. O recurso Preparar Documento Completo gera todas as frases de antemão — depois disso não sobra nada a gerar, então a reprodução vai até o fim com a tela bloqueada, em outro app ou durante um voo.
+As Vozes Studio não precisam de conexão depois de instaladas, mas gerá-las usa o processador gráfico, e o iOS não executa isso com o app fora da tela. O recurso Preparar Documento Completo gera todas as frases de antemão — depois disso não sobra nada a gerar, então a reprodução vai até o fim com a tela bloqueada, em outro app ou durante um voo. E se você não preparou um documento, a leitura também não para: qualquer trecho que ainda não esteja pronto é lido na sua própria voz do sistema, e o Mi Speaks oferece preparar o restante para a próxima vez.
 
 GRÁTIS, SEM LIMITE DE TEMPO
 + Leia documentos de qualquer tamanho
@@ -61,6 +61,8 @@ VOZES DE ESTÚDIO — 28 vozes neurais, em inglês americano e britânico, gerad
 VISUALIZAÇÃO DE PÁGINA EM PDF — acompanhe a leitura na página real do seu livro, com cada palavra destacada exatamente onde ela está. Pule para qualquer capítulo.
 
 PREPARAR DOCUMENTO INTEIRO — renderize cada frase de uma vez para ouvir uma leitura longa do começo ao fim com a tela bloqueada, em outro app ou durante um voo.
+
+A LEITURA NUNCA PARA — com a tela apagada, o que ainda não foi preparado continua na sua própria voz do sistema. Compartilhe um PDF de qualquer app e ele abre com as páginas e os capítulos, e os botões de pular da tela bloqueada avançam de capítulo em capítulo.
 
 A leitura continua gratuita, sem limite de tamanho, e o Premium agora começa com 7 dias de teste grátis.
 

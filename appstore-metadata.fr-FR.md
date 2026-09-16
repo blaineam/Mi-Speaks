@@ -20,10 +20,10 @@ LECTURE SUIVIE
 Chaque mot est surligné au moment où il est prononcé. Importez un PDF et suivez la lecture sur la page elle-même, le mot éclairé là où il se trouve vraiment — non pas une transcription de votre livre, mais votre livre.
 
 RETROUVEZ VOTRE PAGE
-Accédez directement à n'importe quel chapitre d'un PDF importé. Mi Speaks retient où vous en étiez, sur tous vos appareils.
+Accédez directement à n'importe quel chapitre d'un PDF importé. Mi Speaks retient où vous en étiez, sur tous vos appareils. Passez d'un chapitre à l'autre directement depuis l'écran verrouillé.
 
 AVANT DE POSER VOTRE TÉLÉPHONE
-Une fois installées, les Voix Studio se passent de connexion, mais leur génération mobilise le processeur graphique, et iOS ne l'autorise pas lorsque l'app n'est plus à l'écran. Préparer le document entier génère chaque phrase à l'avance — il ne reste alors plus rien à calculer : la lecture va jusqu'au bout, écran verrouillé, dans une autre app ou en plein vol.
+Une fois installées, les Voix Studio se passent de connexion, mais leur génération mobilise le processeur graphique, et iOS ne l'autorise pas lorsque l'app n'est plus à l'écran. Préparer le document entier génère chaque phrase à l'avance — il ne reste alors plus rien à calculer : la lecture va jusqu'au bout, écran verrouillé, dans une autre app ou en plein vol. Et si vous n'avez pas préparé un document, la lecture ne s'arrête pas pour autant : tout passage qui n'est pas encore prêt est lu avec votre propre voix système, et Mi Speaks propose de préparer le reste pour la prochaine fois.
 
 GRATUIT, SANS LIMITE DE DURÉE
 + Lecture de documents de n'importe quelle longueur
@@ -61,6 +61,8 @@ VOIX STUDIO — 28 voix neuronales, américaines et britanniques, générées di
 VUE PAGE PDF — suivez la lecture sur la vraie page de votre livre, chaque mot surligné exactement à sa place. Accédez au chapitre de votre choix d'un geste.
 
 PRÉPARER TOUT LE DOCUMENT — générez chaque phrase à l'avance pour qu'une longue lecture aille jusqu'au bout, écran verrouillé, dans une autre app ou en plein vol.
+
+LA LECTURE CONTINUE TOUJOURS — écran éteint, tout ce qui n'est pas encore préparé se poursuit avec votre propre voix système. Partagez un PDF depuis n'importe quelle app : il s'ouvre avec ses pages et ses chapitres, et les boutons de saut de l'écran verrouillé passent d'un chapitre à l'autre.
 
 La lecture reste gratuite et sans limite de longueur, et Premium commence désormais par 7 jours d'essai gratuit.
 

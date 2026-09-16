@@ -18,10 +18,10 @@ READ ALONG
 Every word is highlighted as it is spoken. Import a PDF and you can follow along on the real page, with the word lit where it actually sits — not a transcription of your book, but your book.
 
 FIND YOUR PLACE
-Jump straight to any chapter of an imported PDF. Mi Speaks remembers where you stopped, on every device.
+Jump straight to any chapter of an imported PDF. Mi Speaks remembers where you stopped, on every device. Skip from chapter to chapter right from the lock screen.
 
 BEFORE YOU PUT THE PHONE DOWN
-Studio Voices need no connection once they are installed, but generating them uses the graphics processor, and iOS will not run that while an app is off screen. Prepare Full Document renders every sentence up front — after that there is nothing left to generate, so it plays to the end with the screen locked, in another app, or on a flight.
+Studio Voices need no connection once they are installed, but generating them uses the graphics processor, and iOS will not run that while an app is off screen. Prepare Full Document renders every sentence up front — after that there is nothing left to generate, so it plays to the end with the screen locked, in another app, or on a flight. And if you haven't prepared a document, reading still doesn't stop: any passage that isn't ready yet is read in your own system voice, and Mi Speaks offers to prepare the rest for next time.
 
 FREE, WITH NO TIME LIMIT
 + Read documents of any length
@@ -59,6 +59,8 @@ STUDIO VOICES — 28 neural voices, American and British, generated right on you
 PDF PAGE VIEW — follow along on the real page of your book, with each word highlighted exactly where it sits. Jump to any chapter.
 
 PREPARE FULL DOCUMENT — render every sentence up front so a long read plays to the end with the screen locked, in another app, or on a flight.
+
+ALWAYS KEEPS READING — with the screen off, anything not yet prepared carries on in your own system voice. Share a PDF from any app and it opens with its pages and chapters, and the lock screen's skip buttons move chapter by chapter.
 
 Reading is still free, with no length limit, and Premium now starts with a 7-day free trial.
 

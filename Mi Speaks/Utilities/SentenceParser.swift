@@ -163,7 +163,16 @@ enum SentenceParser {
     /// 280-character cap left a utility bill as a single 26-SECOND unit while
     /// looking perfectly reasonable on prose, which is exactly the documents
     /// that reported "it never starts playing".
-    static let maxSpokenSeconds = 7.0
+    ///
+    /// Ten seconds, not seven. At seven, any prose sentence past about 110
+    /// characters was cut in two — the reader showed one sentence as two rows,
+    /// and the voice paused mid-sentence — and long sentences are ordinary in
+    /// books. On device a Release render costs about 11.5ms per character, so
+    /// ten seconds is at worst about 1.8s to first audio.
+    static let maxSpokenSeconds = 10.0
+
+    /// The bound earlier splitting used, which migration must reproduce.
+    static let legacyMaxSpokenSeconds = 7.0
 
     /// Seconds of speech a piece of text will produce, near enough to bound
     /// render latency.
@@ -213,7 +222,8 @@ enum SentenceParser {
     /// the pieces contiguous — ranges are character offsets the playback
     /// position, the highlight and the page mapping all index into.
     private static func splitIfOverlong(_ sentence: Sentence, dotsAreFree: Bool) -> [Sentence] {
-        guard estimatedSpokenSeconds(sentence.text, dotsAreFree: dotsAreFree) > maxSpokenSeconds
+        let budget = dotsAreFree ? maxSpokenSeconds : legacyMaxSpokenSeconds
+        guard estimatedSpokenSeconds(sentence.text, dotsAreFree: dotsAreFree) > budget
         else { return [sentence] }
         let text = sentence.text as NSString
         var pieces: [Sentence] = []
@@ -234,11 +244,12 @@ enum SentenceParser {
         // length demands. Reads code units directly rather than slicing a
         // String per character: this runs on the main thread when a document
         // loads, and a book is a million characters.
+        let budget = dotsAreFree ? maxSpokenSeconds : legacyMaxSpokenSeconds
         var end = offset
         var seconds = 0.0
         while end < text.length {
             let cost = cost(of: text.character(at: end), dotsAreFree: dotsAreFree)
-            if seconds + cost > maxSpokenSeconds, end > offset { break }
+            if seconds + cost > budget, end > offset { break }
             seconds += cost
             end += 1
         }
@@ -246,12 +257,22 @@ enum SentenceParser {
         if end >= text.length { return remaining }
 
         let window = NSRange(location: offset, length: end - offset)
-        // A line break is a real phrase boundary in exactly the documents this
-        // happens to — bills, statements, addresses, lists — where a row is the
-        // unit a reader expects anyway. A space is the fallback; a hard cut is
-        // the last resort for text with neither (a long URL, CJK without
-        // spaces).
-        var cut = text.rangeOfCharacter(from: .newlines, options: .backwards, range: window).location
+        // A clause break first — a comma, semicolon, colon or dash followed by
+        // a space — because that is where a reader pauses anyway. PDF text is
+        // hard-wrapped, so a line break in prose is just the edge of the page
+        // column, and cutting there split sentences at arbitrary words.
+        //
+        // Then a line break, which IS the phrase boundary in the documents that
+        // have no punctuation — bills, statements, addresses, lists, tables of
+        // contents. A space is the fallback; a hard cut is the last resort for
+        // text with neither (a long URL, CJK without spaces).
+        var cut = NSNotFound
+        if dotsAreFree, let clause = clauseBreak.matches(in: text as String, range: window).last {
+            cut = clause.range.location + 1
+        }
+        if cut == NSNotFound || cut <= offset {
+            cut = text.rangeOfCharacter(from: .newlines, options: .backwards, range: window).location
+        }
         if cut == NSNotFound || cut <= offset {
             cut = text.rangeOfCharacter(from: .whitespaces, options: .backwards, range: window).location
         }
@@ -264,6 +285,9 @@ enum SentenceParser {
         }
         return cut - offset + 1
     }
+
+    /// Punctuation a voice pauses at, followed by whitespace.
+    private static let clauseBreak = try! NSRegularExpression(pattern: #"[,;:\u2013\u2014](?=\s)"#)
 
     private static func piece(
         of text: NSString, from offset: Int, length: Int, in sentence: Sentence

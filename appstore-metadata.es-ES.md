@@ -20,10 +20,10 @@ SIGUE LA LECTURA
 Cada palabra se resalta a medida que se pronuncia. Importa un PDF y podrás seguirlo en la página real, con la palabra iluminada justo donde está: no es una transcripción de tu libro, es tu libro.
 
 ENCUENTRA TU SITIO
-Salta directamente a cualquier capítulo de un PDF importado. Mi Speaks recuerda dónde lo dejaste, en todos tus dispositivos.
+Salta directamente a cualquier capítulo de un PDF importado. Mi Speaks recuerda dónde lo dejaste, en todos tus dispositivos. Salta de capítulo en capítulo directamente desde la pantalla bloqueada.
 
 ANTES DE GUARDAR EL MÓVIL
-Las Voces Studio no necesitan conexión una vez instaladas, pero generarlas usa el procesador gráfico, e iOS no lo permite con la app fuera de pantalla. «Preparar documento completo» genera cada frase de antemano: después ya no queda nada que generar, así que suena hasta el final con la pantalla bloqueada, en otra app o en pleno vuelo.
+Las Voces Studio no necesitan conexión una vez instaladas, pero generarlas usa el procesador gráfico, e iOS no lo permite con la app fuera de pantalla. «Preparar documento completo» genera cada frase de antemano: después ya no queda nada que generar, así que suena hasta el final con la pantalla bloqueada, en otra app o en pleno vuelo. Y si no has preparado un documento, la lectura tampoco se detiene: cualquier pasaje que aún no esté listo se lee con tu propia voz del sistema, y Mi Speaks te ofrece preparar el resto para la próxima vez.
 
 GRATIS, SIN LÍMITE DE TIEMPO
 + Lee documentos de cualquier extensión
@@ -61,6 +61,8 @@ VOCES DE ESTUDIO — 28 voces neuronales, en inglés americano y británico, gen
 VISTA DE PÁGINA EN PDF — sigue la lectura sobre la página real de tu libro, con cada palabra resaltada justo donde está. Salta al capítulo que quieras.
 
 PREPARAR DOCUMENTO COMPLETO — procesa cada frase de antemano para que una lectura larga llegue hasta el final con la pantalla bloqueada, en otra app o en pleno vuelo.
+
+SIEMPRE SIGUE LEYENDO: con la pantalla apagada, lo que aún no esté preparado continúa con tu propia voz del sistema. Comparte un PDF desde cualquier app y se abre con sus páginas y capítulos, y los botones de salto de la pantalla bloqueada pasan de capítulo en capítulo.
 
 La lectura sigue siendo gratuita y sin límite de longitud, y Premium ahora incluye 7 días de prueba gratis.
 
