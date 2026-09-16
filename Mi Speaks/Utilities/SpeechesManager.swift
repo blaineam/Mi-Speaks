@@ -47,7 +47,18 @@ class SpeechesManager: ObservableObject {
         self.applySyncedProgress()
         self.restore()
 
-        NotificationCenter.default.addObserver(self, selector: #selector(notificationFromCloud(notification:)), name: NSUbiquitousKeyValueStore.didChangeExternallyNotification, object: nil)
+        // iCloud posts this on its own background queue
+        // (com.apple.kvs.client.callback). It used to arrive at a
+        // main-actor-isolated selector, and Swift 6 checks isolation at
+        // runtime: every library change pushed from iCloud crashed the app.
+        // Delivered on the main queue instead, the same as the watch does.
+        NotificationCenter.default.addObserver(
+            forName: NSUbiquitousKeyValueStore.didChangeExternallyNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated { self?.applyCloudChange() }
+        }
 
         // Heal the Spotlight index on launch so existing libraries are searchable.
         let speeches = self.speeches
@@ -162,7 +173,8 @@ class SpeechesManager: ObservableObject {
         }
     }
 
-    @objc internal func notificationFromCloud(notification: NSNotification) {
+    /// Take in a library change made on another device.
+    internal func applyCloudChange() {
         if let data = NSUbiquitousKeyValueStore.default.data(forKey: "Mi-Speaks-Speeches") {
             do {
                 self.speeches = try PropertyListDecoder().decode([Speech].self, from: data)

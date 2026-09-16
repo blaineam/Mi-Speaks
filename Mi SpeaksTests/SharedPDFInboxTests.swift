@@ -81,3 +81,28 @@ final class SharedPDFInboxTests: XCTestCase {
         XCTAssertEqual(group.stringArray(forKey: key), ["Shared while the app was closed."])
     }
 }
+
+/// iCloud announces library changes from its own background queue. The
+/// handler was main-actor isolated and received it directly, so Swift 6's
+/// runtime isolation check trapped: the app crashed whenever a change arrived
+/// from another device.
+final class CloudLibraryChangeTests: XCTestCase {
+
+    func testAChangeAnnouncedOffTheMainThreadIsHandledOnIt() async throws {
+        _ = await MainActor.run { SpeechesManager.shared }   // make sure it is observing
+
+        await withCheckedContinuation { (done: CheckedContinuation<Void, Never>) in
+            DispatchQueue.global(qos: .utility).async {
+                XCTAssertFalse(Thread.isMainThread)
+                NotificationCenter.default.post(
+                    name: NSUbiquitousKeyValueStore.didChangeExternallyNotification, object: nil
+                )
+                done.resume()
+            }
+        }
+        // Let the main queue deliver it. Before the fix, the test host
+        // crashed at the post above.
+        try await Task.sleep(for: .milliseconds(300))
+        await MainActor.run { XCTAssertNotNil(SpeechesManager.shared) }
+    }
+}

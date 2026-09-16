@@ -9,6 +9,13 @@ read-along highlighting, chapter navigation, and a free tier that finally lets
 someone evaluate the app before paying for it.
 
 
+### No crash when the library changes on another device
+
+- iCloud announces a library change from a background thread, and the
+  library received it on a path that Swift 6 requires to run on the main
+  thread — so the app crashed whenever a change arrived from another device.
+  The change is now taken in on the main thread.
+
 ### Sharing a PDF to Mi Speaks opens the PDF
 
 - **A PDF shared from another app now arrives as the PDF** — page view,
