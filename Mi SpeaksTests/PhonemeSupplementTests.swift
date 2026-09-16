@@ -20,10 +20,43 @@ final class PhonemeSupplementTests: XCTestCase {
         // Bundle.main under XCTest is the test host (the app), which is where
         // the resource is copied.
         supplement = PhonemeSupplement()
-        try XCTSkipIf(
-            supplement.count == 0,
-            "phoneme-supplement.tsv is not in the test host's bundle"
+        // Deliberately NOT XCTSkipIf: skipping on a missing resource is the
+        // same silent degradation this file exists to catch, and it turns a
+        // packaging regression into a green run with a skip nobody reads.
+        XCTAssertNil(
+            supplement.loadFailure,
+            "the bundled dictionary did not load: \(supplement.loadFailure?.description ?? "")"
         )
+    }
+
+    // MARK: - Loading loudly
+
+    /// The bug this guards: the loader used to fall back to an empty dictionary
+    /// in silence, which is indistinguishable at every call site from "that
+    /// word isn't covered" — so a packaging mistake surfaced to the reader as
+    /// words vanishing from a book, with nothing anywhere saying why.
+    func testMissingResourceIsReportedRatherThanSilent() throws {
+        PhonemeSupplement.trapsOnLoadFailure = false
+        defer { PhonemeSupplement.trapsOnLoadFailure = true }
+
+        let empty = PhonemeSupplement(bundle: .init(), resource: "does-not-exist")
+        XCTAssertEqual(empty.count, 0)
+        XCTAssertEqual(empty.loadFailure, .missingResource("does-not-exist"))
+        XCTAssertTrue(
+            empty.loadFailure?.description.contains("not in the bundle") == true,
+            "the failure has to say what went wrong: \(empty.loadFailure?.description ?? "")"
+        )
+    }
+
+    func testAHealthyLoadReportsNoFailure() {
+        XCTAssertNil(supplement.loadFailure)
+        XCTAssertGreaterThanOrEqual(supplement.count, PhonemeSupplement.minimumEntries)
+    }
+
+    /// `prepare()` is what the app calls before speaking; it has to hand back
+    /// the problem rather than swallow it.
+    func testPrepareSurfacesTheFailure() {
+        XCTAssertNil(PhonemeSupplement.prepare())
     }
 
     // MARK: - The resource itself

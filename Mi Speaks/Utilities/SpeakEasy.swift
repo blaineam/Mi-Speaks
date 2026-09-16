@@ -7,6 +7,7 @@
 
 import AVFoundation
 import AVKit
+import os
 import MediaPlayer
 import UIKit
 import SwiftUI
@@ -25,6 +26,8 @@ struct SentenceSegment: Identifiable, Equatable {
                lhs.isActive == rhs.isActive
     }
 }
+
+private let engineLog = Logger(subsystem: "com.blaineam.Mi-Speaks", category: "engine")
 
 @MainActor
 internal final class SpeakEasy: NSObject, ObservableObject {
@@ -942,8 +945,19 @@ internal final class SpeakEasy: NSObject, ObservableObject {
         DispatchQueue.global(qos: .userInitiated).async { [weak self] in
             // Parse the 2.6 MB supplement here too, so the first sentence does
             // not pay for it either.
-            PhonemeSupplement.prepare()
-            _ = try? box.engine.warmUp()
+            if let failure = PhonemeSupplement.prepare() {
+                engineLog.error("supplement unusable: \(failure.description, privacy: .public)")
+            }
+            // A bare `try?` here is how a truncated or missing lexicon reached
+            // the user as words quietly going missing: the loader threw, nobody
+            // looked, and the only symptom was speech with holes in it.
+            do {
+                _ = try box.engine.warmUp()
+            } catch {
+                engineLog.error(
+                    "Studio engine warm-up failed, speech falls back: \(String(describing: error), privacy: .public)"
+                )
+            }
             Task { @MainActor in self?.isPreparingStudioVoice = false }
         }
     }

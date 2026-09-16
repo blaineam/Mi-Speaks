@@ -41,6 +41,11 @@
 //
 
 import Foundation
+import os
+
+private let supplementLog = Logger(
+    subsystem: "com.blaineam.Mi-Speaks", category: "phonemes"
+)
 
 final class PhonemeSupplement {
 
@@ -67,14 +72,54 @@ final class PhonemeSupplement {
     /// word → Kokoro phonemes. Lowercased keys; lookup handles casing.
     private let entries: [String: String]
 
+    /// Why the dictionary is unusable, or nil when it loaded.
+    ///
+    /// This type used to fall back to an empty dictionary in silence, which is
+    /// indistinguishable at every call site from "that word isn't covered" —
+    /// so a packaging mistake or a truncated resource surfaced to the user as
+    /// words quietly vanishing from a book, with nothing anywhere saying why.
+    enum LoadFailure: Error, Equatable, CustomStringConvertible {
+        case missingResource(String)
+        case unreadable(String)
+        case short(parsed: Int, minimum: Int)
+
+        var description: String {
+            switch self {
+            case let .missingResource(name):
+                return "phoneme supplement '\(name).tsv' is not in the bundle"
+            case let .unreadable(name):
+                return "phoneme supplement '\(name).tsv' could not be read"
+            case let .short(parsed, minimum):
+                return "phoneme supplement parsed \(parsed) entries, expected at least \(minimum) — the resource is truncated"
+            }
+        }
+    }
+
+    /// A load smaller than this is a truncated or wrong resource, not curation:
+    /// the shipped dictionary is ~126k entries.
+    static let minimumEntries = 100_000
+
+    /// Non-nil when the dictionary did not load. Callers that care whether
+    /// speech will be complete can check it; `prepare()` reports it.
+    let loadFailure: LoadFailure?
+
     /// Loads the bundled supplement. `static let shared` makes this lazy and
     /// thread-safe, so nothing is parsed until the first lookup — call
     /// `prepare()` off the main thread if you want to control when.
+    ///
+    /// A failure is recorded, logged at error level and trapped in debug
+    /// builds. It is deliberately NOT fatal in release: a reader mid-book is
+    /// better served by degraded pronunciation than by a crash. The point is
+    /// that it can no longer happen without leaving a trace.
     init(bundle: Bundle = .main, resource: String = "phoneme-supplement") {
-        guard let url = bundle.url(forResource: resource, withExtension: "tsv"),
-              let text = try? String(contentsOf: url, encoding: .utf8)
-        else {
+        guard let url = bundle.url(forResource: resource, withExtension: "tsv") else {
             entries = [:]
+            loadFailure = Self.report(.missingResource(resource))
+            return
+        }
+        guard let text = try? String(contentsOf: url, encoding: .utf8) else {
+            entries = [:]
+            loadFailure = Self.report(.unreadable(resource))
             return
         }
         var parsed: [String: String] = [:]
@@ -89,15 +134,32 @@ final class PhonemeSupplement {
             parsed[word.lowercased()] = String(phonemes)
         }
         entries = parsed
+        loadFailure = parsed.count >= Self.minimumEntries
+            ? nil
+            : Self.report(.short(parsed: parsed.count, minimum: Self.minimumEntries))
+    }
+
+    /// Debug builds trap on a bad load, so a packaging regression cannot reach
+    /// anyone unnoticed. The tests that exercise the failure path on purpose
+    /// turn it off — without this they would trip the very trap they verify.
+    nonisolated(unsafe) static var trapsOnLoadFailure = true
+
+    /// Log it, trap it in debug, and hand it back to be stored.
+    private static func report(_ failure: LoadFailure) -> LoadFailure {
+        supplementLog.error("\(failure.description, privacy: .public)")
+        if trapsOnLoadFailure { assertionFailure(failure.description) }
+        return failure
     }
 
     /// Number of dictionary entries loaded. Zero means the resource is missing.
     var count: Int { entries.count }
 
     /// Force the resource to load now, so the first word of a book doesn't pay
-    /// for it on the main thread.
-    static func prepare() {
-        _ = shared.count
+    /// for it on the main thread. Returns the load failure, if there was one,
+    /// so a caller can decide what to do about incomplete speech.
+    @discardableResult
+    static func prepare() -> LoadFailure? {
+        shared.loadFailure
     }
 
     // MARK: - Lookup

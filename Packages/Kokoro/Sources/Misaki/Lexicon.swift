@@ -133,11 +133,32 @@ internal func isTitleCaseWord(_ text: String) -> Bool {
 }
 
 public final class Lexicon {
-    private enum LexiconError: Error {
+    private enum LexiconError: Error, CustomStringConvertible {
         case missingResource(String)
         case malformedResource(String)
         case invalidPhoneme(String)
+        case shortResource(String, parsed: Int, minimum: Int)
+
+        var description: String {
+            switch self {
+            case let .missingResource(name):
+                return "lexicon '\(name).json' is not in the bundle"
+            case let .malformedResource(name):
+                return "lexicon '\(name).json' is malformed: \(name)"
+            case let .invalidPhoneme(phonemes):
+                return "lexicon contains a phoneme outside Kokoro's vocabulary: \(phonemes)"
+            case let .shortResource(name, parsed, minimum):
+                return "lexicon '\(name).json' parsed \(parsed) entries, expected at least \(minimum) — the resource is truncated"
+            }
+        }
     }
+
+    /// Every shipped lexicon carries 87k+ entries. A load an order of magnitude
+    /// smaller is a truncated or wrong file, and the previous code would accept
+    /// it: the phoneme validation below passes happily on a short dictionary,
+    /// so the only symptom was words silently falling through to fallback
+    /// pronunciation. Now it throws, and `KokoroSpeechEngine` reports it.
+    private static let minimumEntries = 50_000
 
     public let british: Bool
     public let capStresses: (Double, Double) = (0.5, 2.0)
@@ -159,6 +180,9 @@ public final class Lexicon {
         let data = try Data(contentsOf: url)
         guard let object = try JSONSerialization.jsonObject(with: data) as? [String: Any] else {
             throw LexiconError.malformedResource(name)
+        }
+        guard object.count >= minimumEntries else {
+            throw LexiconError.shortResource(name, parsed: object.count, minimum: minimumEntries)
         }
 
         var result: [String: LexiconValue] = [:]

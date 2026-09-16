@@ -9,6 +9,35 @@ read-along highlighting, chapter navigation, and a free tier that finally lets
 someone evaluate the app before paying for it.
 
 
+### The dictionaries now fail loudly instead of degrading silently
+
+- **A missing or truncated dictionary looked exactly like "that word isn't
+  covered."** `PhonemeSupplement` fell back to an empty dictionary in silence,
+  so a packaging mistake reached the reader as words vanishing from a book with
+  nothing anywhere saying why — and every diagnosis of a vanishing word had to
+  start by ruling this out by hand. It now records a `LoadFailure`
+  (missing / unreadable / short), logs it at error level, and traps in debug
+  builds. Deliberately **not** fatal in release: a reader mid-book is better
+  served by degraded pronunciation than by a crash. The point is that it can no
+  longer happen without leaving a trace.
+- **The Misaki lexicon had no size floor at all.** It validated that every
+  phoneme was inside Kokoro's vocabulary — which a truncated file passes
+  happily, since the entries it *does* contain are fine — so a short load was
+  accepted and words quietly fell through to fallback pronunciation. A load
+  below 50k entries (the shipped ones carry 87k–110k) now throws
+  `shortResource` naming the file, the count it got and the count it wanted.
+- `prepare()` returns the failure rather than discarding it, and the app's
+  warm-up path logs it. That path used to be `_ = try? engine.warmUp()`, which
+  is precisely how a broken lexicon reached a user as speech with holes in it:
+  the loader threw, nobody looked.
+- Verified the alarm actually rings, not just that the happy path is quiet: with
+  the floor temporarily raised above the real count, the suite fails with
+  *"lexicon 'us_gold.json' parsed 90201 entries, expected at least 999999 — the
+  resource is truncated"*.
+- The supplement's own test suite used to `XCTSkipIf` when the resource was
+  missing, which turned a packaging regression into a green run with a skip
+  nobody reads. It now asserts the dictionary loaded.
+
 ### O'Brien and O'Connor were being dropped
 
 - **A name the dictionary knows was still swallowed.** `NLTagger` hands some
