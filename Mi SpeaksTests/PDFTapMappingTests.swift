@@ -157,3 +157,31 @@ final class ChapterSkipTests: XCTestCase {
         XCTAssertNil(SpeakEasy.previousChapterStart(before: 0, in: []))
     }
 }
+
+/// Detected chapters are only used when they actually divide the document.
+final class NavigableChapterTests: XCTestCase {
+
+    /// The lease: four "chapters" in its first 69 characters of ~6,000.
+    func testTitleBlockHeadingsAreNotChapters() {
+        let titleBlock = [("Apple Watch Ultra 4", 0), ("GPS + Cellular", 24),
+                          ("Black Titanium", 44), ("Burgundy Alpine Loop", 69)]
+            .map { (title: $0.0, location: $0.1) }
+        XCTAssertTrue(SpeakEasy.navigable(titleBlock, textLength: 6_000).isEmpty)
+    }
+
+    func testChaptersSpreadThroughABookAreKept() {
+        let book = [0, 20_000, 41_000, 60_000, 80_000].enumerated()
+            .map { (title: "Chapter \($0.offset + 1)", location: $0.element) }
+        XCTAssertEqual(SpeakEasy.navigable(book, textLength: 100_000).count, 5)
+    }
+
+    /// One heading at the top is a title, not navigation.
+    func testASingleHeadingAtTheTopIsNotAChapter() {
+        XCTAssertTrue(SpeakEasy.navigable([(title: "Title", location: 0)], textLength: 5_000).isEmpty)
+    }
+
+    func testNothingInNothingOut() {
+        XCTAssertTrue(SpeakEasy.navigable([], textLength: 5_000).isEmpty)
+        XCTAssertTrue(SpeakEasy.navigable([(title: "A", location: 0)], textLength: 0).isEmpty)
+    }
+}

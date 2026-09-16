@@ -60,9 +60,14 @@ someone evaluate the app before paying for it.
   before on a second press, the way a music player does. Where there is no
   chapter to go to (none detected, past the last one, or one whose audio isn't
   available from the lock screen) they move by passage instead, so they always
-  do something. Chapter detection often finds a few "chapters" in a title
-  block and nothing after, which used to leave the buttons dead after one
-  press.
+  do something.
+- **The lock screen title follows along.** Headings found only in a document's
+  title block (a lease came through as four "chapters" in its first line or
+  two) are no longer treated as chapters for the lock screen: the title had
+  stuck on the last of them for the whole document, and Previous jumped from
+  anywhere back to the top. Where chapters do divide a document, the title now
+  changes as soon as reading crosses into the next one, including a chapter
+  that begins partway through a passage, rather than a passage late.
 - **Skipping chapters from the lock screen no longer stops playback.** Audio
   already prepared for a passage was only handed over while nothing was being
   generated, so a skip made while a passage was still being generated sat in

@@ -120,9 +120,7 @@ internal final class SpeakEasy: NSObject, ObservableObject {
         return ClipPlayer(buffer: buffer, callbacks: clipCallbacks())
     }()
     @Published var visibleSentences: [SentenceSegment] = []
-    @Published var currentSentenceIndex: Int = 0 {
-        didSet { if currentSentenceIndex != oldValue { refreshNowPlayingIfChapterChanged() } }
-    }
+    @Published var currentSentenceIndex: Int = 0
     @Published var currentWordInSentence: NSRange?
     @Published var visibleSentenceCount = 20 // Dynamic based on screen size
     private let synthesizer: AVSpeechSynthesizer = AVSpeechSynthesizer()
@@ -137,7 +135,13 @@ internal final class SpeakEasy: NSObject, ObservableObject {
     @Published var isPaused: Bool = false
     @Published var isStopping: Bool = false
     @Published var isShowingSpeakingErrorAlert: Bool = false
-    @Published var playbackPosition: Int = 0
+    /// Watched for the lock screen's title. It used to hang off
+    /// `currentSentenceIndex`, which changes BEFORE this does when a passage
+    /// starts, so the title was computed from the previous passage's position
+    /// — a passage late — and never noticed a chapter that begins mid-passage.
+    @Published var playbackPosition: Int = 0 {
+        didSet { if playbackPosition != oldValue { refreshNowPlayingIfChapterChanged() } }
+    }
     private var initialPosition: Int = 0
     @Published var cursorPercentage: Int?
     @Published var exportProgress: Float = 0.0
@@ -918,14 +922,35 @@ internal final class SpeakEasy: NSObject, ObservableObject {
     /// reader whenever the document's structure changes; empty for plain text.
     private(set) var chapters: [(title: String, location: Int)] = []
 
+    /// The chapters worth navigating by and naming on the lock screen.
+    ///
+    /// Heading detection can find several "chapters" in a title block and none
+    /// after — a lease came through as four headings in its first 69
+    /// characters. Taken at face value the title was stuck on the last of them
+    /// for the rest of the document, and "previous" (restart the chapter)
+    /// jumped from anywhere back to the top. Chapters that leave more than
+    /// `maxShareOfLastChapter` of the text in the final one don't divide the
+    /// document, so they aren't used; skips then move by passage.
+    nonisolated static func navigable(
+        _ chapters: [(title: String, location: Int)], textLength: Int
+    ) -> [(title: String, location: Int)] {
+        guard let last = chapters.last, textLength > 0 else { return [] }
+        let lastShare = Double(textLength - last.location) / Double(textLength)
+        return lastShare > maxShareOfLastChapter ? [] : chapters
+    }
+
+    nonisolated static let maxShareOfLastChapter = 0.8
+
+    private var navigableChapters: [(title: String, location: Int)] {
+        Self.navigable(chapters, textLength: totalCharacters)
+    }
+
     func setChapters(_ list: [(title: String, location: Int)]) {
         chapters = list.sorted { $0.location < $1.location }
         updateChapterCommands()
         if remoteCommandsRegistered { updateNowPlaying() }
     }
 
-    /// Skip buttons are live only when there is somewhere to skip to; with
-    /// no chapters they stay greyed rather than doing nothing when pressed.
     /// Always live: without chapters, or past the last one, the buttons move
     /// by passage instead.
     private func updateChapterCommands() {
@@ -1002,7 +1027,7 @@ internal final class SpeakEasy: NSObject, ObservableObject {
         guard let target = Self.skipTarget(
             forward: forward,
             position: playbackPosition,
-            chapters: chapters.map(\.location),
+            chapters: navigableChapters.map(\.location),
             passages: sentenceRanges.map(\.location),
             playable: playable
         ) else {
@@ -1034,10 +1059,12 @@ internal final class SpeakEasy: NSObject, ObservableObject {
 
     /// The chapter being read, or the document's first line.
     var nowPlayingTitle: String {
-        if let chapter = chapters.last(where: { $0.location <= playbackPosition }) {
+        if let chapter = navigableChapters.last(where: { $0.location <= playbackPosition }) {
             return chapter.title
         }
-        let firstLine = speech
+        // Only the opening of the document: this runs as the read head moves,
+        // and splitting a whole book into lines each time would be absurd.
+        let firstLine = speech.prefix(1_000)
             .split(whereSeparator: \.isNewline)
             .lazy
             .map { $0.trimmingCharacters(in: .whitespaces) }
@@ -1061,7 +1088,7 @@ internal final class SpeakEasy: NSObject, ObservableObject {
     /// Keep the lock screen's title on the chapter actually being read, as
     /// reading crosses into the next one. Cheap when nothing changed.
     private func refreshNowPlayingIfChapterChanged() {
-        guard remoteCommandsRegistered, !chapters.isEmpty else { return }
+        guard remoteCommandsRegistered, !navigableChapters.isEmpty else { return }
         if nowPlayingTitle != lastPublishedTitle { updateNowPlaying() }
     }
     
@@ -1238,12 +1265,12 @@ internal final class SpeakEasy: NSObject, ObservableObject {
                 #if STUDIO_TIMING
                 StudioTiming.mark("AUDIO sentence started", "\(index)")
                 #endif
-                self.currentSentenceIndex = index
                 if self.sentenceRanges.indices.contains(index) {
                     self.playbackPosition = Self.position(
                         enteringUnit: self.sentenceRanges[index], from: self.playbackPosition
                     )
                 }
+                self.currentSentenceIndex = index
                 self.updateVisibleSentences()
                 if let visible = self.visibleSentences.firstIndex(where: {
                     self.sentenceRanges.indices.contains(index)
