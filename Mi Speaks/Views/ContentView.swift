@@ -649,14 +649,11 @@ struct ContentView: View {
             }
         }
         .onChange(of: pdfStructure, initial: true) { _, structure in
-            // The lock screen's skip buttons move by chapter. Top level only:
-            // an outline's sub-sections would make "next" crawl.
-            let chapters = structure?.chapters ?? []
-            let topLevel = chapters.map(\.level).min()
+            // The lock screen's skip buttons and title use exactly the chapters
+            // the chapter menu lists — a lock screen that disagreed with the
+            // menu about what the chapters are was the bug.
             spek.setChapters(
-                chapters
-                    .filter { $0.level == topLevel }
-                    .map { (title: $0.title, location: $0.location) }
+                (structure?.chapters ?? []).map { (title: $0.title, location: $0.location) }
             )
         }
         .onChange(of: entitlementManager.hasPremium) { _, hasPremium in

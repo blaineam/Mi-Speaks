@@ -158,31 +158,66 @@ final class ChapterSkipTests: XCTestCase {
     }
 }
 
-/// Detected chapters are only used when they actually divide the document.
+/// The lock screen uses the chapter menu's chapters, and wrapped headings are
+/// one chapter, not several.
 final class NavigableChapterTests: XCTestCase {
 
-    /// The lease: four "chapters" in its first 69 characters of ~6,000.
-    func testTitleBlockHeadingsAreNotChapters() {
-        let titleBlock = [("Apple Watch Ultra 4", 0), ("GPS + Cellular", 24),
-                          ("Black Titanium", 44), ("Burgundy Alpine Loop", 69)]
-            .map { (title: $0.0, location: $0.1) }
-        XCTAssertTrue(SpeakEasy.navigable(titleBlock, textLength: 6_000).isEmpty)
+    private func detected(_ title: String, at location: Int, page: Int = 0) -> PDFStructure.Chapter {
+        .init(title: title, level: 0, location: location, pageIndex: page, isFromOutline: false)
     }
 
-    func testChaptersSpreadThroughABookAreKept() {
-        let book = [0, 20_000, 41_000, 60_000, 80_000].enumerated()
-            .map { (title: "Chapter \($0.offset + 1)", location: $0.element) }
-        XCTAssertEqual(SpeakEasy.navigable(book, textLength: 100_000).count, 5)
+    /// Verbatim from the lease on the owner's phone: one large-font title over
+    /// four lines, each starting one character after the last ended.
+    func testAHeadingWrappedOverLinesIsOneChapter() {
+        let lease = [
+            detected("(i) Apple Watch Ultra 4", at: 0),
+            detected("GPS + Cellular 49mm", at: 24),
+            detected("Black Titanium Case with", at: 44),
+            detected("Burgundy Alpine Loop -", at: 69),
+        ]
+        let merged = PDFStructure.mergingWrappedHeadings(lease)
+        XCTAssertEqual(merged.count, 1)
+        XCTAssertEqual(merged[0].location, 0)
+        XCTAssertEqual(
+            merged[0].title,
+            "(i) Apple Watch Ultra 4 GPS + Cellular 49mm Black Titanium Case with Burgundy Alpine Loop -"
+        )
     }
 
-    /// One heading at the top is a title, not navigation.
-    func testASingleHeadingAtTheTopIsNotAChapter() {
-        XCTAssertTrue(SpeakEasy.navigable([(title: "Title", location: 0)], textLength: 5_000).isEmpty)
+    /// Headings separated by body text stay separate.
+    func testSeparateHeadingsAreKept() {
+        let book = [detected("Chapter One", at: 0), detected("Chapter Two", at: 5_000, page: 3)]
+        XCTAssertEqual(PDFStructure.mergingWrappedHeadings(book).count, 2)
+        let samePage = [detected("Introduction", at: 0), detected("Background", at: 400)]
+        XCTAssertEqual(PDFStructure.mergingWrappedHeadings(samePage).count, 2)
     }
 
-    func testNothingInNothingOut() {
-        XCTAssertTrue(SpeakEasy.navigable([], textLength: 5_000).isEmpty)
-        XCTAssertTrue(SpeakEasy.navigable([(title: "A", location: 0)], textLength: 0).isEmpty)
+    /// The document's own outline is authored; it is never second-guessed.
+    func testOutlineEntriesAreNeverJoined() {
+        let outline = [
+            PDFStructure.Chapter(title: "Part One", level: 0, location: 0, pageIndex: 0, isFromOutline: true),
+            PDFStructure.Chapter(title: "Chapter 1", level: 0, location: 9, pageIndex: 0, isFromOutline: true),
+        ]
+        XCTAssertEqual(PDFStructure.mergingWrappedHeadings(outline).count, 2)
+    }
+
+    /// Structures saved before the fix are corrected when loaded.
+    func testLoadingNormalizesAStoredStructure() {
+        let stored = PDFStructure(
+            pages: [.init(index: 0, location: 0, length: 7_916)],
+            chapters: [detected("Line one", at: 0), detected("line two", at: 9)],
+            textLength: 7_916
+        )
+        XCTAssertEqual(stored.normalized.chapters.map(\.title), ["Line one line two"])
+    }
+
+    /// The lock screen navigates by the menu's chapters when there are two or
+    /// more; a lone chapter is the document's title.
+    func testNavigationNeedsAtLeastTwoChapters() {
+        XCTAssertTrue(SpeakEasy.navigable([]).isEmpty)
+        XCTAssertTrue(SpeakEasy.navigable([(title: "Title", location: 0)]).isEmpty)
+        let two = [(title: "One", location: 0), (title: "Two", location: 900)]
+        XCTAssertEqual(SpeakEasy.navigable(two).map(\.location), [0, 900])
     }
 }
 

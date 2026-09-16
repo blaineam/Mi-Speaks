@@ -75,26 +75,17 @@ someone evaluate the app before paying for it.
   chapter to go to (none detected, past the last one, or one whose audio isn't
   available from the lock screen) they move by passage instead, so they always
   do something.
-- **The lock screen title follows along.** Headings found only in a document's
-  title block (a lease came through as four "chapters" in its first line or
-  two) are no longer treated as chapters for the lock screen: the title had
-  stuck on the last of them for the whole document, and Previous jumped from
-  anywhere back to the top. Where chapters do divide a document, the title now
-  changes as soon as reading crosses into the next one, including a chapter
-  that begins partway through a passage, rather than a passage late. In a
-  document without chapters the title is the passage being read, so it moves
-  with every skip, and the document's name shows beneath it.
-- **Skipping chapters from the lock screen no longer stops playback.** Audio
-  already prepared for a passage was only handed over while nothing was being
-  generated, so a skip made while a passage was still being generated sat in
-  silence — and once audio stops, iOS suspends the app. Prepared audio is now
-  served regardless. From the lock screen, a skip to a chapter that hasn't been
-  prepared is declined rather than going quiet, since new audio can't be
-  generated there.
-- Repeated Next presses now walk forward through chapters. A chapter usually
-  begins partway into a passage, and the read head was being reset to the start
-  of that passage — before the chapter — so Next found the same chapter again
-  and Previous measured from the wrong place.
+- **The lock screen follows the chapter menu.** Its skip buttons and title use
+  exactly the chapters the menu lists, whenever there are at least two. The
+  title changes as soon as reading crosses into the next chapter, including
+  one that begins partway through a passage. With no chapters (or just one,
+  which is the document's title), the title is the passage being read, so it
+  moves with every skip, and the document's name shows beneath it.
+- **A heading wrapped over several lines is one chapter.** Heading detection
+  worked line by line, so a large title set over four lines appeared as four
+  chapters in the menu — and the lock screen named the last of them for the
+  whole document. Lines that directly continue a heading are now joined, both
+  for new imports and for documents already in the library.
 - Playback controls were registered again on every Play, so after a few plays
   one tap on the lock screen's pause fired pause several times. They are now
   registered once.

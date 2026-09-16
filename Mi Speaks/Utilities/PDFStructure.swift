@@ -50,6 +50,49 @@ struct PDFStructure: Codable, Equatable {
 
     static let empty = PDFStructure(pages: [], chapters: [], textLength: 0)
 
+    /// Join detected headings that are really one heading wrapped over lines.
+    ///
+    /// Detection works line by line, so a large-font title set across four
+    /// lines arrived as four "chapters" — a lease's "(i) Apple Watch Ultra 4 /
+    /// GPS + Cellular 49mm / Black Titanium Case with / Burgundy Alpine Loop -",
+    /// each starting one character after the previous one ended. The chapter
+    /// menu listed all four, and the lock screen named the last of them for
+    /// the whole document. A heading that begins where the previous one ends
+    /// (allowing for the line break) continues it. Outline entries are
+    /// authored, so they are never joined.
+    static func mergingWrappedHeadings(_ chapters: [Chapter]) -> [Chapter] {
+        var merged: [Chapter] = []
+        for chapter in chapters {
+            if let previous = merged.last,
+               !previous.isFromOutline, !chapter.isFromOutline,
+               previous.pageIndex == chapter.pageIndex,
+               previous.level == chapter.level {
+                let previousEnd = previous.location + (previous.title as NSString).length
+                if (1...2).contains(chapter.location - previousEnd) {
+                    merged[merged.count - 1] = Chapter(
+                        title: previous.title + " " + chapter.title,
+                        level: previous.level,
+                        location: previous.location,
+                        pageIndex: previous.pageIndex,
+                        isFromOutline: false
+                    )
+                    continue
+                }
+            }
+            merged.append(chapter)
+        }
+        return merged
+    }
+
+    /// The same structure with wrapped headings joined. Applied when a
+    /// structure is loaded, so documents imported before the fix are corrected
+    /// without being imported again.
+    var normalized: PDFStructure {
+        var copy = self
+        copy.chapters = Self.mergingWrappedHeadings(chapters)
+        return copy
+    }
+
     var isEmpty: Bool { pages.isEmpty }
     var pageCount: Int { pages.count }
 
@@ -247,7 +290,7 @@ enum PDFImporter {
         }
 
         var seen = Set<String>()
-        return large
+        let found: [PDFStructure.Chapter] = large
             .sorted { $0.offset < $1.offset }
             .compactMap { candidate in
                 let key = candidate.title.lowercased()
@@ -258,5 +301,6 @@ enum PDFImporter {
                     pageIndex: candidate.pageIndex, isFromOutline: false
                 )
             }
+        return PDFStructure.mergingWrappedHeadings(found)
     }
 }

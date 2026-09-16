@@ -930,27 +930,24 @@ internal final class SpeakEasy: NSObject, ObservableObject {
     /// reader whenever the document's structure changes; empty for plain text.
     private(set) var chapters: [(title: String, location: Int)] = []
 
-    /// The chapters worth navigating by and naming on the lock screen.
+    /// The chapters the lock screen navigates by and names: the same ones the
+    /// chapter menu lists, as long as there are at least two. A single chapter
+    /// is the document's title, not navigation — "restart the chapter" would
+    /// mean "go back to the top" from anywhere.
     ///
-    /// Heading detection can find several "chapters" in a title block and none
-    /// after — a lease came through as four headings in its first 69
-    /// characters. Taken at face value the title was stuck on the last of them
-    /// for the rest of the document, and "previous" (restart the chapter)
-    /// jumped from anywhere back to the top. Chapters that leave more than
-    /// `maxShareOfLastChapter` of the text in the final one don't divide the
-    /// document, so they aren't used; skips then move by passage.
+    /// This used to apply its own rule (drop the lot when the last chapter
+    /// held most of the text), so the lock screen and the chapter menu
+    /// disagreed about whether a document had chapters at all. What made that
+    /// rule seem necessary — one heading wrapped over four lines arriving as
+    /// four chapters — is now fixed where headings are detected.
     nonisolated static func navigable(
-        _ chapters: [(title: String, location: Int)], textLength: Int
+        _ chapters: [(title: String, location: Int)]
     ) -> [(title: String, location: Int)] {
-        guard let last = chapters.last, textLength > 0 else { return [] }
-        let lastShare = Double(textLength - last.location) / Double(textLength)
-        return lastShare > maxShareOfLastChapter ? [] : chapters
+        chapters.count >= 2 ? chapters : []
     }
 
-    nonisolated static let maxShareOfLastChapter = 0.8
-
     private var navigableChapters: [(title: String, location: Int)] {
-        Self.navigable(chapters, textLength: totalCharacters)
+        Self.navigable(chapters)
     }
 
     func setChapters(_ list: [(title: String, location: Int)]) {
@@ -1117,8 +1114,13 @@ internal final class SpeakEasy: NSObject, ObservableObject {
         return documentTitle
     }
 
-    /// The document's first line.
+    /// The document's name: its only chapter heading when it has exactly one
+    /// (usually its title), otherwise its first line.
     var documentTitle: String {
+        if chapters.count == 1, let only = chapters.first {
+            let title = Self.headline(only.title)
+            if !title.isEmpty { return title }
+        }
         // Only the opening of the document: splitting a whole book into lines
         // to find its first would be absurd.
         let title = Self.headline(String(speech.prefix(1_000)))

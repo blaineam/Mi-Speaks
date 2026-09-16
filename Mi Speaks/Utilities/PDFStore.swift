@@ -77,7 +77,7 @@ enum PDFStore {
 
     static func structure(for speechID: UUID) -> PDFStructure? {
         guard let data = try? Data(contentsOf: structureURL(for: speechID)) else { return nil }
-        return try? JSONDecoder().decode(PDFStructure.self, from: data)
+        return (try? JSONDecoder().decode(PDFStructure.self, from: data))?.normalized
     }
 
     /// The document, or nil when this speech was not imported from a PDF.
