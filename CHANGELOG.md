@@ -9,6 +9,19 @@ read-along highlighting, chapter navigation, and a free tier that finally lets
 someone evaluate the app before paying for it.
 
 
+### Sharing a PDF to Mi Speaks opens the PDF
+
+- **A PDF shared from another app now arrives as the PDF** — page view,
+  word highlighting and chapters — exactly as if it had been opened from
+  Files. The share extension used to pull the text out and discard the
+  document, and cut long books off at 500,000 characters.
+- **Sharing while Mi Speaks isn't running no longer loses what you shared.**
+  Starting the app drained the share queue and threw the result away before
+  the reader looked for it, so a share to a closed app simply vanished.
+- An imported PDF that the free library has no room for now opens as a
+  document of its own, instead of replacing the page view and chapters of the
+  document that was open before it.
+
 ### Tables of contents read as entries, not dots
 
 - Every "dot, space" ended a sentence, so the dot leaders in a book's table of

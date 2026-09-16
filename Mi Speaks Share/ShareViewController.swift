@@ -15,6 +15,15 @@ private let logger = Logger(subsystem: "com.blaineam.Mi-Speaks.Share", category:
 /// Prevents memory exhaustion from extremely large inputs.
 private let maxShareContentLength = 500_000
 
+/// The app group both targets can read and write.
+private let appGroup = "group.com.blaineam.Mi-Speaks"
+
+/// Shared PDFs are handed to the app as FILES, queued here by filename and
+/// kept in `sharedPDFDirectory` until the app imports them. Keep in step with
+/// `SharedPDFInbox` in the app.
+private let sharedPDFQueueKey = "Mi-Speaks-PDF-Queue"
+private let sharedPDFDirectory = "SharedPDFs"
+
 /// Maximum HTML size in bytes to process through regex-based extraction.
 /// Prevents ReDoS from very large or malicious HTML.
 private let maxHTMLSize = 1_000_000
@@ -76,6 +85,7 @@ class ShareViewController: UIViewController {
         let queue = DispatchQueue(label: "com.blaineam.Mi-Speaks.ShareProcessing")
 
         let collectedTexts = Collector<String>()
+        let collectedPDFs = Collector<String>()
         let collectedFileURLs = Collector<URL>()
         let collectedWebURLs = Collector<URL>()
 
@@ -92,20 +102,24 @@ class ShareViewController: UIViewController {
             if hasPDF {
                 group.enter()
 
-                itemProvider.loadItem(forTypeIdentifier: UTType.pdf.identifier, options: nil) { item, error in
+                // The FILE, not its text. This used to extract the text here and
+                // throw the document away, so a shared PDF arrived without page
+                // view, highlighting or chapters — and cut off at 500,000
+                // characters. The copy is made inside the callback because the
+                // provider's file only exists until it returns.
+                itemProvider.loadFileRepresentation(forTypeIdentifier: UTType.pdf.identifier) { url, error in
                     defer { group.leave() }
 
                     if let error = error {
                         logger.error("Error loading PDF: \(error.localizedDescription)")
                         return
                     }
-
-                    if let url = item as? URL {
-                        logger.info("Got PDF file")
-                        queue.sync {
-                            collectedFileURLs.append(url)
-                        }
+                    guard let url, let name = Self.copyIntoAppGroup(url) else {
+                        logger.error("Could not keep the shared PDF")
+                        return
                     }
+                    logger.info("Kept shared PDF")
+                    collectedPDFs.append(name)
                 }
             } else if hasImage {
                 group.enter()
@@ -196,12 +210,45 @@ class ShareViewController: UIViewController {
             self.processLoadedContent(
                 texts: collectedTexts.all,
                 fileURLs: collectedFileURLs.all,
-                webURLs: collectedWebURLs.all
+                webURLs: collectedWebURLs.all,
+                pdfs: collectedPDFs.all
             )
         }
     }
 
-    func processLoadedContent(texts: [String], fileURLs: [URL], webURLs: [URL]) {
+    /// Copy a shared file into the app group, returning its new filename.
+    nonisolated static func copyIntoAppGroup(_ source: URL) -> String? {
+        guard let container = FileManager.default
+            .containerURL(forSecurityApplicationGroupIdentifier: appGroup)
+        else { return nil }
+        let folder = container.appendingPathComponent(sharedPDFDirectory, isDirectory: true)
+        let name = UUID().uuidString + ".pdf"
+        let didAccess = source.startAccessingSecurityScopedResource()
+        defer { if didAccess { source.stopAccessingSecurityScopedResource() } }
+        do {
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            try FileManager.default.copyItem(at: source, to: folder.appendingPathComponent(name))
+            return name
+        } catch {
+            logger.error("Copying the shared PDF failed: \(error.localizedDescription)")
+            return nil
+        }
+    }
+
+    /// Tell the app which shared PDFs are waiting.
+    func enqueuePDFs(_ names: [String]) -> Bool {
+        guard let defaults = UserDefaults(suiteName: appGroup) else { return false }
+        var queue = defaults.stringArray(forKey: sharedPDFQueueKey) ?? []
+        queue.append(contentsOf: names)
+        defaults.set(queue, forKey: sharedPDFQueueKey)
+        return true
+    }
+
+    func processLoadedContent(texts: [String], fileURLs: [URL], webURLs: [URL], pdfs: [String]) {
+        if !pdfs.isEmpty, !enqueuePDFs(pdfs) {
+            showErrorAlert(message: "Unable to save. Please restart Mi Speaks and try again.")
+            return
+        }
         if !texts.isEmpty {
             let combinedText = texts.joined(separator: "\n\n")
             saveToAppGroup(text: combinedText)
@@ -213,6 +260,8 @@ class ShareViewController: UIViewController {
             fetchWebContent(from: webURLs) { combinedText in
                 self.saveToAppGroup(text: combinedText)
             }
+        } else if !pdfs.isEmpty {
+            showCompletionAlert()
         } else {
             showErrorAlert(message: "This type of content isn't supported yet.")
         }

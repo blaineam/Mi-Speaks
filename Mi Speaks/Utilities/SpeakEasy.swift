@@ -236,7 +236,11 @@ internal final class SpeakEasy: NSObject, ObservableObject {
         if ScreenshotMode.isActive {
             self.speech = ScreenshotMode.sampleCopy
         }
-        _ = processSpeechQueue()
+        // Do NOT drain the share queue here. This used to call
+        // processSpeechQueue() and discard the result: on a cold launch — the
+        // normal case after sharing from another app — whatever was shared was
+        // deleted before the reader looked for it. The reader drains it when
+        // the scene becomes active.
         self.setup()
         self.synthesizer.delegate = self
 

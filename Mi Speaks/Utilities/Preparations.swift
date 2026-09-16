@@ -40,10 +40,12 @@ internal final class Preparations: NSObject, Sendable {
     /// Reading the bytes here, inside the same scope as the parse, is what
     /// makes storing the document actually work.
     internal func pdfImportWithBytes(file: URL) -> (result: PDFImporter.Result, data: Data)? {
+        // A picked file needs its security scope; a file already in our own
+        // containers (a PDF shared from another app) has none and needs none,
+        // so a refused scope is not a failure.
         let didAccess = file.startAccessingSecurityScopedResource()
         defer { if didAccess { file.stopAccessingSecurityScopedResource() } }
-        guard didAccess,
-              let document = PDFDocument(url: file),
+        guard let document = PDFDocument(url: file),
               let result = PDFImporter.load(document),
               let data = try? Data(contentsOf: file)
         else { return nil }

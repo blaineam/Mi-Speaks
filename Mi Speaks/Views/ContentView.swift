@@ -590,6 +590,21 @@ struct ContentView: View {
                     await entitlementManager.verifyEntitlements()
                 }
 
+                // PDFs shared from another app arrive as files and open like
+                // one picked from Files — page view, highlighting, chapters —
+                // rather than as extracted text. The last one opens.
+                let sharedPDFs = SharedPDFInbox.take()
+                for pdf in sharedPDFs {
+                    importPDF(from: pdf)
+                    SharedPDFInbox.discard(pdf)
+                }
+                if !sharedPDFs.isEmpty {
+                    // Open to read, not to type.
+                    spek.stop()
+                    editText = false
+                    focused = false
+                }
+
                 let queuedSpeeches = spek.processSpeechQueue()
                 if !queuedSpeeches.isEmpty {
                     // Every queued item is saved while there is room; the
@@ -714,36 +729,8 @@ struct ContentView: View {
             (result) in
             switch result {
             case .success(let url):
-                // Imported at full length for everyone — no truncation.
-                let source = url.first!
-                let picked = prep.pdfImportWithBytes(file: source)
-                let imported = picked?.result
-                spek.speech = imported?.text ?? prep.pdf(file: source)
-                spek.playbackPosition = 0
-                cursorPosition = 0
-                spek.setup()
-                editText = true
-                focused = true
-                _ = saveImportedSpeech(spek.speech)
-                // Keep the document itself: rendering a page needs the real
-                // PDF, and the picked URL stops being readable once this
-                // returns.
-                //
-                // Stored whether or not the library accepted the speech. It
-                // used to be gated on that, so hitting the free library limit
-                // ALSO cost you page view and chapter navigation for a document
-                // you were about to read — two unrelated features taken away by
-                // one paywall. Orphans are cleaned up by PDFStore.prune.
-                if let picked {
-                    // Bytes, not the picked URL: the security scope is gone by
-                    // now, so copying the file would fail silently and leave
-                    // page view pointing at nothing.
-                    try? PDFStore.save(
-                        data: picked.data, structure: picked.result.structure, for: spek.speechId
-                    )
-                    pdfStructure = picked.result.structure
-                    showPageView = true
-                }
+                guard let source = url.first else { return }
+                importPDF(from: source)
             case .failure(let error):
                 Swift.print(error)
             }
@@ -961,6 +948,45 @@ struct ContentView: View {
         }
         .font(.caption)
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    /// Open a PDF as a document: its full text, and the file itself for page
+    /// view, highlighting and chapters. One path for a PDF picked from Files
+    /// and one shared from another app, so the two can't drift apart.
+    private func importPDF(from source: URL) {
+        // Imported at full length for everyone — no truncation.
+        let picked = prep.pdfImportWithBytes(file: source)
+        let imported = picked?.result
+        spek.speech = imported?.text ?? prep.pdf(file: source)
+        spek.playbackPosition = 0
+        cursorPosition = 0
+        spek.setup()
+        editText = true
+        focused = true
+        if !saveImportedSpeech(spek.speech) {
+            // Not in the library (free tier full), but still a document of its
+            // own. Keeping the previous id stored this PDF, its page view and
+            // its chapters over the document that was open before.
+            spek.speechId = UUID()
+        }
+        // Keep the document itself: rendering a page needs the real PDF, and a
+        // picked URL stops being readable once the picker returns.
+        //
+        // Stored whether or not the library accepted the speech. It used to be
+        // gated on that, so hitting the free library limit ALSO cost you page
+        // view and chapter navigation for a document you were about to read —
+        // two unrelated features taken away by one paywall. Orphans are
+        // cleaned up by PDFStore.prune.
+        if let picked {
+            // Bytes, not the source URL: a picked file's security scope is
+            // gone by now, so copying it would fail silently and leave page
+            // view pointing at nothing.
+            try? PDFStore.save(
+                data: picked.data, structure: picked.result.structure, for: spek.speechId
+            )
+            pdfStructure = picked.result.structure
+            showPageView = true
+        }
     }
 
     /// Keep the user's system voice when they move to a Studio voice, which

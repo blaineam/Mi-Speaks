@@ -124,3 +124,43 @@ enum PDFStore {
         try? url.setResourceValues(values)
     }
 }
+
+/// PDFs shared from other apps, handed over by the share extension as files.
+///
+/// The extension copies each into the app group and queues its filename; the
+/// reader imports them exactly as it imports a PDF opened from Files. Keep the
+/// names in step with ShareViewController.
+enum SharedPDFInbox {
+    static let queueKey = "Mi-Speaks-PDF-Queue"
+    static let directoryName = "SharedPDFs"
+    static let appGroup = "group.com.blaineam.Mi-Speaks"
+
+    static var directory: URL? {
+        FileManager.default
+            .containerURL(forSecurityApplicationGroupIdentifier: appGroup)?
+            .appendingPathComponent(directoryName, isDirectory: true)
+    }
+
+    /// Take everything waiting, clearing the queue. Only names that resolve to
+    /// a file in the inbox are returned — the queue is written by another
+    /// process, so it is not trusted to name a path.
+    static func take(
+        defaults: UserDefaults? = UserDefaults(suiteName: appGroup),
+        from inbox: URL? = directory
+    ) -> [URL] {
+        guard let defaults, let directory = inbox else { return [] }
+        let names = defaults.stringArray(forKey: queueKey) ?? []
+        guard !names.isEmpty else { return [] }
+        defaults.removeObject(forKey: queueKey)
+        return names.compactMap { name in
+            guard name == (name as NSString).lastPathComponent, name.hasSuffix(".pdf") else { return nil }
+            let url = directory.appendingPathComponent(name)
+            return FileManager.default.fileExists(atPath: url.path) ? url : nil
+        }
+    }
+
+    /// Drop a shared file once it has been imported.
+    static func discard(_ url: URL) {
+        try? FileManager.default.removeItem(at: url)
+    }
+}
