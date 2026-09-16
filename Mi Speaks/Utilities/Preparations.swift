@@ -24,10 +24,30 @@ internal final class Preparations: NSObject, Sendable {
     /// (the share extension and intents), and now goes through the same
     /// extractor so page boundaries are separated identically.
     internal func pdfImport(file: URL) -> PDFImporter.Result? {
+        pdfImportWithBytes(file: file)?.result
+    }
+
+    /// The import PLUS the file's bytes, read while the security scope is still
+    /// held.
+    ///
+    /// The picked URL is security-scoped and stops being readable the moment
+    /// access is released — which `pdfImport` did before returning. So
+    /// `PDFStore.save(source:…)`, called afterwards, was copying a file it
+    /// could no longer read: the copy threw, the call site swallowed it with
+    /// `try?`, and the document was never stored. Page view then turned on
+    /// pointing at a file that did not exist and rendered a black page.
+    ///
+    /// Reading the bytes here, inside the same scope as the parse, is what
+    /// makes storing the document actually work.
+    internal func pdfImportWithBytes(file: URL) -> (result: PDFImporter.Result, data: Data)? {
         let didAccess = file.startAccessingSecurityScopedResource()
         defer { if didAccess { file.stopAccessingSecurityScopedResource() } }
-        guard didAccess, let document = PDFDocument(url: file) else { return nil }
-        return PDFImporter.load(document)
+        guard didAccess,
+              let document = PDFDocument(url: file),
+              let result = PDFImporter.load(document),
+              let data = try? Data(contentsOf: file)
+        else { return nil }
+        return (result, data)
     }
 
     internal func pdf(file: URL) -> String {

@@ -45,6 +45,10 @@ struct PDFPageReaderView: UIViewRepresentable {
     }
 
     func updateUIView(_ view: PDFHighlightingView, context: Context) {
+        // Called on every update, not only at creation: the document can arrive
+        // after the view does — attaching a PDF to the speech on screen — and
+        // it changes when the speech does.
+        view.load(documentURL)
         view.apply(structure: structure)
         view.onTapWord = onTapWord
         if view.lastJumpToken != jumpToken, let jumpTarget {
@@ -69,6 +73,8 @@ final class PDFHighlightingView: UIView {
     private var highlightedPageIndex: Int?
     private var highlightedRange: NSRange?
     private var scrollObservation: NSKeyValueObservation?
+    private var loadedURL: URL?
+    private let missingDocumentLabel = UILabel()
     var lastJumpToken = 0
     var onTapWord: ((Int) -> Void)?
 
@@ -91,6 +97,22 @@ final class PDFHighlightingView: UIView {
             ?? UIColor.systemPink.withAlphaComponent(0.45).cgColor
         highlightLayer.zPosition = 10
         layer.addSublayer(highlightLayer)
+
+        missingDocumentLabel.text = String(
+            localized: "This document's PDF isn't available. Attach it again to read the page."
+        )
+        missingDocumentLabel.font = .preferredFont(forTextStyle: .footnote)
+        missingDocumentLabel.textColor = .secondaryLabel
+        missingDocumentLabel.numberOfLines = 0
+        missingDocumentLabel.textAlignment = .center
+        missingDocumentLabel.isHidden = true
+        missingDocumentLabel.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(missingDocumentLabel)
+        NSLayoutConstraint.activate([
+            missingDocumentLabel.centerXAnchor.constraint(equalTo: centerXAnchor),
+            missingDocumentLabel.centerYAnchor.constraint(equalTo: centerYAnchor),
+            missingDocumentLabel.widthAnchor.constraint(equalTo: widthAnchor, multiplier: 0.8),
+        ])
 
         // Tap a word to read from there. Added to the PDFView itself rather
         // than the container so it shares the hit-testing PDFKit already does,
@@ -150,9 +172,20 @@ final class PDFHighlightingView: UIView {
         repaintHighlight()
     }
 
+    /// Load, and RELOAD when the document changes.
+    ///
+    /// This used to bail whenever a document was already set, and
+    /// `updateUIView` never called it at all — so the view kept whatever it got
+    /// at creation. Switch speeches, or attach a PDF to the one on screen, and
+    /// it went on showing the old document or, if the URL had pointed at
+    /// nothing, a black page for ever.
     func load(_ url: URL) {
-        guard pdfView.document == nil else { return }
+        guard url != loadedURL || pdfView.document == nil else { return }
+        loadedURL = url
         pdfView.document = PDFDocument(url: url)
+        // A missing or unreadable file leaves PDFView empty, which reads as a
+        // solid black rectangle in dark mode. Say what happened instead.
+        missingDocumentLabel.isHidden = pdfView.document != nil
     }
 
     func apply(structure: PDFStructure) {

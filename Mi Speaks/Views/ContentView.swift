@@ -57,7 +57,7 @@ struct ContentView: View {
     @State private var attachPDF = false
     /// A picked PDF whose text does not match this speech. Held so the reader
     /// can be told, and offered the one thing that would make it work.
-    @State private var mismatchedPDF: (url: URL, imported: PDFImporter.Result)?
+    @State private var mismatchedPDF: (data: Data, imported: PDFImporter.Result)?
     @State private var showPDFMismatch = false
     @StateObject private var preparer = DocumentPreparer()
     /// Also held here, not just in the picker: the reader has to be able to say
@@ -309,7 +309,7 @@ struct ContentView: View {
                     }
                 }, label: {
                     Image(systemName: spek.isSpeaking ? "pause" : "play")
-                }).padding(10).glassEffect(.regular, in: .circle)
+                }).padding(8).glassEffect(.regular, in: .circle)
                 
                 if !spek.isSpeaking && !spek.isPaused {
                     Spacer()
@@ -368,7 +368,7 @@ struct ContentView: View {
                         } else {
                             Image(systemName: "gauge")
                         }
-                    }.padding(10).glassEffect(.regular, in: .circle)
+                    }.padding(8).glassEffect(.regular, in: .circle)
                     Spacer()
                     if spek.isExporting {
                         VStack(spacing: 2) {
@@ -393,14 +393,14 @@ struct ContentView: View {
                             )
                         }, label: {
                             Image(systemName: "square.and.arrow.up")
-                        }).padding(10).glassEffect(.regular, in: .circle)
+                        }).padding(8).glassEffect(.regular, in: .circle)
                     }
                     Spacer()
                     Button(action: {
                         showVoicePicker = true
                     }) {
                         Image(systemName: "voiceover")
-                    }.padding(10).glassEffect(.regular, in: .circle)
+                    }.padding(8).glassEffect(.regular, in: .circle)
                 }
                 Spacer()
                 if pdfStructure == nil, currentSpeechIsSaved, !spek.speech.isEmpty {
@@ -411,7 +411,7 @@ struct ContentView: View {
                     } label: {
                         Image(systemName: "doc.badge.plus")
                     }
-                    .padding(10).glassEffect(.regular, in: .circle)
+                    .padding(8).glassEffect(.regular, in: .circle)
                     .accessibilityLabel("Attach the original PDF")
                     Spacer()
                 }
@@ -420,14 +420,14 @@ struct ContentView: View {
                         showPageView.toggle()
                     } label: {
                         Image(systemName: showPageView ? "text.alignleft" : "doc.richtext.fill")
-                    }.padding(10).glassEffect(.regular, in: .circle)
+                    }.padding(8).glassEffect(.regular, in: .circle)
                     Spacer()
                     if pdfStructure?.chapters.isEmpty == false {
                         Button {
                             showChapters = true
                         } label: {
                             Image(systemName: "list.bullet.indent")
-                        }.padding(10).glassEffect(.regular, in: .circle)
+                        }.padding(8).glassEffect(.regular, in: .circle)
                         Spacer()
                     }
                 }
@@ -435,9 +435,15 @@ struct ContentView: View {
                     self.showHelp.toggle()
                 } label: {
                     Image(systemName: "questionmark.circle")
-                }.padding(10).glassEffect(.regular, in: .circle)
+                }.padding(8).glassEffect(.regular, in: .circle)
             }
-            .font(.title)
+            .font(.title3)
+            // Seven controls at .title with 10pt padding came to roughly 340pt
+            // of glyph and padding on a 440pt screen, leaving the spacers
+            // nothing — it read as crammed on the largest iPhone, never mind a
+            // smaller one. .title3 with 8pt padding gives the row back about
+            // 90pt of breathing space without shrinking the tap targets below
+            // the 44pt minimum.
         }
         .onAppear {
             // Verify entitlements against StoreKit on launch
@@ -605,7 +611,8 @@ struct ContentView: View {
             case .success(let url):
                 // Imported at full length for everyone — no truncation.
                 let source = url.first!
-                let imported = prep.pdfImport(file: source)
+                let picked = prep.pdfImportWithBytes(file: source)
+                let imported = picked?.result
                 spek.speech = imported?.text ?? prep.pdf(file: source)
                 spek.playbackPosition = 0
                 cursorPosition = 0
@@ -622,11 +629,14 @@ struct ContentView: View {
                 // ALSO cost you page view and chapter navigation for a document
                 // you were about to read — two unrelated features taken away by
                 // one paywall. Orphans are cleaned up by PDFStore.prune.
-                if let imported {
+                if let picked {
+                    // Bytes, not the picked URL: the security scope is gone by
+                    // now, so copying the file would fail silently and leave
+                    // page view pointing at nothing.
                     try? PDFStore.save(
-                        source: source, structure: imported.structure, for: spek.speechId
+                        data: picked.data, structure: picked.result.structure, for: spek.speechId
                     )
-                    pdfStructure = imported.structure
+                    pdfStructure = picked.result.structure
                     showPageView = true
                 }
             case .failure(let error):
@@ -1008,24 +1018,26 @@ struct ContentView: View {
     /// a document whose text differs and every highlight lands on the wrong
     /// word, silently. A mismatch is offered the one honest remedy instead.
     private func attachPDF(from source: URL) {
-        guard let imported = prep.pdfImport(file: source) else {
+        guard let picked = prep.pdfImportWithBytes(file: source) else {
             mismatchedPDF = nil
             return
         }
-        guard imported.text == spek.speech else {
-            mismatchedPDF = (source, imported)
+        guard picked.result.text == spek.speech else {
+            mismatchedPDF = (picked.data, picked.result)
             showPDFMismatch = true
             return
         }
-        try? PDFStore.save(source: source, structure: imported.structure, for: spek.speechId)
-        pdfStructure = imported.structure
+        try? PDFStore.save(
+            data: picked.data, structure: picked.result.structure, for: spek.speechId
+        )
+        pdfStructure = picked.result.structure
         showPageView = true
     }
 
     /// The mismatch remedy: take the PDF's text as well as the PDF, which is
     /// what makes the offsets — and so the highlight — correct again.
     private func adoptMismatchedPDF() {
-        guard let (source, imported) = mismatchedPDF else { return }
+        guard let (data, imported) = mismatchedPDF else { return }
         mismatchedPDF = nil
         spek.speech = imported.text
         spek.setup()
@@ -1033,7 +1045,7 @@ struct ContentView: View {
         spek.playbackPosition = 0
         cursorPosition = 0
         speechesManager.update(id: spek.speechId, speech: imported.text)
-        try? PDFStore.save(source: source, structure: imported.structure, for: spek.speechId)
+        try? PDFStore.save(data: data, structure: imported.structure, for: spek.speechId)
         pdfStructure = imported.structure
         showPageView = true
     }
