@@ -932,6 +932,17 @@ internal final class SpeakEasy: NSObject, ObservableObject {
         center.previousTrackCommand.isEnabled = !chapters.isEmpty
     }
 
+    /// Where the read head sits when a unit starts playing.
+    ///
+    /// Normally its first character. But playback can start partway into a
+    /// unit — a chapter usually begins mid-passage — and resetting to the
+    /// unit's start there put the head BEFORE the chapter: "next" then found
+    /// the same chapter again, and "previous" measured from the wrong place.
+    nonisolated static func position(enteringUnit unit: NSRange, from current: Int) -> Int {
+        let inside = current >= unit.location && current < unit.location + unit.length
+        return inside ? current : unit.location
+    }
+
     /// The first chapter that starts after `position`.
     nonisolated static func nextChapterStart(after position: Int, in starts: [Int]) -> Int? {
         starts.first { $0 > position }
@@ -956,6 +967,26 @@ internal final class SpeakEasy: NSObject, ObservableObject {
             : Self.previousChapterStart(before: playbackPosition, in: starts)
         guard let target else { return .noSuchContent }
         guard let voice = lastUsedVoice else { return .noActionableNowPlayingItem }
+        // From the lock screen the app usually can't render. Jumping to a
+        // chapter with no prepared audio would stop playback — and once audio
+        // stops, iOS suspends the app — so stay where we are instead.
+        let targetUnit = findSentenceIndex(for: target)
+        if isUsingClips, !ForegroundState.shared.isActive,
+           allSentences.indices.contains(targetUnit),
+           !PreparedAudioStore.hasClip(
+               for: PreparedAudioStore.key(speechID: speechId, voice: voice),
+               text: allSentences[targetUnit]
+           ) {
+            #if STUDIO_TIMING
+            StudioTiming.mark("chapter skip REFUSED", "unit \(targetUnit) not prepared, can't render now")
+            #endif
+            return .noActionableNowPlayingItem
+        }
+        #if STUDIO_TIMING
+        StudioTiming.mark(
+            "chapter skip", "\(forward ? "next" : "previous") from \(playbackPosition) to \(target) (unit \(targetUnit))"
+        )
+        #endif
         // Restarts playback at the chapter when reading, and just moves the
         // position when paused — the same behaviour as tapping in the page.
         setPlaybackPosition(character: target, voice: voice)
@@ -1180,7 +1211,9 @@ internal final class SpeakEasy: NSObject, ObservableObject {
                 #endif
                 self.currentSentenceIndex = index
                 if self.sentenceRanges.indices.contains(index) {
-                    self.playbackPosition = self.sentenceRanges[index].location
+                    self.playbackPosition = Self.position(
+                        enteringUnit: self.sentenceRanges[index], from: self.playbackPosition
+                    )
                 }
                 self.updateVisibleSentences()
                 if let visible = self.visibleSentences.firstIndex(where: {

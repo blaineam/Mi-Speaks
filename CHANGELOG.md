@@ -47,6 +47,17 @@ someone evaluate the app before paying for it.
   the next chapter, or back — to the start of the current chapter, then to the
   one before on a second press, the way a music player does. Without chapters
   they stay greyed out rather than doing nothing.
+- **Skipping chapters from the lock screen no longer stops playback.** Audio
+  already prepared for a passage was only handed over while nothing was being
+  generated, so a skip made while a passage was still being generated sat in
+  silence — and once audio stops, iOS suspends the app. Prepared audio is now
+  served regardless. From the lock screen, a skip to a chapter that hasn't been
+  prepared is declined rather than going quiet, since new audio can't be
+  generated there.
+- Repeated Next presses now walk forward through chapters. A chapter usually
+  begins partway into a passage, and the read head was being reset to the start
+  of that passage — before the chapter — so Next found the same chapter again
+  and Previous measured from the wrong place.
 - Playback controls were registered again on every Play, so after a few plays
   one tap on the lock screen's pause fired pause several times. They are now
   registered once.

@@ -332,6 +332,117 @@ final class PreparedAudioBufferTests: XCTestCase {
     }
 }
 
+/// Lock-screen chapter skips in the background: prepared audio has to play
+/// no matter what the renderer is doing.
+@MainActor
+final class PreparedAudioWhileRenderingTests: XCTestCase {
+
+    private final class HeldEngine: SpeechEngine {
+        let identifier = "held"
+        let requiresPrerendering = true
+        var canRenderNow = true
+        func render(sentence: String, voice: String, rate: Float, to url: URL) throws -> RenderedClip {
+            FileManager.default.createFile(atPath: url.path, contents: Data("x".utf8))
+            return RenderedClip(sentenceIndex: 0, url: url, duration: 1, words: [])
+        }
+    }
+
+    private let speechID = UUID()
+    private let units = ["Chapter one.", "Unprepared passage.", "Chapter two."]
+    private var directory: URL!
+
+    override func setUp() async throws {
+        directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("prep-render-\(UUID().uuidString)")
+    }
+
+    override func tearDown() async throws {
+        PreparedAudioStore.removeAll()
+        try? FileManager.default.removeItem(at: directory)
+    }
+
+    /// Prepare every unit except index 1.
+    private func prepareAllButOne() throws -> String {
+        let key = PreparedAudioStore.key(speechID: speechID, voice: "af_heart")
+        try PreparedAudioStore.prepare(key)
+        var entries: [PreparedAudioStore.Manifest.Entry] = []
+        for (index, unit) in units.enumerated() where index != 1 {
+            let url = PreparedAudioStore.clipURL(for: key, text: unit)
+            FileManager.default.createFile(atPath: url.path, contents: Data("a".utf8))
+            entries.append(.init(index: index, duration: 1, words: [], text: unit, file: url.lastPathComponent))
+        }
+        try PreparedAudioStore.save(.init(textHash: "h", voice: "af_heart", entries: entries), for: key)
+        return key
+    }
+
+    /// The device bug. A render is in flight (never finishing, as in the
+    /// background) and the reader jumps to a PREPARED passage: its audio must
+    /// be available at once, not after the render.
+    func testPreparedAudioIsServedWhileARenderIsInFlight() throws {
+        let key = try prepareAllButOne()
+        let scheduler = ManualRenderScheduler()
+        let buffer = RenderAheadBuffer(
+            engine: HeldEngine(), directory: directory,
+            configuration: .init(lookaheadSeconds: 10, maxClipsAhead: 5, retainBehind: 1),
+            scheduler: scheduler
+        )
+        defer { buffer.stop() }
+        let request = RenderAheadBuffer.Request(
+            speechID: speechID, sentences: units, voice: "af_heart", rate: 1, preparedKey: key
+        )
+
+        buffer.begin(request, startingAt: 1)          // unprepared: a render goes in flight
+        XCTAssertEqual(scheduler.pendingCount, 1)
+
+        buffer.begin(request, startingAt: 2)          // the chapter skip, render still held
+        XCTAssertNotNil(buffer.clip(at: 2), "prepared audio was held hostage by the render")
+    }
+
+    /// Only a prepared PLAYHEAD counts as progress. Any preparation at all used
+    /// to, so an unprepared jump in the background never reported running out.
+    func testUnpreparedPlayheadCannotProgressWithoutRendering() throws {
+        let key = try prepareAllButOne()
+        let engine = HeldEngine()
+        engine.canRenderNow = false
+        let buffer = RenderAheadBuffer(
+            engine: engine, directory: directory,
+            configuration: .init(lookaheadSeconds: 10, maxClipsAhead: 5, retainBehind: 1),
+            scheduler: ImmediateRenderScheduler()
+        )
+        defer { buffer.stop() }
+        buffer.begin(.init(
+            speechID: speechID, sentences: units, voice: "af_heart", rate: 1, preparedKey: key
+        ), startingAt: 1)
+
+        XCTAssertNil(buffer.clip(at: 1))
+        XCTAssertFalse(buffer.canMakeProgress, "should report running out, not wait forever")
+    }
+
+    /// Starting mid-passage keeps the read head where it was put.
+    func testEnteringAUnitKeepsAPositionInsideIt() {
+        let unit = NSRange(location: 100, length: 50)
+        XCTAssertEqual(SpeakEasy.position(enteringUnit: unit, from: 120), 120)
+        XCTAssertEqual(SpeakEasy.position(enteringUnit: unit, from: 100), 100)
+        XCTAssertEqual(SpeakEasy.position(enteringUnit: unit, from: 90), 100, "from before: its start")
+        XCTAssertEqual(SpeakEasy.position(enteringUnit: unit, from: 150), 100, "from after: its start")
+    }
+
+    /// And so repeated "next" walks forward through chapters that start
+    /// mid-passage, instead of finding the same one again.
+    func testRepeatedNextAdvancesThroughMidPassageChapters() {
+        let unit = NSRange(location: 100, length: 50)
+        let chapters = [120, 140, 400]
+        var position = 0
+        var visited: [Int] = []
+        for _ in 0..<3 {
+            guard let next = SpeakEasy.nextChapterStart(after: position, in: chapters) else { break }
+            visited.append(next)
+            position = next <= 150 ? SpeakEasy.position(enteringUnit: unit, from: next) : next
+        }
+        XCTAssertEqual(visited, [120, 140, 400])
+    }
+}
+
 /// Three dead ends the user hit in one sitting: Stop appeared to do nothing, a
 /// finished or in-progress preparation followed them onto a different document,
 /// and a failure offered no way to try again.

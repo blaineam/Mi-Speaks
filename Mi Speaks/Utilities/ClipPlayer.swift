@@ -289,6 +289,9 @@ final class ClipPlayer {
             // silently.
             isStalled = true
             currentClip = nil
+            #if STUDIO_TIMING
+            StudioTiming.mark("clip STALLED", "unit \(index), buffer idle=\(buffer.isIdle)")
+            #endif
             if buffer.isIdle, !buffer.canMakeProgress {
                 callbacks.onStalled()
             }
@@ -302,6 +305,9 @@ final class ClipPlayer {
         pendingStartCharacter = nil
         do {
             try output.play(url: clip.url, rate: rate, at: offset)
+            #if STUDIO_TIMING
+            StudioTiming.mark("clip PLAYING", "unit \(index) from \(String(format: "%.2f", offset))s")
+            #endif
             startTicker()
         } catch {
             // A clip that will not play is worse than a missing one: skip it

@@ -239,9 +239,20 @@ final class RenderAheadBuffer: @unchecked Sendable {
         lock.unlock()
         guard let request else { return false }
         // Prepared audio needs no permission, so a prepared document keeps
-        // playing in the background where an unprepared one cannot.
-        if let key = request.preparedKey, PreparedAudioStore.manifest(for: key) != nil {
-            return true
+        // playing in the background where an unprepared one cannot — but only
+        // if the passage that's wanted IS prepared. This used to answer yes for
+        // any document with a preparation at all, so a jump to an unprepared
+        // passage in the background waited silently forever instead of
+        // reporting that the audio had run out.
+        if let key = request.preparedKey {
+            lock.lock()
+            let wanted = nextIndexToRender(for: request)
+            lock.unlock()
+            // Nothing missing in the window: the audio is already there.
+            guard let wanted else { return true }
+            if PreparedAudioStore.hasClip(for: key, text: request.sentences[wanted]) {
+                return true
+            }
         }
         guard engine.canRenderNow else { return false }
         lock.lock(); defer { lock.unlock() }
@@ -257,9 +268,15 @@ final class RenderAheadBuffer: @unchecked Sendable {
         // is forbidden would defeat the entire point of preparing for offline.
         // Looped rather than recursive — a fully prepared document would
         // otherwise recurse once per sentence in the look-ahead window.
+        //
+        // NOT gated on `working`. It was, so a render still in flight when the
+        // reader jumped — or one that never finishes because the app has left
+        // the foreground — stopped already-prepared audio from being served.
+        // A lock-screen chapter skip landed on a prepared passage and sat in
+        // silence, and with nothing playing iOS suspended the app.
         while true {
             lock.lock()
-            guard !working, let request, let next = nextIndexToRender(for: request) else {
+            guard let request, let next = nextIndexToRender(for: request) else {
                 lock.unlock(); break
             }
             // By the unit's TEXT: prepared audio stays valid across edits
