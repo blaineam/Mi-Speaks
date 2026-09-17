@@ -45,6 +45,10 @@ struct WatchSpeechListView: View {
         .onAppear {
             store.refresh()
         }
+        .onChange(of: store.speeches.map(\.id), initial: true) { _, ids in
+            // Studio audio for speeches deleted on iPhone.
+            WatchStudioReceiver.shared.keepOnly(Set(ids))
+        }
         .task {
             await store.prefetchTitles()
         }

@@ -514,7 +514,15 @@ struct ContentView: View {
         }
         .onChange(of: preparer.phase) { _, phase in
             // Prepared now, by whatever route: the offer has been taken up.
-            if case .finished = phase { spek.studioFallback = nil }
+            guard case .finished = phase else { return }
+            spek.studioFallback = nil
+            // A whole document in a Studio voice: the watch can read it too.
+            // Only saved speeches — the watch has no way to open anything else.
+            if speechesManager.find(id: spek.speechId) != nil {
+                WatchStudioSync.shared.documentPrepared(
+                    speechID: spek.speechId, text: spek.speech, voice: selectedVoiceName
+                )
+            }
         }
         .onAppear {
             rememberSystemVoice(selectedVoiceName)

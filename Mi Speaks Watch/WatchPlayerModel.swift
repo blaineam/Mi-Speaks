@@ -104,12 +104,16 @@ struct PlaybackDiagnostic: Equatable {
     var isPlaying = false
     /// Last error string, if any step failed.
     var error: String?
+    /// The audio was the phone's prepared Studio voice, not a render.
+    var studio = false
 
     /// One compact, watch-readable line. Route first — that's the question.
     var summary: String {
         var parts = ["Route: \(route)"]
         parts.append("session \(sessionActivated ? "on" : "FAIL")")
-        if fileRendered {
+        if studio {
+            parts.append(String(format: "studio %.1fs", fileDuration))
+        } else if fileRendered {
             parts.append(String(format: "file %.1fs/%dB", fileDuration, fileBytes))
         } else {
             parts.append("file —")
@@ -192,6 +196,12 @@ final class RenderedSpeechSynthesizer: NSObject, @preconcurrency SpeakingSynthes
     /// Temp files we created, deleted on stop/dealloc to avoid clutter.
     nonisolated(unsafe) private var renderedFileURL: URL?
 
+    /// Studio audio the phone sent for the document being read. When it has
+    /// the passage, that clip plays instead of a system-voice render; passages
+    /// it lacks still render as before.
+    var studioLibrary: StudioPackLibrary?
+    var studioSpeechID: UUID?
+
     deinit {
         highlightTimer?.invalidate()
         cleanupRenderedFile()
@@ -210,6 +220,19 @@ final class RenderedSpeechSynthesizer: NSObject, @preconcurrency SpeakingSynthes
         var diag = PlaybackDiagnostic()
         diag.sessionActivated = activateAudioSession(into: &diag)
 
+        if let speechID = studioSpeechID,
+           let match = studioLibrary?.clip(speechID: speechID, text: utterance.speechString) {
+            diag.fileRendered = true
+            diag.fileDuration = match.duration
+            diag.studio = true
+            wordSchedule = match.words.map { (time: $0.start, range: $0.range) }
+            startPlaying(
+                fileURL: match.url, utterance: utterance,
+                rate: Self.playerRate(for: utterance), diag: &diag
+            )
+            return
+        }
+
         renderToFile(utterance) { [weak self] result in
             guard let self else { return }
             switch result {
@@ -218,7 +241,7 @@ final class RenderedSpeechSynthesizer: NSObject, @preconcurrency SpeakingSynthes
                 diag.fileDuration = rendered.duration
                 diag.fileBytes = rendered.bytes
                 self.wordSchedule = rendered.wordTimings
-                self.startPlaying(fileURL: rendered.url, utterance: utterance, diag: &diag)
+                self.startPlaying(fileURL: rendered.url, utterance: utterance, rate: 1, diag: &diag)
             case let .failure(error):
                 diag.error = self.shortError(error)
                 miSpeaksTTSLog.error(
@@ -378,10 +401,23 @@ final class RenderedSpeechSynthesizer: NSObject, @preconcurrency SpeakingSynthes
 
     // MARK: Playing the rendered file
 
-    private func startPlaying(fileURL: URL, utterance: AVSpeechUtterance, diag: inout PlaybackDiagnostic) {
+    /// A system-voice render already carries the utterance's rate; recorded
+    /// Studio audio is at natural speed, so the player applies it instead.
+    static func playerRate(for utterance: AVSpeechUtterance) -> Float {
+        let multiplier = utterance.rate / AVSpeechUtteranceDefaultSpeechRate
+        return min(max(multiplier, 0.5), 2.0)
+    }
+
+    private func startPlaying(
+        fileURL: URL, utterance: AVSpeechUtterance, rate: Float, diag: inout PlaybackDiagnostic
+    ) {
         do {
             let avPlayer = try AVAudioPlayer(contentsOf: fileURL)
             avPlayer.delegate = self
+            if rate != 1 {
+                avPlayer.enableRate = true
+                avPlayer.rate = rate
+            }
             avPlayer.prepareToPlay()
             let started = avPlayer.play()
             self.player = avPlayer
@@ -714,6 +750,8 @@ final class WatchPlayerModel: NSObject, ObservableObject {
     /// so the user can read the real output route off the watch and report it.
     /// Always-on (Release too), not gated behind #if DEBUG.
     @Published private(set) var diagnostic: PlaybackDiagnostic?
+    /// The Studio voice the phone sent for this document, if any.
+    @Published private(set) var studioVoiceName: String?
 
     private(set) var speechID: UUID?
     private(set) var text: String = ""
@@ -741,6 +779,14 @@ final class WatchPlayerModel: NSObject, ObservableObject {
     var nowPlaying: NowPlayingUpdating?
 
     private let synthesizer: SpeakingSynthesizer
+    private let rendered: RenderedSpeechSynthesizer
+    /// Where synced Studio audio is looked up. Nil turns it off.
+    var studioLibrary: StudioPackLibrary? = nil {
+        didSet {
+            rendered.studioLibrary = studioLibrary
+            refreshStudio()
+        }
+    }
     private var isStopping = false
     /// True between a crown/skip scrub that interrupted speech and its commit.
     private var isScrubbing = false
@@ -758,6 +804,7 @@ final class WatchPlayerModel: NSObject, ObservableObject {
         // the file header for the build 26→32 history.
         let rendered = RenderedSpeechSynthesizer()
         self.synthesizer = synthesizer ?? rendered
+        self.rendered = rendered
         self.managesAudioSession = managesAudioSession ?? !isMocked
         super.init()
         self.synthesizer.delegate = self
@@ -793,6 +840,15 @@ final class WatchPlayerModel: NSObject, ObservableObject {
         self.currentWordRange = nil
         self.playbackError = nil
         self.voiceNotice = nil
+        rendered.studioSpeechID = speechID
+        refreshStudio()
+    }
+
+    /// Re-read what Studio audio is held for this document (a pack may have
+    /// arrived while it was open). Takes effect from the next passage.
+    func refreshStudio() {
+        guard let speechID else { studioVoiceName = nil; return }
+        studioVoiceName = studioLibrary?.voiceName(for: speechID)
     }
 
     /// Deterministic mid-read state for App Store screenshots (see
@@ -834,6 +890,9 @@ final class WatchPlayerModel: NSObject, ObservableObject {
         // and the AVAudioPlayer delegate + highlight timer drive the rest.
         speakCurrentSentence()
         publishNowPlaying()
+        if studioVoiceName != nil, let speechID, let library = studioLibrary {
+            DispatchQueue.global(qos: .utility).async { library.markUsed(speechID) }
+        }
     }
 
     func pause() {

@@ -64,6 +64,9 @@ struct WatchPlayerView: View {
             // in the new voice.
             player.applyVoice(identifier: newValue)
         }
+        .onReceive(NotificationCenter.default.publisher(for: .studioPacksDidChange)) { _ in
+            player.refreshStudio()
+        }
         .onChange(of: playbackSpeed) { _, newValue in
             player.applySpeed(multiplier: Float(newValue))
         }
@@ -85,6 +88,12 @@ struct WatchPlayerView: View {
                         Label(error, systemImage: "speaker.slash")
                             .font(.caption2)
                             .foregroundStyle(.red)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    if let studioVoice = player.studioVoiceName {
+                        Label("Studio Voice · \(studioVoice)", systemImage: "waveform")
+                            .font(.caption2)
+                            .foregroundStyle(.tint)
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }
                     if let notice = player.voiceNotice {
@@ -242,6 +251,8 @@ struct WatchPlayerView: View {
             return
         }
         let position = store.speeches.first(where: { $0.id == speechID })?.playbackPosition ?? 0
+        // Studio audio synced from iPhone, where it has the passage.
+        if !WatchScreenshotMode.isActive { player.studioLibrary = .shared }
         player.load(speechID: speechID, text: text, position: position)
         player.onProgress = { id, position in
             store.recordProgress(id: id, position: position)

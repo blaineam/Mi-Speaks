@@ -143,6 +143,11 @@
 		B11D008AAB10C0DE008AAB10 /* PDFStructure.swift in Sources */ = {isa = PBXBuildFile; fileRef = B11D0080AB10C0DE0080AB10 /* PDFStructure.swift */; };
 		B11D0091AB10C0DE0091AB10 /* StudioVoiceSource.swift in Sources */ = {isa = PBXBuildFile; fileRef = B11D0090AB10C0DE0090AB10 /* StudioVoiceSource.swift */; };
 		B11D00A1AB10C0DE00A1AB10 /* PreparedAudioStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = B11D00A0AB10C0DE00A0AB10 /* PreparedAudioStore.swift */; };
+		5A0DC0DE0000000000000002 /* StudioPack.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A0DC0DE0000000000000001 /* StudioPack.swift */; };
+		5A0DC0DE0000000000000003 /* StudioPack.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A0DC0DE0000000000000001 /* StudioPack.swift */; };
+		5A0DC0DE0000000000000005 /* WatchStudioSync.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A0DC0DE0000000000000004 /* WatchStudioSync.swift */; };
+		5A0DC0DE0000000000000007 /* WatchStudioReceiver.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A0DC0DE0000000000000006 /* WatchStudioReceiver.swift */; };
+		5A0DC0DE0000000000000009 /* StudioPackTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A0DC0DE0000000000000008 /* StudioPackTests.swift */; };
 		B11D00A3AB10C0DE00A3AB10 /* DocumentPreparer.swift in Sources */ = {isa = PBXBuildFile; fileRef = B11D00A2AB10C0DE00A2AB10 /* DocumentPreparer.swift */; };
 		B11D00A5AB10C0DE00A5AB10 /* StorageSettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B11D00A4AB10C0DE00A4AB10 /* StorageSettingsView.swift */; };
 		B131FE67F301710FFF065919 /* SpeechCloudStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC87F3ABB42864B22FE850B4 /* SpeechCloudStore.swift */; };
@@ -384,6 +389,10 @@
 		B11D00A6AB10C0DE00A6AB10 /* PreparedAudioTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PreparedAudioTests.swift; sourceTree = "<group>"; };
 		B11D0090AB10C0DE0090AB10 /* StudioVoiceSource.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = StudioVoiceSource.swift; sourceTree = "<group>"; };
 		B11D00A0AB10C0DE00A0AB10 /* PreparedAudioStore.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PreparedAudioStore.swift; sourceTree = "<group>"; };
+		5A0DC0DE0000000000000001 /* StudioPack.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = StudioPack.swift; sourceTree = "<group>"; };
+		5A0DC0DE0000000000000004 /* WatchStudioSync.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WatchStudioSync.swift; sourceTree = "<group>"; };
+		5A0DC0DE0000000000000006 /* WatchStudioReceiver.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WatchStudioReceiver.swift; sourceTree = "<group>"; };
+		5A0DC0DE0000000000000008 /* StudioPackTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = StudioPackTests.swift; sourceTree = "<group>"; };
 		B11D00A2AB10C0DE00A2AB10 /* DocumentPreparer.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = DocumentPreparer.swift; sourceTree = "<group>"; };
 		B11D00A4AB10C0DE00A4AB10 /* StorageSettingsView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = StorageSettingsView.swift; sourceTree = "<group>"; };
 		B2D6C1BE291BDD7ADFF2842A /* RenderIntents.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = RenderIntents.swift; sourceTree = "<group>"; };
@@ -597,6 +606,8 @@
 				B11D0080AB10C0DE0080AB10 /* PDFStructure.swift */,
 				B11D0090AB10C0DE0090AB10 /* StudioVoiceSource.swift */,
 				B11D00A0AB10C0DE00A0AB10 /* PreparedAudioStore.swift */,
+				5A0DC0DE0000000000000001 /* StudioPack.swift */,
+				5A0DC0DE0000000000000004 /* WatchStudioSync.swift */,
 				B11D00A2AB10C0DE00A2AB10 /* DocumentPreparer.swift */,
 				B11D0082AB10C0DE0082AB10 /* PDFStore.swift */,
 				B11D0022AB10C0DE0022AB10 /* SystemSpeechEngine.swift */,
@@ -681,6 +692,7 @@
 				7A4DC3A2B3930BBC89DDA313 /* WatchPlayerView.swift */,
 				39DDB020CBC488381DE5006F /* WatchPlayerModel.swift */,
 				4D18F0295A5A92DF2AC77482 /* WatchSpeechStore.swift */,
+				5A0DC0DE0000000000000006 /* WatchStudioReceiver.swift */,
 				9A3948F1C404AEFA3BA2C439 /* Info.plist */,
 				A626265870517A573A6BC266 /* Mi Speaks Watch.entitlements */,
 				7F4B2B84BCD9AA830EE652DD /* Assets.xcassets */,
@@ -735,6 +747,7 @@
 				B11D0062AB10C0DE0062AB10 /* ClipPlayerTests.swift */,
 				B11D0088AB10C0DE0088AB10 /* PDFStructureTests.swift */,
 				B11D00A6AB10C0DE00A6AB10 /* PreparedAudioTests.swift */,
+				5A0DC0DE0000000000000008 /* StudioPackTests.swift */,
 				AABBCC111122334400556677 /* SpeakEasyTests.swift */,
 				AABBCC121122334400556677 /* SpeechesManagerTests.swift */,
 				AABBCC131122334400556677 /* ADadtaTests.swift */,
@@ -1105,6 +1118,8 @@
 				B11D0081AB10C0DE0081AB10 /* PDFStructure.swift in Sources */,
 				B11D0091AB10C0DE0091AB10 /* StudioVoiceSource.swift in Sources */,
 				B11D00A1AB10C0DE00A1AB10 /* PreparedAudioStore.swift in Sources */,
+				5A0DC0DE0000000000000002 /* StudioPack.swift in Sources */,
+				5A0DC0DE0000000000000005 /* WatchStudioSync.swift in Sources */,
 				B11D00A3AB10C0DE00A3AB10 /* DocumentPreparer.swift in Sources */,
 				B11D00A5AB10C0DE00A5AB10 /* StorageSettingsView.swift in Sources */,
 				B11D0083AB10C0DE0083AB10 /* PDFStore.swift in Sources */,
@@ -1133,6 +1148,8 @@
 				E109EC79538D4D6885335C4A /* ProgressSyncStore.swift in Sources */,
 				080E1E9310BD7C731F59A455 /* SpeechCloudStore.swift in Sources */,
 				1A4C7C09B8E523FFA511C919 /* SentenceParser.swift in Sources */,
+				5A0DC0DE0000000000000003 /* StudioPack.swift in Sources */,
+				5A0DC0DE0000000000000007 /* WatchStudioReceiver.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -1153,6 +1170,7 @@
 				B11D0063AB10C0DE0063AB10 /* ClipPlayerTests.swift in Sources */,
 				B11D0089AB10C0DE0089AB10 /* PDFStructureTests.swift in Sources */,
 				B11D00A7AB10C0DE00A7AB10 /* PreparedAudioTests.swift in Sources */,
+				5A0DC0DE0000000000000009 /* StudioPackTests.swift in Sources */,
 				AABBCC001122334400556677 /* SpeakEasyTests.swift in Sources */,
 				AABBCC021122334400556677 /* SpeechesManagerTests.swift in Sources */,
 				AABBCC031122334400556677 /* ADadtaTests.swift in Sources */,

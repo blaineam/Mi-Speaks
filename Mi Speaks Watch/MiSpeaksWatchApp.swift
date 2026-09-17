@@ -12,6 +12,11 @@ import SwiftUI
 struct MiSpeaksWatchApp: App {
     @StateObject private var store = WatchSpeechStore()
 
+    init() {
+        // Receives Studio audio prepared on iPhone.
+        if !WatchScreenshotMode.isActive { WatchStudioReceiver.shared.activate() }
+    }
+
     /// App Store screenshot scene "player" deep-links straight onto the demo
     /// speech's player (`WatchScreenshotMode`); empty in normal runs.
     @State private var path: [UUID] =

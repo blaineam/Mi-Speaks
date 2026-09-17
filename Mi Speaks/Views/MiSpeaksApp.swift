@@ -46,6 +46,17 @@ struct MiSpeaksApp: App {
                 .task {
                     // So Ari can list the voices this device actually has.
                     AriNarrationBridge.publishVoices()
+                    // Prepared Studio documents follow the user to the watch.
+                    WatchStudioSync.shared.activate {
+                        let speeches = DispatchQueue.main.sync {
+                            MainActor.assumeIsolated { SpeechesManager.shared.speeches }
+                        }
+                        return speeches.compactMap { speech in
+                            guard let text = ADadta.shared.string("Mi-Speaks-Speech-" + speech.id.uuidString),
+                                  !text.isEmpty else { return nil }
+                            return (speech.id, text)
+                        }
+                    }
                     #if DEBUG
                     // Gated re-render of the website's voice samples; see
                     // WebsiteSampleRenderer. No-op without the launch argument.

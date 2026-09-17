@@ -9,6 +9,23 @@ read-along highlighting, chapter navigation, and a free tier that finally lets
 someone evaluate the app before paying for it.
 
 
+### Studio voices on Apple Watch
+
+- **A document prepared on iPhone now reads on Apple Watch in the same
+  Studio voice.** The watch can't run the Studio engine, so the phone sends
+  the audio it already made: when a document finishes preparing, it is
+  re-encoded as AAC (about a tenth of the size) and sent to the watch in the
+  background. Nothing to switch on.
+- Documents prepared before this update are sent the next time Mi Speaks
+  opens, and so is anything the watch reports it has lost.
+- The watch shows "Studio Voice · Heart" (or whichever voice) while it reads
+  from synced audio, keeps the word highlight in step, and still follows its
+  own speed setting. A passage that wasn't synced — the document was edited
+  after preparing, say — is read in the watch's own voice.
+- Synced audio is dropped when its document is deleted, and the least
+  recently played documents give way once the watch holds 500 MB.
+
+
 ### No crash when the library changes on another device
 
 - iCloud announces a library change from a background thread, and the
