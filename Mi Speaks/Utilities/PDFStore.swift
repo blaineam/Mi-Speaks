@@ -104,6 +104,11 @@ enum PDFStore {
         }
     }
 
+    /// The size of one document's kept PDF, 0 when there is none.
+    static func bytes(for speechID: UUID) -> Int64 {
+        Int64((try? documentURL(for: speechID).resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0)
+    }
+
     /// Bytes held, for a settings row that can offer to reclaim it.
     static var totalBytes: Int64 {
         guard let walker = FileManager.default.enumerator(

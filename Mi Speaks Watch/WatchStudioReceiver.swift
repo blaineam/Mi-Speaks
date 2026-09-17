@@ -48,7 +48,32 @@ final class WatchStudioReceiver: NSObject, @unchecked Sendable {
         }
     }
 
+    /// Remove a document's Studio audio, from the watch's own controls. The
+    /// phone is told not to send it back on its own.
+    func removeLocally(_ speechID: UUID) {
+        queue.async { self.remove(speechID) }
+    }
+
     // MARK: - Internals
+
+    private func remove(_ speechID: UUID) {
+        if let fingerprint = library.remove(speechID) {
+            evicted += [fingerprint]
+        }
+        changed()
+    }
+
+    private func handle(userInfo: [String: Any]) {
+        if userInfo[StudioPack.Transfer.removeAll] as? Bool == true {
+            // Asked for by the user on the phone, which excludes each document
+            // itself; the evicted list isn't needed for these.
+            for id in library.held().keys { library.remove(id) }
+            changed()
+        } else if let raw = userInfo[StudioPack.Transfer.remove] as? String, let id = UUID(uuidString: raw) {
+            library.remove(id)
+            changed()
+        }
+    }
 
     private var evicted: [String] {
         get { defaults.stringArray(forKey: Self.evictedKey) ?? [] }
@@ -87,13 +112,19 @@ final class WatchStudioReceiver: NSObject, @unchecked Sendable {
     private func report() {
         let session = WCSession.default
         guard session.activationState == .activated else { return }
-        let held = Dictionary(
-            library.held().map { ($0.key.uuidString, $0.value) },
-            uniquingKeysWith: { first, _ in first }
-        )
+        var held: [String: String] = [:]
+        var voices: [String: String] = [:]
+        var bytes: [String: Int] = [:]
+        for (id, detail) in library.details() {
+            held[id.uuidString] = detail.fingerprint
+            voices[id.uuidString] = detail.voiceName
+            bytes[id.uuidString] = detail.bytes
+        }
         do {
             try session.updateApplicationContext([
                 StudioPack.Transfer.held: held,
+                StudioPack.Transfer.voices: voices,
+                StudioPack.Transfer.bytes: bytes,
                 StudioPack.Transfer.evicted: evicted,
                 StudioPack.Transfer.reportedAt: Date().timeIntervalSince1970,
             ])
@@ -112,5 +143,18 @@ extension WatchStudioReceiver: WCSessionDelegate {
 
     func session(_ session: WCSession, didReceive file: WCSessionFile) {
         queue.sync { self.install(file) }
+    }
+
+    func session(_ session: WCSession, didReceiveUserInfo userInfo: [String: Any] = [:]) {
+        let request = (
+            removeAll: userInfo[StudioPack.Transfer.removeAll] as? Bool ?? false,
+            remove: userInfo[StudioPack.Transfer.remove] as? String
+        )
+        queue.async {
+            var info: [String: Any] = [:]
+            if request.removeAll { info[StudioPack.Transfer.removeAll] = true }
+            if let remove = request.remove { info[StudioPack.Transfer.remove] = remove }
+            self.handle(userInfo: info)
+        }
     }
 }

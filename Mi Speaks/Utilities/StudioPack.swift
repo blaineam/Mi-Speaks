@@ -35,6 +35,12 @@ enum StudioPack {
         static let held = "studioPacksHeld"
         static let evicted = "studioPacksEvicted"
         static let reportedAt = "studioPacksReportedAt"
+        /// speechID → voice name / bytes, for the phone's status.
+        static let voices = "studioPacksVoices"
+        static let bytes = "studioPacksBytes"
+        /// User info from the phone: delete one document's pack, or all.
+        static let remove = "removeStudioPack"
+        static let removeAll = "removeAllStudioPacks"
     }
     static let fileExtension = "mspk"
 
@@ -303,12 +309,23 @@ final class StudioPackLibrary: @unchecked Sendable {
         return tables.mapValues { $0.stored.fingerprint }
     }
 
+    /// What the watch reports about each document it holds.
+    func details() -> [UUID: (fingerprint: String, voiceName: String, bytes: Int)] {
+        lock.lock(); defer { lock.unlock() }
+        loadAllLocked()
+        return tables.mapValues { ($0.stored.fingerprint, $0.stored.voiceName, $0.stored.bytes) }
+    }
+
     // MARK: Removal
 
-    func remove(_ speechID: UUID) {
+    /// Remove a document's audio; returns its fingerprint if it was held.
+    @discardableResult
+    func remove(_ speechID: UUID) -> String? {
         lock.lock(); defer { lock.unlock() }
+        let fingerprint = loadLocked(speechID)?.stored.fingerprint
         tables[speechID] = nil
         try? FileManager.default.removeItem(at: folder(for: speechID))
+        return fingerprint
     }
 
     /// Drop documents that no longer exist, then the least recently played

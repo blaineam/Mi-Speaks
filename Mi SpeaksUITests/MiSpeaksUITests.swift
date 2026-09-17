@@ -399,3 +399,50 @@ final class VoiceQualityUITests: XCTestCase {
         )
     }
 }
+
+/// The library's per-document status and management menu, with a PDF-backed
+/// document staged by screenshot mode. Screenshots are attached for review.
+@MainActor
+final class LibraryManagementUITests: XCTestCase {
+
+    func testLibraryShowsStatusAndManagementMenu() throws {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["-MiSpeaksScreenshotScene", "page"]
+        app.launch()
+
+        let library = app.buttons["Library"]
+        XCTAssertTrue(library.waitForExistence(timeout: 15))
+        library.tap()
+        XCTAssertTrue(app.navigationBars["Library"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Storage"].exists, "Storage is reachable from the library")
+
+        // Screenshot staging doesn't save its document; make one.
+        if !app.cells.firstMatch.waitForExistence(timeout: 2) {
+            app.buttons["New Speech"].tap()
+            XCTAssertTrue(library.waitForExistence(timeout: 5))
+            library.tap()
+            XCTAssertTrue(app.navigationBars["Library"].waitForExistence(timeout: 5))
+        }
+        attach(app, "library")
+        let row = app.cells.firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        row.press(forDuration: 1.2)
+        let attachPDF = app.buttons["Attach PDF…"]
+        let removePDF = app.buttons["Remove PDF"]
+        XCTAssertTrue(attachPDF.waitForExistence(timeout: 5) || removePDF.exists, "the menu manages the PDF")
+        attach(app, "context-menu")
+        app.swipeDown()
+
+        app.buttons["Storage"].tap()
+        XCTAssertTrue(app.navigationBars["Storage"].waitForExistence(timeout: 5))
+        attach(app, "storage")
+    }
+
+    private func attach(_ app: XCUIApplication, _ name: String) {
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = name
+        shot.lifetime = .keepAlways
+        add(shot)
+    }
+}

@@ -7,6 +7,8 @@ import SwiftUI
 
 struct WatchSpeechListView: View {
     @EnvironmentObject private var store: WatchSpeechStore
+    /// speechID → Studio voice synced from iPhone.
+    @State private var studioVoices: [UUID: String] = [:]
 
     var body: some View {
         Group {
@@ -30,9 +32,27 @@ struct WatchSpeechListView: View {
                             Text(store.title(for: speech.id))
                                 .font(.headline)
                                 .lineLimit(2)
-                            Text("\(speech.playbackPercentage)% read")
-                                .font(.caption2)
-                                .foregroundStyle(.secondary)
+                            HStack(spacing: 4) {
+                                Text("\(speech.playbackPercentage)% read")
+                                    .foregroundStyle(.secondary)
+                                if let voice = studioVoices[speech.id] {
+                                    Label(voice, systemImage: "waveform")
+                                        .foregroundStyle(.tint)
+                                        .lineLimit(1)
+                                        .accessibilityLabel(Text("Studio Voice · \(voice)"))
+                                }
+                            }
+                            .font(.caption2)
+                        }
+                    }
+                    .swipeActions {
+                        if studioVoices[speech.id] != nil {
+                            Button(role: .destructive) {
+                                studioVoices[speech.id] = nil
+                                WatchStudioReceiver.shared.removeLocally(speech.id)
+                            } label: {
+                                Label("Remove Studio Audio", systemImage: "waveform.slash")
+                            }
                         }
                     }
                 }
@@ -45,6 +65,10 @@ struct WatchSpeechListView: View {
         .onAppear {
             store.refresh()
         }
+        .task { await loadStudioVoices() }
+        .onReceive(NotificationCenter.default.publisher(for: .studioPacksDidChange)) { _ in
+            Task { await loadStudioVoices() }
+        }
         .onChange(of: store.speeches.map(\.id), initial: true) { _, ids in
             // Studio audio for speeches deleted on iPhone.
             WatchStudioReceiver.shared.keepOnly(Set(ids))
@@ -52,5 +76,12 @@ struct WatchSpeechListView: View {
         .task {
             await store.prefetchTitles()
         }
+    }
+
+    private func loadStudioVoices() async {
+        guard !WatchScreenshotMode.isActive else { return }
+        studioVoices = await Task.detached(priority: .utility) {
+            StudioPackLibrary.shared.details().mapValues { $0.voiceName }
+        }.value
     }
 }

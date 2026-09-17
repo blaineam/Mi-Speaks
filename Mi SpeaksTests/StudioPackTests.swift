@@ -213,6 +213,30 @@ final class StudioPackTests: XCTestCase {
         XCTAssertNil(WatchStudioSync.WatchReport(context: [:]), "a context from before this feature is not a report")
     }
 
+    func testTheWatchReportCarriesVoicesAndSizes() throws {
+        let report = try XCTUnwrap(WatchStudioSync.WatchReport(context: [
+            StudioPack.Transfer.held: [id.uuidString: "f1"],
+            StudioPack.Transfer.voices: [id.uuidString: "Heart"],
+            StudioPack.Transfer.bytes: [id.uuidString: 4_096],
+            StudioPack.Transfer.reportedAt: 1_000.0,
+        ]))
+        XCTAssertEqual(report.voices, [id: "Heart"])
+        XCTAssertEqual(report.bytes, [id: 4_096])
+    }
+
+    func testRemovingFromTheWatchLibraryReportsWhatWasHeld() throws {
+        let id = UUID()
+        let library = StudioPackLibrary(root: folder.appendingPathComponent("lib"))
+        try library.install(packAt: pack(speechID: id, texts: ["A."]))
+        let detail = try XCTUnwrap(library.details()[id])
+        XCTAssertEqual(detail.voiceName, "Heart")
+        XCTAssertEqual(detail.bytes, 100)
+
+        XCTAssertEqual(library.remove(id), detail.fingerprint, "the watch reports it so the phone won't resend it")
+        XCTAssertNil(library.remove(id))
+        XCTAssertNil(library.clip(speechID: id, text: "A."))
+    }
+
     func testFindsPreparedStudioVoicesOnDisk() throws {
         let root = folder.appendingPathComponent("prepared")
         let a = UUID(), b = UUID()
@@ -227,7 +251,7 @@ final class StudioPackTests: XCTestCase {
                 at: root.appendingPathComponent(name), withIntermediateDirectories: true
             )
         }
-        let found = WatchStudioSync.preparedVoices(in: root)
+        let found = PreparedAudioStore.preparedVoices(in: root)
         XCTAssertEqual(Set(found[a] ?? []), ["af_heart", "af_heart,am_michael"])
         XCTAssertNil(found[b])
     }

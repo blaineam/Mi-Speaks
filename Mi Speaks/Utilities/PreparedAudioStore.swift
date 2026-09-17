@@ -327,6 +327,82 @@ enum PreparedAudioStore {
         invalidate()
     }
 
+    // MARK: - Per document
+
+    /// speechID → Studio voices with a preparation on disk.
+    static func preparedVoices(in root: URL = PreparedAudioStore.root) -> [UUID: [String]] {
+        let names = (try? FileManager.default.contentsOfDirectory(atPath: root.path)) ?? []
+        var result: [UUID: [String]] = [:]
+        for name in names {
+            // "<36-char uuid>-<voice>", commas in blends stored as "+".
+            guard name.count > 37,
+                  let id = UUID(uuidString: String(name.prefix(36))),
+                  name[name.index(name.startIndex, offsetBy: 36)] == "-"
+            else { continue }
+            let voice = String(name.dropFirst(37)).replacingOccurrences(of: "+", with: ",")
+            // Legacy layouts append "-<hash>"; only plain voice ids count.
+            let parts = voice.split(separator: ",")
+            guard !parts.isEmpty, StudioVoice.components(of: voice).count == parts.count else { continue }
+            result[id, default: []].append(voice)
+        }
+        return result
+    }
+
+    /// How far one document is prepared in one voice.
+    struct Summary: Equatable, Sendable {
+        let voice: String
+        let done: Int
+        let total: Int
+        let bytes: Int64
+
+        var isComplete: Bool { total > 0 && done >= total }
+        var voiceName: String {
+            let name = StudioVoice.components(of: voice).map(\.displayName).joined(separator: " + ")
+            return name.isEmpty ? voice : name
+        }
+    }
+
+    /// Every preparation of a document, the most complete first, preferring
+    /// `preferredVoice` among equals. Parses the text, so call it off the
+    /// main thread.
+    static func summaries(speechID: UUID, text: String, preferredVoice: String? = nil) -> [Summary] {
+        guard let voices = preparedVoices()[speechID], !text.isEmpty else { return [] }
+        let units = SentenceParser.parse(text).map(\.text)
+        return voices.map { voice in
+            let key = key(speechID: speechID, voice: voice, text: text)
+            return Summary(
+                voice: voice,
+                done: preparedCount(for: key, units: units),
+                total: units.count,
+                bytes: bytes(in: directory(for: key))
+            )
+        }
+        .filter { $0.done > 0 }
+        .sorted { lhs, rhs in
+            if lhs.isComplete != rhs.isComplete { return lhs.isComplete }
+            if (lhs.voice == preferredVoice) != (rhs.voice == preferredVoice) { return lhs.voice == preferredVoice }
+            return lhs.done > rhs.done
+        }
+    }
+
+    /// Remove everything prepared for a document, in every voice.
+    static func removeAll(for speechID: UUID) {
+        for voice in preparedVoices()[speechID] ?? [] {
+            remove(key: key(speechID: speechID, voice: voice))
+        }
+    }
+
+    private static func bytes(in folder: URL) -> Int64 {
+        guard let walker = FileManager.default.enumerator(
+            at: folder, includingPropertiesForKeys: [.fileSizeKey]
+        ) else { return 0 }
+        var total: Int64 = 0
+        for case let url as URL in walker {
+            total += Int64((try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0)
+        }
+        return total
+    }
+
     static var totalBytes: Int64 {
         guard let walker = FileManager.default.enumerator(
             at: root, includingPropertiesForKeys: [.fileSizeKey]

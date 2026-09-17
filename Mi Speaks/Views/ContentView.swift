@@ -106,6 +106,8 @@ struct ContentView: View {
     @State private var mismatchedPDF: (data: Data, imported: PDFImporter.Result)?
     @State private var showPDFMismatch = false
     @StateObject private var preparer = DocumentPreparer()
+    /// Asked for from the library for a document that wasn't open yet.
+    @State private var pendingPrepareID: UUID?
     /// Also held here, not just in the picker: the reader has to be able to say
     /// that the chosen voice isn't downloaded, and to fetch it.
     @StateObject private var installer = StudioVoiceInstaller()
@@ -159,6 +161,7 @@ struct ContentView: View {
                 } label: {
                     Image(systemName: "list.bullet.rectangle.portrait")
                 }.padding(topRowPadding).glassEffect(.regular, in: .circle)
+                .accessibilityLabel("Library")
                 Spacer()
                 Button {
                     self.openFile.toggle()
@@ -657,7 +660,21 @@ struct ContentView: View {
             PremiumView().environmentObject(self.entitlementManager).environmentObject(self.purchaseManager)
         })
         .sheet(isPresented: $speechesView, content: {
-            SpeechesView(spek: spek, speechSelected: $speechSelected, editText: $editText)
+            SpeechesView(
+                spek: spek, speechSelected: $speechSelected, editText: $editText,
+                preparation: preparer.phase == .idle ? nil : (spek.speechId, preparer.phase),
+                onPrepare: { id in
+                    if id == spek.speechId {
+                        startPreparing()
+                    } else {
+                        // Started once the document is open; opening resets
+                        // the preparer.
+                        pendingPrepareID = id
+                    }
+                },
+                onStopPreparing: { preparer.cancel() },
+                onDocumentChanged: documentChanged
+            )
                 .environmentObject(self.speechesManager)
                 .environmentObject(self.entitlementManager)
                 .environmentObject(self.purchaseManager)
@@ -780,6 +797,11 @@ struct ContentView: View {
             // does an offer to prepare it.
             preparer.reset()
             spek.studioFallback = nil
+            if pendingPrepareID == id {
+                pendingPrepareID = nil
+                // After this update, so spek.speech is the new document's.
+                DispatchQueue.main.async { startPreparing() }
+            }
         }
         .onChange(of: spek.speech) { _, newSpeech in
             self.speechesView = false
@@ -1249,6 +1271,26 @@ struct ContentView: View {
         try? PDFStore.save(data: data, structure: imported.structure, for: spek.speechId)
         pdfStructure = imported.structure
         showPageView = true
+    }
+
+    /// The library changed a document's text, PDF or prepared audio. Only
+    /// the open one needs anything done.
+    private func documentChanged(_ id: UUID) {
+        guard id == spek.speechId else { return }
+        pdfStructure = PDFStore.structure(for: id)
+        if pdfStructure == nil { showPageView = false }
+        let text = SpeechText.of(id)
+        if text != spek.speech {
+            spek.stop()
+            spek.speech = text
+            spek.setup()
+            spek.playbackPosition = 0
+            cursorPosition = 0
+        }
+        if !preparer.isRunning {
+            preparer.reset()
+            preparer.restore(speechID: id, text: spek.speech, voice: selectedVoiceName)
+        }
     }
 
     private var currentSpeechIsSaved: Bool {

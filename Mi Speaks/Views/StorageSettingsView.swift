@@ -17,6 +17,8 @@ import SwiftUI
 struct StorageSettingsView: View {
 
     @StateObject private var installer = StudioVoiceInstaller()
+    @ObservedObject private var watch = WatchSyncStatus.shared
+    @State private var confirmingWatchRemoval = false
 
     @State private var pdfBytes: Int64 = 0
     @State private var preparedBytes: Int64 = 0
@@ -25,6 +27,7 @@ struct StorageSettingsView: View {
     @State private var dataProblem: String?
 
     private func confirmModelRemoval() { confirmingModelRemoval = true }
+    private func confirmWatchRemoval() { confirmingWatchRemoval = true }
 
     private var clearModel: (@MainActor @Sendable () -> Void)? {
         modelBytes > 0 ? confirmModelRemoval : nil
@@ -105,6 +108,96 @@ struct StorageSettingsView: View {
         }
     }
 
+    /// Documents with something to say about Apple Watch, newest activity
+    /// first isn't knowable, so in-flight work first, then by title.
+    private var watchRows: [(id: UUID, item: WatchSyncStatus.Item)] {
+        watch.items
+            .filter { if case .stopped = $0.value.phase { return false }; return true }
+            .map { (id: $0.key, item: $0.value) }
+            .sorted { lhs, rhs in
+                let lhsActive = Self.isInFlight(lhs.item.phase), rhsActive = Self.isInFlight(rhs.item.phase)
+                if lhsActive != rhsActive { return lhsActive }
+                return Self.title(for: lhs.id) < Self.title(for: rhs.id)
+            }
+    }
+
+    private static func isInFlight(_ phase: WatchSyncStatus.Phase) -> Bool {
+        switch phase {
+        case .packing, .sending, .removing, .failed: return true
+        case .onWatch, .stopped: return false
+        }
+    }
+
+    private static func title(for id: UUID) -> String {
+        let text = SpeechText.of(id).trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty else { return String(localized: "Deleted speech") }
+        let firstLine = text.components(separatedBy: .newlines).first ?? text
+        return firstLine.count > 40 ? String(firstLine.prefix(40)) + "…" : firstLine
+    }
+
+    private var clearWatchAction: (@MainActor @Sendable () -> Void)? {
+        watch.watchBytes > 0 ? confirmWatchRemoval : nil
+    }
+
+    @ViewBuilder
+    private var watchSection: some View {
+        if watch.isWatchAvailable {
+            Section {
+                row(
+                    title: "Studio audio on Apple Watch",
+                    detail: watch.watchBytes > 0
+                        ? "Prepared documents, so the watch reads them in the same voice."
+                        : "None yet.",
+                    bytes: Int64(watch.watchBytes),
+                    clear: clearWatchAction
+                )
+                ForEach(watchRows, id: \.id) { entry in
+                    watchRow(id: entry.id, item: entry.item)
+                }
+            } header: {
+                Text("Apple Watch")
+            } footer: {
+                Text("Documents you prepare are sent to your Apple Watch on their own. Removing one here keeps it on this iPhone and stops it being sent again until you send it yourself.")
+            }
+        }
+    }
+
+    private func watchRow(id: UUID, item: WatchSyncStatus.Item) -> some View {
+        let status = WatchSyncText.describe(item, reachable: watch.isReachable, withSize: true)
+        return HStack(alignment: .center, spacing: 12) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(Self.title(for: id)).lineLimit(1)
+                Label(status.text, systemImage: status.icon)
+                    .font(.caption)
+                    .foregroundStyle(status.isProblem ? AnyShapeStyle(.orange) : AnyShapeStyle(.secondary))
+                    .lineLimit(2)
+                switch item.phase {
+                case let .packing(fraction), let .sending(fraction):
+                    ProgressView(value: fraction)
+                default:
+                    EmptyView()
+                }
+            }
+            Spacer(minLength: 8)
+            switch item.phase {
+            case .packing, .sending:
+                Button("Stop") { WatchStudioSync.shared.stop(speechID: id) }
+                    .font(.caption)
+            case .failed:
+                Button("Retry") { WatchStudioSync.shared.send(speechID: id) }
+                    .font(.caption.weight(.semibold))
+            case .onWatch:
+                Button("Remove", role: .destructive) { WatchStudioSync.shared.removeFromWatch(speechID: id) }
+                    .font(.caption)
+            case .removing:
+                ProgressView().controlSize(.small)
+            case .stopped:
+                EmptyView()
+            }
+        }
+        .buttonStyle(.borderless)
+    }
+
     var body: some View {
         List {
             if let dataProblem {
@@ -112,6 +205,7 @@ struct StorageSettingsView: View {
             }
             modelSection
             filesSection
+            watchSection
         }
         .navigationTitle("Storage")
         .navigationBarTitleDisplayMode(.inline)
@@ -125,6 +219,14 @@ struct StorageSettingsView: View {
             dataProblem = await Task.detached(priority: .utility) {
                 PhonemeSupplement.prepare()?.description
             }.value
+        }
+        .alert("Remove Studio audio from Apple Watch?", isPresented: $confirmingWatchRemoval) {
+            Button("Remove", role: .destructive) {
+                WatchStudioSync.shared.removeAllFromWatch()
+            }
+            Button("Keep", role: .cancel) {}
+        } message: {
+            Text("This frees \(StudioVoiceInstaller.formatted(bytes: Int64(watch.watchBytes))) on your watch. Prepared audio on this iPhone is kept, and you can send any document again from its menu in the library.")
         }
         .alert("Remove the voice model?", isPresented: $confirmingModelRemoval) {
             Button("Remove", role: .destructive) {

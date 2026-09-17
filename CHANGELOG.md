@@ -24,6 +24,23 @@ someone evaluate the app before paying for it.
   after preparing, say — is read in the watch's own voice.
 - Synced audio is dropped when its document is deleted, and the least
   recently played documents give way once the watch holds 500 MB.
+- **See and control the sync.** Each library row shows whether the document
+  is on Apple Watch, being sent (with progress), waiting for the watch, or
+  failed. Its menu can send it, stop a send, retry, or remove it from the
+  watch — a document you stop or remove isn't sent again until you send it.
+  Storage lists everything on the watch with its size, and can clear it all.
+- **Remove Studio audio on the watch itself** by swiping a speech in the
+  watch's list. Synced speeches show their Studio voice there.
+
+### A library you can manage
+
+- **Long-press a speech** to see what's kept for it and how much space it
+  takes — prepared audio (and in which voice), its PDF, its copy on Apple
+  Watch — and to act on each: prepare or resume preparing, stop, remove
+  prepared audio, attach or remove the PDF.
+- Rows show the same at a glance: a PDF mark, the prepared voice or
+  progress, and the Apple Watch state.
+- **Storage is one tap from the library** instead of being buried in Help.
 
 
 ### No crash when the library changes on another device

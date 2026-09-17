@@ -25,6 +25,40 @@ final class PreparedAudioStoreTests: XCTestCase {
     /// whole text (and a split generation), so editing one word — or an update
     /// changing how text is divided — orphaned the entire preparation.
     /// Correctness now comes from matching each clip's own text.
+    /// The library's per-document line: how much is prepared, in which
+    /// voice, and how big it is — and removing it takes every voice.
+    func testSummariesAndRemovalCoverEveryVoice() throws {
+        let text = "First one here. Second one here."
+        let units = SentenceParser.parse(text).map(\.text)
+        XCTAssertEqual(units.count, 2)
+        func store(_ voice: String, units: [String]) throws {
+            let key = PreparedAudioStore.key(speechID: speechID, voice: voice, text: text)
+            try PreparedAudioStore.prepare(key)
+            var entries: [PreparedAudioStore.Manifest.Entry] = []
+            for (index, unit) in units.enumerated() {
+                let url = PreparedAudioStore.clipURL(for: key, text: unit)
+                try Data(count: 1_000).write(to: url)
+                entries.append(.init(index: index, duration: 1, words: [], text: unit, file: url.lastPathComponent))
+            }
+            try PreparedAudioStore.save(.init(textHash: PreparedAudioStore.hash(text), voice: voice, entries: entries), for: key)
+        }
+        try store("af_heart", units: [units[0]])
+        try store("bm_george", units: units)
+
+        let summaries = PreparedAudioStore.summaries(speechID: speechID, text: text, preferredVoice: "af_heart")
+        XCTAssertEqual(summaries.map(\.voice), ["bm_george", "af_heart"], "complete comes before preferred")
+        XCTAssertTrue(summaries[0].isComplete)
+        XCTAssertEqual(summaries[0].voiceName, "George")
+        XCTAssertEqual(summaries[1].done, 1)
+        XCTAssertGreaterThanOrEqual(summaries[0].bytes, 2_000)
+
+        XCTAssertTrue(PreparedAudioStore.summaries(speechID: UUID(), text: text).isEmpty)
+
+        PreparedAudioStore.removeAll(for: speechID)
+        XCTAssertTrue(PreparedAudioStore.summaries(speechID: speechID, text: text).isEmpty)
+        XCTAssertNil(PreparedAudioStore.preparedVoices()[speechID])
+    }
+
     func testKeyDoesNotDependOnTheText() {
         let a = PreparedAudioStore.key(speechID: speechID, voice: "af_heart", text: "One.")
         let b = PreparedAudioStore.key(speechID: speechID, voice: "af_heart", text: "Two.")
