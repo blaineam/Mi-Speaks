@@ -54,17 +54,13 @@ texto a voz,lector,pdf,voz natural,audiolibro,tts,sin conexion,dislexia,escuchar
 Veintiocho voces neuronales que funcionan por completo en tu dispositivo. Pruébalas gratis 7 días.
 
 ## whats_new
-Ya está aquí Mi Speaks 2, y suena completamente distinto.
+Las voces de estudio llegan al Apple Watch.
 
-VOCES DE ESTUDIO — 28 voces neuronales, en inglés americano y británico, generadas en tu propio iPhone. Sin nube, sin cuenta y con el modo avión activado. Incluso puedes mezclar dos voces para crear la tuya.
+ESCUCHA EN EL RELOJ CON TU VOZ DE ESTUDIO — prepara un documento en el iPhone y se envía solo a tu Apple Watch, que lo lee con la misma voz de estudio y resalta cada palabra al pronunciarla. Los documentos que ya preparaste también se envían.
 
-VISTA DE PÁGINA EN PDF — sigue la lectura sobre la página real de tu libro, con cada palabra resaltada justo donde está. Salta al capítulo que quieras.
+CONTROLA LA SINCRONIZACIÓN — tu biblioteca muestra qué hay en el reloj y qué se está enviando. Detén, reintenta o elimina cualquier documento, o deslízalo para quitarlo en el propio reloj.
 
-PREPARAR DOCUMENTO COMPLETO — procesa cada frase de antemano para que una lectura larga llegue hasta el final con la pantalla bloqueada, en otra app o en pleno vuelo.
-
-SIEMPRE SIGUE LEYENDO: con la pantalla apagada, lo que aún no esté preparado continúa con tu propia voz del sistema. Comparte un PDF desde cualquier app y se abre con sus páginas y capítulos, y los botones de salto de la pantalla bloqueada pasan de capítulo en capítulo.
-
-La lectura sigue siendo gratuita y sin límite de longitud, y Premium ahora incluye 7 días de prueba gratis.
+UNA BIBLIOTECA QUE PUEDES GESTIONAR — mantén pulsado un documento para ver qué guarda y cuánto ocupa: audio preparado, su PDF y su copia en el reloj. Desde el mismo menú puedes prepararlo, eliminar el audio o adjuntar y quitar el PDF. El almacenamiento se abre ahora directamente desde la biblioteca.
 
 ## marketing_url
 https://wemiller.com/apps/mi-speaks/

@@ -54,17 +54,13 @@ synthèse vocale,lire à voix haute,lecteur pdf,voix naturelle,livre audio,hors 
 Vingt-huit voix neuronales, 100 % sur votre appareil. Essai gratuit de 7 jours.
 
 ## whats_new
-Mi Speaks 2 est là, et le son n'a plus rien à voir.
+Les voix Studio arrivent sur l'Apple Watch.
 
-VOIX STUDIO — 28 voix neuronales, américaines et britanniques, générées directement sur votre iPhone. Sans cloud, sans compte, même en mode avion. Vous pouvez aussi mélanger deux voix pour créer la vôtre.
+LISEZ SUR VOTRE MONTRE AVEC VOTRE VOIX STUDIO — préparez un document sur l'iPhone et il est envoyé automatiquement à votre Apple Watch, qui le lit avec la même voix Studio en surlignant chaque mot prononcé. Les documents déjà préparés sont envoyés aussi.
 
-VUE PAGE PDF — suivez la lecture sur la vraie page de votre livre, chaque mot surligné exactement à sa place. Accédez au chapitre de votre choix d'un geste.
+GARDEZ LA MAIN SUR LA SYNCHRONISATION — votre bibliothèque indique ce qui se trouve sur la montre et les envois en cours. Arrêtez, relancez ou supprimez n'importe quel document, ou balayez-le directement sur la montre.
 
-PRÉPARER TOUT LE DOCUMENT — générez chaque phrase à l'avance pour qu'une longue lecture aille jusqu'au bout, écran verrouillé, dans une autre app ou en plein vol.
-
-LA LECTURE CONTINUE TOUJOURS — écran éteint, tout ce qui n'est pas encore préparé se poursuit avec votre propre voix système. Partagez un PDF depuis n'importe quelle app : il s'ouvre avec ses pages et ses chapitres, et les boutons de saut de l'écran verrouillé passent d'un chapitre à l'autre.
-
-La lecture reste gratuite et sans limite de longueur, et Premium commence désormais par 7 jours d'essai gratuit.
+UNE BIBLIOTHÈQUE QUE VOUS GÉREZ — maintenez le doigt sur un document pour voir ce qu'il conserve et l'espace utilisé : audio préparé, PDF, copie sur la montre. Depuis le même menu, préparez-le, supprimez l'audio, ou joignez et retirez le PDF. Le stockage s'ouvre maintenant directement depuis la bibliothèque.
 
 ## marketing_url
 https://wemiller.com/apps/mi-speaks/

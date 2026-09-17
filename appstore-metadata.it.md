@@ -54,17 +54,13 @@ sintesi vocale,leggi ad alta voce,lettore pdf,voce naturale,audiolibro,tts,offli
 Ventotto voci neurali che funzionano interamente sul tuo dispositivo. Provale gratis per 7 giorni.
 
 ## whats_new
-Mi Speaks 2 è arrivata, e il suono è completamente diverso.
+Le voci Studio arrivano su Apple Watch.
 
-VOCI STUDIO — 28 voci neurali, americane e britanniche, generate direttamente sul tuo iPhone. Nessun cloud, nessun account, funziona anche in modalità aereo. Puoi persino fondere due voci per crearne una tua.
+ASCOLTA SULL'OROLOGIO CON LA TUA VOCE STUDIO — prepara un documento su iPhone e viene inviato automaticamente ad Apple Watch, che lo legge con la stessa voce Studio evidenziando ogni parola pronunciata. Vengono inviati anche i documenti già preparati.
 
-VISTA PAGINA PDF — segui la lettura sulla pagina reale del tuo libro, con ogni parola evidenziata esattamente dov'è. Passa a qualsiasi capitolo.
+SINCRONIZZAZIONE SOTTO CONTROLLO — la libreria mostra cosa c'è sull'orologio e gli invii in corso. Interrompi, riprova o rimuovi qualsiasi documento, oppure scorrilo via direttamente sull'orologio.
 
-PREPARA TUTTO IL DOCUMENTO — elabora in anticipo ogni frase, così una lettura lunga arriva fino in fondo anche a schermo bloccato, mentre usi un'altra app o durante un volo.
-
-LA LETTURA NON SI FERMA MAI: a schermo spento, tutto ciò che non è ancora preparato prosegue con la tua voce di sistema. Condividi un PDF da qualsiasi app e si apre con pagine e capitoli, e i tasti di salto della schermata di blocco passano da un capitolo all'altro.
-
-La lettura resta gratuita, senza limiti di lunghezza, e Premium ora inizia con 7 giorni di prova gratuita.
+UNA LIBRERIA DA GESTIRE — tieni premuto un documento per vedere cosa conserva e quanto spazio occupa: audio preparato, PDF, copia sull'orologio. Dallo stesso menu puoi prepararlo, rimuovere l'audio o allegare e rimuovere il PDF. Lo spazio di archiviazione ora si apre direttamente dalla libreria.
 
 ## marketing_url
 https://wemiller.com/apps/mi-speaks/

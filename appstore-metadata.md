@@ -52,17 +52,13 @@ text to speech,read aloud,pdf reader,neural voice,audiobook,tts,natural,offline,
 Twenty-eight neural voices that run entirely on your device. Free to try for 7 days.
 
 ## whats_new
-Mi Speaks 2 is here, and it sounds completely different.
+Studio Voices now come to your Apple Watch.
 
-STUDIO VOICES — 28 neural voices, American and British, generated right on your iPhone. No cloud, no account, works in airplane mode. You can even blend two voices into one of your own.
+READ ON YOUR WATCH IN YOUR STUDIO VOICE — prepare a document on iPhone and it's sent to your Apple Watch automatically, so the watch reads it in the same Studio voice, with words highlighted as they're spoken. Documents you prepared earlier are sent too.
 
-PDF PAGE VIEW — follow along on the real page of your book, with each word highlighted exactly where it sits. Jump to any chapter.
+SEE AND CONTROL THE SYNC — your library shows what's on your watch and sends in progress. Stop, retry or remove any document, or swipe it away on the watch.
 
-PREPARE FULL DOCUMENT — render every sentence up front so a long read plays to the end with the screen locked, in another app, or on a flight.
-
-ALWAYS KEEPS READING — with the screen off, anything not yet prepared carries on in your own system voice. Share a PDF from any app and it opens with its pages and chapters, and the lock screen's skip buttons move chapter by chapter.
-
-Reading is still free, with no length limit, and Premium now starts with a 7-day free trial.
+A LIBRARY YOU CAN MANAGE — long-press any document to see what it keeps and how much space it uses: prepared audio, its PDF, its copy on your watch. Prepare it, remove the audio, or attach or remove the PDF from the same menu. Storage now opens straight from the library.
 
 ## marketing_url
 https://wemiller.com/apps/mi-speaks/

@@ -54,17 +54,13 @@ texto em voz,ler em voz alta,leitor de pdf,voz neural,audiobook,tts,natural,offl
 Vinte e oito vozes neurais que rodam só no seu dispositivo. Teste grátis por 7 dias.
 
 ## whats_new
-O Mi Speaks 2 chegou — e o som é completamente outro.
+As vozes de estúdio chegaram ao Apple Watch.
 
-VOZES DE ESTÚDIO — 28 vozes neurais, em inglês americano e britânico, geradas direto no seu iPhone. Sem nuvem, sem conta, funciona até no modo avião. Você ainda pode misturar duas vozes e criar a sua.
+OUÇA NO RELÓGIO COM SUA VOZ DE ESTÚDIO — prepare um documento no iPhone e ele é enviado sozinho para o Apple Watch, que o lê com a mesma voz de estúdio, destacando cada palavra falada. Os documentos que você já preparou também são enviados.
 
-VISUALIZAÇÃO DE PÁGINA EM PDF — acompanhe a leitura na página real do seu livro, com cada palavra destacada exatamente onde ela está. Pule para qualquer capítulo.
+ACOMPANHE A SINCRONIZAÇÃO — sua biblioteca mostra o que está no relógio e os envios em andamento. Pare, tente de novo ou remova qualquer documento, ou deslize para removê-lo no próprio relógio.
 
-PREPARAR DOCUMENTO INTEIRO — renderize cada frase de uma vez para ouvir uma leitura longa do começo ao fim com a tela bloqueada, em outro app ou durante um voo.
-
-A LEITURA NUNCA PARA — com a tela apagada, o que ainda não foi preparado continua na sua própria voz do sistema. Compartilhe um PDF de qualquer app e ele abre com as páginas e os capítulos, e os botões de pular da tela bloqueada avançam de capítulo em capítulo.
-
-A leitura continua gratuita, sem limite de tamanho, e o Premium agora começa com 7 dias de teste grátis.
+UMA BIBLIOTECA QUE VOCÊ GERENCIA — toque e segure um documento para ver o que ele guarda e quanto espaço ocupa: áudio preparado, PDF e cópia no relógio. No mesmo menu, prepare-o, remova o áudio ou anexe e remova o PDF. O armazenamento agora abre direto da biblioteca.
 
 ## marketing_url
 https://wemiller.com/apps/mi-speaks/

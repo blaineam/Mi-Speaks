@@ -54,17 +54,13 @@ Vorlesen,Text zu Sprache,Sprachausgabe,PDF vorlesen,Hörbuch,Vorleser,Stimme,off
 28 neuronale Stimmen, komplett auf deinem Gerät. 7 Tage gratis testen.
 
 ## whats_new
-Mi Speaks 2 ist da – und klingt völlig neu.
+Studio-Stimmen jetzt auch auf der Apple Watch.
 
-STUDIO-STIMMEN – 28 neuronale Stimmen, amerikanisch und britisch, direkt auf deinem iPhone erzeugt. Keine Cloud, kein Konto, funktioniert sogar im Flugmodus. Du kannst zwei Stimmen sogar zu deiner eigenen mischen.
+AUF DER UHR IN DEINER STUDIO-STIMME LESEN – Bereite ein Dokument auf dem iPhone vor, und es wird automatisch an deine Apple Watch gesendet. Die Uhr liest es mit derselben Studio-Stimme vor und hebt die gesprochenen Wörter hervor. Bereits vorbereitete Dokumente werden ebenfalls gesendet.
 
-PDF-SEITENANSICHT – folge dem Text auf der echten Buchseite, jedes Wort genau dort hervorgehoben, wo es steht. Spring direkt zu jedem Kapitel.
+SYNCHRONISIERUNG IM BLICK – Deine Bibliothek zeigt, was auf der Uhr ist und was gerade gesendet wird. Stoppe, wiederhole oder entferne jedes Dokument – oder wische es auf der Uhr weg.
 
-GANZES DOKUMENT VORBEREITEN – rendere jeden Satz vorab, damit auch eine lange Lektüre bis zum Ende durchläuft: bei gesperrtem Bildschirm, in einer anderen App oder im Flugzeug.
-
-LIEST IMMER WEITER – bei ausgeschaltetem Bildschirm geht alles, was noch nicht vorbereitet ist, in deiner eigenen Systemstimme weiter. Teile ein PDF aus jeder App, und es öffnet sich mit Seiten und Kapiteln – und die Vor- und Zurück-Tasten im Sperrbildschirm springen von Kapitel zu Kapitel.
-
-Vorlesen bleibt kostenlos und ohne Längenbegrenzung, und Premium startet jetzt mit 7 Tagen Gratis-Testphase.
+EINE BIBLIOTHEK, DIE DU VERWALTEN KANNST – Drücke lange auf ein Dokument, um zu sehen, was dazu gespeichert ist und wie viel Platz es belegt: vorbereitetes Audio, die PDF, die Kopie auf der Uhr. Im selben Menü kannst du es vorbereiten, das Audio entfernen oder die PDF anhängen bzw. entfernen. Der Speicher öffnet sich jetzt direkt aus der Bibliothek.
 
 ## marketing_url
 https://wemiller.com/apps/mi-speaks/
