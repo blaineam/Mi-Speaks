@@ -2,12 +2,7 @@
 
 All notable changes to Mi Speaks are documented here.
 
-## [2.0.0] — Studio Voices
-
-Mi Speaks 2. Neural voices that run entirely on device, PDF page view with
-read-along highlighting, chapter navigation, and a free tier that finally lets
-someone evaluate the app before paying for it.
-
+## [2.0.1] — Studio Voices on Apple Watch
 
 ### Studio voices on Apple Watch
 
@@ -41,6 +36,13 @@ someone evaluate the app before paying for it.
 - Rows show the same at a glance: a PDF mark, the prepared voice or
   progress, and the Apple Watch state.
 - **Storage is one tap from the library** instead of being buried in Help.
+
+## [2.0.0] — Studio Voices
+
+Mi Speaks 2. Neural voices that run entirely on device, PDF page view with
+read-along highlighting, chapter navigation, and a free tier that finally lets
+someone evaluate the app before paying for it.
+
 
 
 ### No crash when the library changes on another device
