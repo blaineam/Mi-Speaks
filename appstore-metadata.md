@@ -52,13 +52,9 @@ text to speech,read aloud,pdf reader,neural voice,audiobook,tts,natural,offline,
 Twenty-eight neural voices that run entirely on your device. Free to try for 7 days.
 
 ## whats_new
-Studio Voices now come to your Apple Watch.
+The App Store previews now show Mi Speaks at night — the editor and the voice picker in dark mode, which is how a lot of listening actually happens.
 
-READ ON YOUR WATCH IN YOUR STUDIO VOICE — prepare a document on iPhone and it's sent to your Apple Watch automatically, so the watch reads it in the same Studio voice, with words highlighted as they're spoken. Documents you prepared earlier are sent too.
-
-SEE AND CONTROL THE SYNC — your library shows what's on your watch and sends in progress. Stop, retry or remove any document, or swipe it away on the watch.
-
-A LIBRARY YOU CAN MANAGE — long-press any document to see what it keeps and how much space it uses: prepared audio, its PDF, its copy on your watch. Prepare it, remove the audio, or attach or remove the PDF from the same menu. Storage now opens straight from the library.
+No changes to the app itself in this one.
 
 ## marketing_url
 https://wemiller.com/apps/mi-speaks/

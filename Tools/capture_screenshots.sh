@@ -74,6 +74,18 @@ trap on_exit EXIT
 # The scenes captured on phone and iPad, in listing order.
 SCENES=("editor|01-editor.png" "voices|02-voices.png" "page|03-page.png" "chapters|04-chapters.png")
 
+# The same app at night. Someone listening to a chapter in bed is the case the
+# app is for, and every shot on the listing was a white screen — the reader
+# especially, which is a white page whatever the system is set to. The dark
+# shots are the editor and the voice picker, which are the app's own chrome
+# and change with the setting.
+DARK_SCENES=("editor|05-dark-editor.png" "voices|06-dark-voices.png")
+
+appearance() { # <udid> <light|dark>
+  xcrun simctl ui "$1" appearance "$2" >/dev/null 2>&1 || true
+  sleep 1
+}
+
 # cap_verify_statusbar shells out to a Swift guard (a cached binary, or the
 # swift interpreter when that binary is missing). A non-zero return for ANY
 # reason is read as "status bar leak", and one transient failure aborted a
@@ -186,6 +198,13 @@ cap() { # <sim> <rawKey>
     scene="${entry%%|*}"; file="${entry#*|}"
     shoot "$udid" "$scene" "$SHOTS/$2/$file" "$2 ${file%.png}"
   done
+
+  appearance "$udid" dark
+  for entry in "${DARK_SCENES[@]}"; do
+    scene="${entry%%|*}"; file="${entry#*|}"
+    shoot "$udid" "$scene" "$SHOTS/$2/$file" "$2 ${file%.png}"
+  done
+  appearance "$udid" light
   # Only the hero needs the status-bar check; it is the one with the app's own
   # chrome at the top, and a leftover "back to <App>" breadcrumb shows there.
   verify_statusbar_strict "$SHOTS/$2/01-editor.png" "$2 01-editor" || exit 1
@@ -207,6 +226,14 @@ cap() { # <sim> <rawKey>
         shoot "$udid" "$scene" "$SHOTS/$2/$LOCALE/$file" "$2 $LOCALE/${file%.png}" \
           $(cap_locale_args "$LOCALE")
       done
+      appearance "$udid" dark
+      for entry in "${DARK_SCENES[@]}"; do
+        scene="${entry%%|*}"; file="${entry#*|}"
+        # shellcheck disable=SC2046
+        shoot "$udid" "$scene" "$SHOTS/$2/$LOCALE/$file" "$2 $LOCALE/${file%.png}" \
+          $(cap_locale_args "$LOCALE")
+      done
+      appearance "$udid" light
       verify_statusbar_strict "$SHOTS/$2/$LOCALE/01-editor.png" "$2 $LOCALE/01-editor" || exit 1
     done
   fi
