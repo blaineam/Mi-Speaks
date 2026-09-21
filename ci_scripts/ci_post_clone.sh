@@ -30,16 +30,13 @@ if ( cd "$__REPO" && git rev-parse HEAD~1 >/dev/null 2>&1 ); then
     fi
 fi
 # ---- end docs-only guard --------------------------------------------------
-# ---- Studio Voices on-demand resources ------------------------------------
-# The ODR asset pack must exist at build time, but ~325MB does not belong in
-# git. Fetch it here. Only needed once the asset pack is actually configured
-# in the project; until then this is a no-op that costs one directory check.
-if grep -q "studio-voices" "$__REPO/Mi Speaks.xcodeproj/project.pbxproj" 2>/dev/null; then
-    echo "=== Mi Speaks: fetching Studio Voices ODR assets ==="
-    "$__REPO/scripts/fetch-studio-voices.sh"
-else
-    echo "=== Mi Speaks: no studio-voices asset tag in the project, skipping ODR fetch ==="
-fi
+# ---- Studio Voices --------------------------------------------------------
+# Nothing to do. The model used to be an On-Demand Resource, which had to be
+# present at BUILD time, so ~325 MB was fetched into the working copy on every
+# single run. It is an Apple-hosted Background Assets pack now, uploaded to
+# App Store Connect separately from the build (see Tools/asset-packs/README.md),
+# so the build never touches it. scripts/fetch-studio-voices.sh is still what
+# you run locally before packaging a new version of the pack.
 # ---- end Studio Voices ----------------------------------------------------
 
 echo "=== Mi Speaks: post-clone complete (build-relevant changes present) ==="

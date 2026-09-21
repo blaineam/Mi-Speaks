@@ -1,0 +1,101 @@
+{
+  "assetPackID": "studio-voices",
+  "downloadPolicy": {
+    "onDemand": {}
+  },
+  "platforms": [
+    "iOS"
+  ],
+  "fileSelectors": [
+    {
+      "file": "Resources/StudioVoices/af_alloy.npy"
+    },
+    {
+      "file": "Resources/StudioVoices/af_aoede.npy"
+    },
+    {
+      "file": "Resources/StudioVoices/af_bella.npy"
+    },
+    {
+      "file": "Resources/StudioVoices/af_heart.npy"
+    },
+    {
+      "file": "Resources/StudioVoices/af_jessica.npy"
+    },
+    {
+      "file": "Resources/StudioVoices/af_kore.npy"
+    },
+    {
+      "file": "Resources/StudioVoices/af_nicole.npy"
+    },
+    {
+      "file": "Resources/StudioVoices/af_nova.npy"
+    },
+    {
+      "file": "Resources/StudioVoices/af_river.npy"
+    },
+    {
+      "file": "Resources/StudioVoices/af_sarah.npy"
+    },
+    {
+      "file": "Resources/StudioVoices/af_sky.npy"
+    },
+    {
+      "file": "Resources/StudioVoices/am_adam.npy"
+    },
+    {
+      "file": "Resources/StudioVoices/am_echo.npy"
+    },
+    {
+      "file": "Resources/StudioVoices/am_eric.npy"
+    },
+    {
+      "file": "Resources/StudioVoices/am_fenrir.npy"
+    },
+    {
+      "file": "Resources/StudioVoices/am_liam.npy"
+    },
+    {
+      "file": "Resources/StudioVoices/am_michael.npy"
+    },
+    {
+      "file": "Resources/StudioVoices/am_onyx.npy"
+    },
+    {
+      "file": "Resources/StudioVoices/am_puck.npy"
+    },
+    {
+      "file": "Resources/StudioVoices/am_santa.npy"
+    },
+    {
+      "file": "Resources/StudioVoices/bf_alice.npy"
+    },
+    {
+      "file": "Resources/StudioVoices/bf_emma.npy"
+    },
+    {
+      "file": "Resources/StudioVoices/bf_isabella.npy"
+    },
+    {
+      "file": "Resources/StudioVoices/bf_lily.npy"
+    },
+    {
+      "file": "Resources/StudioVoices/bm_daniel.npy"
+    },
+    {
+      "file": "Resources/StudioVoices/bm_fable.npy"
+    },
+    {
+      "file": "Resources/StudioVoices/bm_george.npy"
+    },
+    {
+      "file": "Resources/StudioVoices/bm_lewis.npy"
+    },
+    {
+      "file": "Resources/StudioVoices/config.json"
+    },
+    {
+      "file": "Resources/StudioVoices/kokoro-v1_0.safetensors"
+    }
+  ]
+}

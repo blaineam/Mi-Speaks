@@ -48,7 +48,7 @@ final class StudioVoiceInstaller: ObservableObject {
     /// downloads; if it is renamed or deleted, every new install loses the
     /// ability to get voices. The weights are Apache-2.0, so redistribution is
     /// permitted with attribution — see `docs/studio-voices-launch.md`.
-    /// Owned by `StudioVoiceSource` so the ODR path and the URL path share
+    /// Owned by `StudioVoiceSource` so the asset-pack path and the URL path share
     /// one list.
     nonisolated static var baseURLs: [String] { StudioVoiceSource.mirrors }
 
@@ -105,10 +105,9 @@ final class StudioVoiceInstaller: ObservableObject {
             do {
                 try StudioVoiceStore.prepareDirectories()
 
-                // Apple-hosted asset pack first when this build carries one:
-                // no bandwidth cost, and nothing a third party can take down.
-                if await StudioVoiceSource.isODRAvailable(),
-                   try await self.installFromODR() {
+                // Apple-hosted asset pack first: no bandwidth cost, and
+                // nothing a third party can take down.
+                if try await self.installFromAssetPack() {
                     self.phase = .verifying
                     guard StudioVoiceStore.isModelInstalled else {
                         throw SpeechEngineError.renderFailed(
@@ -247,38 +246,36 @@ final class StudioVoiceInstaller: ObservableObject {
 
     /// Copy the model and every voice out of the on-demand asset pack.
     ///
-    /// Copied rather than read in place because ODR content is purgeable: a
-    /// 310 MB model the user deliberately installed should not vanish because
-    /// the system wanted the space back.
-    private func installFromODR() async throws -> Bool {
-        let assets: StudioVoiceSource.ODRAssets
+    /// Copied rather than read in place because Background Assets never
+    /// exposes a path — only `Data` or a file descriptor — and MLX needs a
+    /// path. Copying also means a 310 MB model the user deliberately installed
+    /// survives the pack being released.
+    ///
+    /// Returns false when there is no such pack for this app: a build that
+    /// predates the upload, or one whose pack is still processing. That is a
+    /// reason to try the mirror, not an error to show anyone.
+    private func installFromAssetPack() async throws -> Bool {
         do {
-            assets = try await StudioVoiceSource.fetchFromODR { [weak self] done, total in
+            try await StudioVoiceSource.fetchAssetPack { [weak self] done, total in
                 Task { @MainActor in
                     self?.phase = .downloading(completed: done, total: total)
                 }
             }
         } catch {
-            // No such tag in this build: fall through to the mirrors rather
-            // than surfacing an error nobody can act on.
             return false
         }
-        defer { assets.finish() }
+        defer { Task { await StudioVoiceSource.releaseAssetPack() } }
 
-        func copy(_ name: String, to destination: URL) throws {
-            guard let source = assets.url(forResource: name) else {
-                throw SpeechEngineError.renderFailed("\(name) missing from the asset pack")
-            }
-            try? FileManager.default.removeItem(at: destination)
-            try FileManager.default.copyItem(at: source, to: destination)
-        }
-
-        try copy("config.json", to: StudioVoiceStore.configURL)
-        try copy("kokoro-v1_0.safetensors", to: StudioVoiceStore.weightsURL)
+        try StudioVoiceSource.copyFromAssetPack("config.json", to: StudioVoiceStore.configURL)
+        try StudioVoiceSource.copyFromAssetPack(
+            "kokoro-v1_0.safetensors", to: StudioVoiceStore.weightsURL
+        )
         try Self.verify(StudioVoiceStore.weightsURL, named: "kokoro-v1_0.safetensors")
         try Self.verify(StudioVoiceStore.configURL, named: "config.json")
         for voice in StudioVoice.all.map(\.id) {
-            try? copy("\(voice).npy", to: StudioVoiceStore.voiceURL(for: voice))
+            try? StudioVoiceSource.copyFromAssetPack(
+                "\(voice).npy", to: StudioVoiceStore.voiceURL(for: voice)
+            )
         }
         return true
     }
