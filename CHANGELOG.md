@@ -2,6 +2,25 @@
 
 All notable changes to Mi Speaks are documented here.
 
+## [2.0.3] — The voice model downloads once
+
+### Studio Voices
+
+- **The Studio Voices model is downloaded once and kept, instead of again
+  after every app update.** It had been an On-Demand Resource, and ODR ties a
+  pack to an app *version* — Apple's own words are that the system "does not
+  have any notion of understanding whether the files in an asset pack are
+  identical across app versions" — so all 325 MB came down again after every
+  single update, even though not a byte of it had changed. It is an
+  Apple-hosted Background Assets pack now, versioned independently of the app
+  and fetched once. ODR is also deprecated as of iOS 27, so this was coming
+  regardless.
+- Progress while it downloads is now real byte counts. ODR reported only a
+  fraction, which had to be scaled against a hardcoded 325 MB, so the numbers
+  shown were an estimate; they are measured now.
+- The HuggingFace mirror remains the fallback, unchanged, for a build whose
+  asset pack has not finished processing yet.
+
 ## [2.0.1] — Studio Voices on Apple Watch
 
 ### Studio voices on Apple Watch
