@@ -264,8 +264,10 @@ final class StudioVoiceInstaller: ObservableObject {
         } catch {
             return false
         }
-        defer { Task { await StudioVoiceSource.releaseAssetPack() } }
-
+        // Released only once every file is safely copied out — NOT in a
+        // `defer`. Releasing on the way out of a failure throws away the 325 MB
+        // that just came down, so "Try again" would download all of it a second
+        // time to reach the same error.
         try StudioVoiceSource.copyFromAssetPack("config.json", to: StudioVoiceStore.configURL)
         try StudioVoiceSource.copyFromAssetPack(
             "kokoro-v1_0.safetensors", to: StudioVoiceStore.weightsURL
@@ -277,6 +279,7 @@ final class StudioVoiceInstaller: ObservableObject {
                 "\(voice).npy", to: StudioVoiceStore.voiceURL(for: voice)
             )
         }
+        await StudioVoiceSource.releaseAssetPack()
         return true
     }
 

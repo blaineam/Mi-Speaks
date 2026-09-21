@@ -43,6 +43,16 @@ enum StudioVoiceSource {
     /// and it is scoped to the app already.
     static let assetPackID = "studio-voices"
 
+    /// Where the files sit *inside* the pack.
+    ///
+    /// `ba-package` preserves the directory structure of the `fileSelectors`
+    /// paths in the manifest, so a manifest entry of
+    /// `Resources/StudioVoices/config.json` is addressed by that same relative
+    /// path — not by its base name. Asking for a bare "config.json" throws
+    /// "No file was found at config.json" *after* the whole 325 MB has come
+    /// down, which is a miserable way to find this out.
+    static let packSubdirectory = "Resources/StudioVoices"
+
     /// Tried when the asset pack is unavailable.
     ///
     /// **Deliberately just the community repo (owner call, 2026-09-15.)** With
@@ -96,7 +106,8 @@ enum StudioVoiceSource {
     /// have it to spare.
     static func copyFromAssetPack(_ name: String, to destination: URL) throws {
         let source = try AssetPackManager.shared.descriptor(
-            for: FilePath(name), searchingInAssetPackWithID: assetPackID
+            for: FilePath("\(packSubdirectory)/\(name)"),
+            searchingInAssetPackWithID: assetPackID
         )
         defer { try? source.close() }
 

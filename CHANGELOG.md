@@ -2,7 +2,7 @@
 
 All notable changes to Mi Speaks are documented here.
 
-## [2.0.3] — The voice model downloads once
+## [2.0.4] — The voice model downloads once
 
 ### Studio Voices
 
