@@ -52,9 +52,8 @@ text to speech,read aloud,pdf reader,neural voice,audiobook,tts,natural,offline,
 Twenty-eight neural voices that run entirely on your device. Free to try for 7 days.
 
 ## whats_new
-The App Store previews now show Mi Speaks at night — the editor and the voice picker in dark mode, which is how a lot of listening actually happens.
 
-No changes to the app itself in this one.
+Studio Voices now download once and stay. Until now the voice model came down again after every app update — all 325 MB of it, even when nothing in it had changed. It is hosted by Apple now and kept on the iPhone from one update to the next, and the download shows its real progress as it goes.
 
 ## marketing_url
 https://wemiller.com/apps/mi-speaks/
