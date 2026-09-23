@@ -13,7 +13,7 @@ Voix neuronales, hors ligne
 ## description
 Mi Speaks lit à voix haute vos livres, vos articles et vos documents, avec des voix d'un naturel saisissant — générées sur votre appareil, jamais dans le cloud.
 
-VOIX STUDIO
+VOIX STUDIO — PREMIUM
 Vingt-huit voix neuronales, américaines et britanniques, masculines et féminines. Elles fonctionnent entièrement sur votre iPhone : rien de ce que vous lisez n'est envoyé en ligne, et tout marche en mode avion. Mélangez deux voix pour en créer une bien à vous.
 
 LECTURE SUIVIE
@@ -34,13 +34,13 @@ GRATUIT, SANS LIMITE DE DURÉE
 + Widget Reprendre la lecture sur l'écran d'accueil et l'écran verrouillé
 + Fonctionne entièrement hors ligne
 
-PREMIUM AJOUTE
+PREMIUM AJOUTE — ACHAT INTÉGRÉ
 * Les Voix Studio — les 28, sur l'appareil
 * Une bibliothèque illimitée, synchronisée entre iPhone, iPad et Apple Watch
 * Toutes les vitesses de lecture, de 0,5x à 2x, plus Turbo
 * L'export de n'importe quel texte en fichier audio à conserver
 
-Premium débute par un essai gratuit de 7 jours, puis abonnement mensuel ou annuel. Un achat à vie unique est également proposé si vous préférez ne pas vous abonner.
+Premium est un achat intégré facultatif : essai gratuit de 7 jours, puis abonnement mensuel ou annuel à renouvellement automatique. Un achat à vie unique est également proposé si vous préférez ne pas vous abonner.
 
 Les Voix Studio nécessitent un téléchargement unique d'environ 325 Mo.
 
@@ -51,7 +51,7 @@ https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
 synthèse vocale,lire à voix haute,lecteur pdf,voix naturelle,livre audio,hors ligne,dyslexie,écouter
 
 ## promotional_text
-Vingt-huit voix neuronales, 100 % sur votre appareil. Essai gratuit de 7 jours.
+La lecture à voix haute est gratuite, sans limite de durée. Premium, un achat intégré, ajoute 28 voix Studio sur l'appareil — essai gratuit de 7 jours.
 
 ## whats_new
 

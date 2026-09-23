@@ -13,7 +13,7 @@ Vozes neurais, 100% offline
 ## description
 O Mi Speaks lê seus livros, artigos e documentos em voz alta com vozes que soam genuinamente humanas — geradas no seu dispositivo, nunca na nuvem.
 
-VOZES STUDIO
+VOZES STUDIO — PREMIUM
 Vinte e oito vozes neurais, americanas e britânicas, masculinas e femininas. Elas funcionam inteiramente no seu iPhone: nada do que você lê é enviado para lugar nenhum, e tudo funciona em modo avião. Combine duas vozes para criar a sua própria.
 
 ACOMPANHE A LEITURA
@@ -34,13 +34,13 @@ GRÁTIS, SEM LIMITE DE TEMPO
 + Widget Continuar Leitura na tela de início e na tela bloqueada
 + Funciona totalmente offline
 
-O PREMIUM ADICIONA
+O PREMIUM ADICIONA — COMPRA NO APP
 * Vozes Studio — todas as 28, no dispositivo
 * Biblioteca ilimitada, sincronizada entre iPhone, iPad e Apple Watch
 * Todas as velocidades de reprodução, de 0,5x a 2x, mais o Turbo
 * Exporte qualquer conteúdo como arquivo de áudio para guardar
 
-O Premium começa com 7 dias grátis e depois segue como assinatura mensal ou anual. Também há a compra vitalícia única, caso você prefira não assinar.
+O Premium é uma compra opcional no app: 7 dias grátis e depois uma assinatura mensal ou anual com renovação automática. Também há a compra vitalícia única, caso você prefira não assinar.
 
 As Vozes Studio exigem um download único de cerca de 325 MB.
 
@@ -51,7 +51,7 @@ https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
 texto em voz,ler em voz alta,leitor de pdf,voz neural,audiobook,tts,natural,offline,dislexia,ouvir
 
 ## promotional_text
-Vinte e oito vozes neurais que rodam só no seu dispositivo. Teste grátis por 7 dias.
+Ler em voz alta é grátis e sem limite de tempo. O Premium, uma compra no app, adiciona 28 vozes Studio no seu dispositivo. Teste grátis por 7 dias.
 
 ## whats_new
 

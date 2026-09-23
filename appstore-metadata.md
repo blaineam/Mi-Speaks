@@ -11,7 +11,7 @@ Neural voices, fully offline
 ## description
 Mi Speaks reads your books, articles and documents aloud in voices that sound genuinely human — generated on your device, never in the cloud.
 
-STUDIO VOICES
+STUDIO VOICES — PREMIUM
 Twenty-eight neural voices, American and British, male and female. They run entirely on your iPhone: nothing you read is ever uploaded, and they work in airplane mode. Blend two voices together to make one of your own.
 
 READ ALONG
@@ -32,13 +32,13 @@ FREE, WITH NO TIME LIMIT
 + Resume Reading widget on the home and lock screen
 + Works completely offline
 
-PREMIUM ADDS
+PREMIUM ADDS — IN-APP PURCHASE
 * Studio Voices — all 28, on device
 * An unlimited library, in sync across iPhone, iPad and Apple Watch
 * Every playback speed from 0.5x to 2x, plus Turbo
 * Export anything to an audio file you can keep
 
-Premium starts with a 7-day free trial, then Monthly or Yearly. There is also a one-time Lifetime purchase if you would rather not subscribe.
+Premium is an optional in-app purchase: a 7-day free trial, then a Monthly or Yearly auto-renewing subscription. There is also a one-time Lifetime purchase if you would rather not subscribe.
 
 Studio Voices need a one-time download of about 325 MB.
 
@@ -49,7 +49,7 @@ https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
 text to speech,read aloud,pdf reader,neural voice,audiobook,tts,natural,offline,dyslexia,listen
 
 ## promotional_text
-Twenty-eight neural voices that run entirely on your device. Free to try for 7 days.
+Reading aloud is free, with no time limit. Premium, an in-app purchase, adds 28 on-device Studio Voices — try it free for 7 days.
 
 ## whats_new
 

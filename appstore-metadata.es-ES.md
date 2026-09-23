@@ -13,7 +13,7 @@ Voces neuronales sin conexión
 ## description
 Mi Speaks lee en voz alta tus libros, artículos y documentos con voces que suenan realmente humanas, generadas en tu dispositivo y nunca en la nube.
 
-VOCES STUDIO
+VOCES STUDIO — PREMIUM
 Veintiocho voces neuronales, americanas y británicas, masculinas y femeninas. Funcionan por completo en tu iPhone: nada de lo que lees sale de él y las tienes disponibles en modo avión. Combina dos voces para crear la tuya propia.
 
 SIGUE LA LECTURA
@@ -34,13 +34,13 @@ GRATIS, SIN LÍMITE DE TIEMPO
 + Widget «Seguir leyendo» en la pantalla de inicio y en la bloqueada
 + Funciona totalmente sin conexión
 
-PREMIUM AÑADE
+PREMIUM AÑADE — COMPRA DENTRO DE LA APP
 * Voces Studio: las 28, en el dispositivo
 * Biblioteca ilimitada y sincronizada entre iPhone, iPad y Apple Watch
 * Todas las velocidades de reproducción, de 0,5x a 2x, además de Turbo
 * Exporta lo que quieras a un archivo de audio que se queda contigo
 
-Premium empieza con 7 días de prueba gratis y continúa con una suscripción mensual o anual. También hay una compra única de por vida si prefieres no suscribirte.
+Premium es una compra opcional dentro de la app: 7 días de prueba gratis y después una suscripción mensual o anual con renovación automática. También hay una compra única de por vida si prefieres no suscribirte.
 
 Las Voces Studio requieren una descarga única de unos 325 MB.
 
@@ -51,7 +51,7 @@ https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
 texto a voz,lector,pdf,voz natural,audiolibro,tts,sin conexion,dislexia,escuchar,leer,narrador
 
 ## promotional_text
-Veintiocho voces neuronales que funcionan por completo en tu dispositivo. Pruébalas gratis 7 días.
+Leer en voz alta es gratis y sin límite de tiempo. Premium, una compra dentro de la app, añade 28 voces Studio en tu dispositivo. Pruébalo gratis 7 días.
 
 ## whats_new
 

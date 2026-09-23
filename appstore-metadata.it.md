@@ -13,7 +13,7 @@ Voci neurali, tutto offline
 ## description
 Mi Speaks legge ad alta voce libri, articoli e documenti con voci dal suono autenticamente umano, generate sul tuo dispositivo e mai nel cloud.
 
-VOCI STUDIO
+VOCI STUDIO — PREMIUM
 Ventotto voci neurali, americane e britanniche, maschili e femminili. Funzionano interamente sul tuo iPhone: nulla di ciò che leggi viene mai caricato online e tutto funziona anche in modalità aereo. Combina due voci per crearne una tutta tua.
 
 LEGGI E ASCOLTA
@@ -34,13 +34,13 @@ GRATIS, SENZA LIMITI DI TEMPO
 + Widget "Riprendi la lettura" nella schermata Home e in quella di blocco
 + Funziona completamente offline
 
-CON PREMIUM IN PIÙ
+CON PREMIUM IN PIÙ — ACQUISTO IN-APP
 * Voci Studio: tutte e 28, sul dispositivo
 * Libreria illimitata, sincronizzata su iPhone, iPad e Apple Watch
 * Tutte le velocità di riproduzione da 0,5x a 2x, più Turbo
 * Esporta qualsiasi contenuto in un file audio da conservare
 
-Premium inizia con 7 giorni di prova gratuita, poi abbonamento mensile o annuale. È disponibile anche un acquisto a vita una tantum, se preferisci non abbonarti.
+Premium è un acquisto in-app facoltativo: 7 giorni di prova gratuita, poi abbonamento mensile o annuale a rinnovo automatico. È disponibile anche un acquisto a vita una tantum, se preferisci non abbonarti.
 
 Le Voci Studio richiedono un download una tantum di circa 325 MB.
 
@@ -51,7 +51,7 @@ https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
 sintesi vocale,leggi ad alta voce,lettore pdf,voce naturale,audiolibro,tts,offline,dislessia,ascolta
 
 ## promotional_text
-Ventotto voci neurali che funzionano interamente sul tuo dispositivo. Provale gratis per 7 giorni.
+La lettura ad alta voce è gratis, senza limiti di tempo. Premium, un acquisto in-app, aggiunge 28 voci Studio sul dispositivo: provalo gratis per 7 giorni.
 
 ## whats_new
 

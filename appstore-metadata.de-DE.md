@@ -13,7 +13,7 @@ Neuronale Stimmen – offline
 ## description
 Mi Speaks liest dir Bücher, Artikel und Dokumente in Stimmen vor, die wirklich menschlich klingen — erzeugt auf deinem Gerät, nie in der Cloud.
 
-STUDIO-STIMMEN
+STUDIO-STIMMEN — PREMIUM
 Achtundzwanzig neuronale Stimmen, amerikanisch und britisch, männlich und weiblich. Sie laufen komplett auf deinem iPhone: Nichts, was du liest, wird jemals hochgeladen, und sie funktionieren auch im Flugmodus. Mische zwei Stimmen zu deiner eigenen.
 
 MITLESEN
@@ -34,13 +34,13 @@ KOSTENLOS, OHNE ZEITLIMIT
 + „Weiterlesen“-Widget für Home- und Sperrbildschirm
 + Komplett offline nutzbar
 
-PREMIUM BIETET ZUSÄTZLICH
+PREMIUM BIETET ZUSÄTZLICH — IN-APP-KAUF
 * Studio-Stimmen — alle 28, auf dem Gerät
 * Unbegrenzte Bibliothek, synchron auf iPhone, iPad und Apple Watch
 * Jede Geschwindigkeit von 0,5x bis 2x, plus Turbo
 * Export als Audiodatei, die dir bleibt
 
-Premium startet mit 7 Tagen kostenlos, danach im Monats- oder Jahresabo. Es gibt auch einen einmaligen Lifetime-Kauf, wenn du lieber kein Abo möchtest.
+Premium ist ein optionaler In-App-Kauf: 7 Tage kostenlos testen, danach ein sich automatisch verlängerndes Monats- oder Jahresabo. Es gibt auch einen einmaligen Lifetime-Kauf, wenn du lieber kein Abo möchtest.
 
 Die Studio-Stimmen benötigen einen einmaligen Download von rund 325 MB.
 
@@ -51,7 +51,7 @@ https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
 Vorlesen,Text zu Sprache,Sprachausgabe,PDF vorlesen,Hörbuch,Vorleser,Stimme,offline,Legasthenie
 
 ## promotional_text
-28 neuronale Stimmen, komplett auf deinem Gerät. 7 Tage gratis testen.
+Vorlesen ist kostenlos, ohne Zeitlimit. Premium, ein In-App-Kauf, bringt 28 Studio-Stimmen auf dem Gerät — 7 Tage gratis testen.
 
 ## whats_new
 
