@@ -8,7 +8,7 @@
 Mi Speaks
 
 ## subtitle
-神经网络语音，完全离线
+朗读文字，完全离线
 
 ## description
 Mi Speaks 用听起来如同真人的语音，为你朗读书籍、文章和文档 —— 全部在设备上生成，绝不上传云端。

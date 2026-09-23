@@ -8,7 +8,7 @@
 Mi Speaks
 
 ## subtitle
-Neuronale Stimmen – offline
+Vorlesen, komplett offline
 
 ## description
 Mi Speaks liest dir Bücher, Artikel und Dokumente in Stimmen vor, die wirklich menschlich klingen — erzeugt auf deinem Gerät, nie in der Cloud.

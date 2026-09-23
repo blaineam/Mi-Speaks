@@ -8,7 +8,7 @@
 Mi Speaks
 
 ## subtitle
-Voces neuronales sin conexión
+Lee en voz alta, sin conexión
 
 ## description
 Mi Speaks lee en voz alta tus libros, artículos y documentos con voces que suenan realmente humanas, generadas en tu dispositivo y nunca en la nube.

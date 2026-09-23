@@ -6,7 +6,7 @@
 Mi Speaks
 
 ## subtitle
-Neural voices, fully offline
+Read aloud, fully offline
 
 ## description
 Mi Speaks reads your books, articles and documents aloud in voices that sound genuinely human — generated on your device, never in the cloud.

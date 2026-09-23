@@ -8,7 +8,7 @@
 Mi Speaks
 
 ## subtitle
-Vozes neurais, 100% offline
+Leitura em voz alta, offline
 
 ## description
 O Mi Speaks lê seus livros, artigos e documentos em voz alta com vozes que soam genuinamente humanas — geradas no seu dispositivo, nunca na nuvem.

@@ -8,7 +8,7 @@
 Mi Speaks
 
 ## subtitle
-Voix neuronales, hors ligne
+Lecture audio, hors ligne
 
 ## description
 Mi Speaks lit à voix haute vos livres, vos articles et vos documents, avec des voix d'un naturel saisissant — générées sur votre appareil, jamais dans le cloud.
