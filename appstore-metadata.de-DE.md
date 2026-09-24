@@ -55,7 +55,7 @@ Vorlesen ist kostenlos, ohne Zeitlimit. Premium, ein In-App-Kauf, bringt 28 Stud
 
 ## whats_new
 
-Studio Voices werden jetzt einmal geladen und bleiben. Bisher kam das Stimmenmodell nach jedem App-Update erneut herunter – ganze 325 MB, auch wenn sich darin nichts geändert hatte. Jetzt stellt Apple es bereit, es bleibt von Update zu Update auf dem iPhone, und der Download zeigt seinen tatsächlichen Fortschritt.
+Feinschliff bei der Übersetzung: Die Studio-Stimmen heißen jetzt in der ganzen deutschen App einheitlich so, wie im Rest von Mi Speaks.
 
 ## marketing_url
 https://wemiller.com/apps/mi-speaks/

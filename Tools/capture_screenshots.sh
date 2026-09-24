@@ -139,6 +139,22 @@ sys.exit(0 if ImageStat.Stat(body).stddev[0] < 4.0 else 1)
 BLANKCHECK
 }
 
+# Two frames with identical pixels -> 0. simctl screenshots are lossless, so
+# a settled screen differs by nothing; the threshold stays LOW because the
+# warm-up spinner is light grey on white — at a 24-level threshold the iPad's
+# spinner passed as "still" and shipped in four frames.
+same_frame() { # <png> <png>
+  python3 - "$1" "$2" <<'SAMECHECK'
+import sys
+from PIL import Image, ImageChops
+a = Image.open(sys.argv[1]).convert("RGB"); b = Image.open(sys.argv[2]).convert("RGB")
+if a.size != b.size: sys.exit(1)
+box = ImageChops.difference(a, b).convert("L").point(lambda v: 255 if v > 3 else 0).getbbox()
+if box is None: sys.exit(0)
+sys.exit(0 if (box[2] - box[0]) * (box[3] - box[1]) < 64 else 1)
+SAMECHECK
+}
+
 # Launch one scene and capture it. simctl's screenshot service can't write into
 # ~/Documents (no TCC grant) — capture to TMPDIR and mv from this shell; fail
 # loudly rather than leave a stale frame in place.
@@ -155,6 +171,21 @@ shoot() { # <udid> <scene> <destination png> <label> [extra launch args…]
     sleep $((9 + (attempt - 1) * 6))
     xcrun simctl io "$udid" screenshot "$tmp" 2>/dev/null \
       || { echo "  ✗ $label — simctl screenshot failed" >&2; exit 1; }
+    # Wait for a STILL frame. On a loaded Mac the Studio warm-up spinner
+    # ("Preparing the Studio voice…") outlived the fixed sleep, and a Dynamic
+    # Island was caught mid-animation — both look like real screenshots. A
+    # spinner or an animation never produces two identical frames 2.3s apart (not a whole number of seconds: the system spinner turns once a second);
+    # a settled screen always does (the status bar is pinned).
+    local still=0 n
+    for n in 1 2 3 4 5 6 7 8 9 10; do
+      sleep 2.3
+      xcrun simctl io "$udid" screenshot "$tmp.next.png" 2>/dev/null \
+        || { echo "  ✗ $label — simctl screenshot failed" >&2; exit 1; }
+      if same_frame "$tmp" "$tmp.next.png"; then still=1; break; fi
+      mv -f "$tmp.next.png" "$tmp"
+    done
+    rm -f "$tmp.next.png"
+    [ "$still" = 1 ] || { echo "  … $label never settled, retrying" >&2; continue; }
     if blank_frame "$tmp"; then
       echo "  … $label blank, retrying" >&2
       continue
@@ -167,6 +198,52 @@ shoot() { # <udid> <scene> <destination png> <label> [extra launch args…]
   exit 1
 }
 
+# Set the SIMULATOR's system language, not just the app's. The -AppleLanguages
+# launch argument localizes the app, but the status bar belongs to SpringBoard:
+# the iPad's status-bar date read "Wed Sep 16" in every locale's listing. The
+# global preference only reaches SpringBoard on a boot, so reboot and wait for
+# the app to paint again. <udid> <asc-locale|en-US>
+sim_language() {
+  local udid="$1" l="$2" lang locale
+  case "$l" in
+    en-US)   lang="en";      locale="en_US" ;;
+    zh-Hans) lang="zh-Hans"; locale="zh_CN" ;;
+    pt-BR)   lang="pt-BR";   locale="pt_BR" ;;
+    it)      lang="it";      locale="it_IT" ;;
+    ja)      lang="ja";      locale="ja_JP" ;;
+    ko)      lang="ko";      locale="ko_KR" ;;
+    *)       lang="${l%%-*}"; locale="${l//-/_}" ;;
+  esac
+  xcrun simctl spawn "$udid" defaults write -g AppleLanguages -array "$lang"
+  xcrun simctl spawn "$udid" defaults write -g AppleLocale -string "$locale"
+  xcrun simctl shutdown "$udid" >/dev/null 2>&1
+  xcrun simctl boot "$udid" 2>/dev/null; xcrun simctl bootstatus "$udid" -b >/dev/null 2>&1
+  # The reboot can lose the "back to light" that followed the previous
+  # locale's dark scenes: iPad pt-BR came up dark and shot its light scenes
+  # in dark mode. Set it explicitly every time.
+  appearance "$udid" light
+  cap_clean_statusbar "$udid" "$BUNDLE"
+  warm_up "$udid"
+}
+
+# Warm-up launch, WAITED ON rather than slept through. On a cold-booted
+# simulator the first launch after an install or boot can draw nothing for the
+# better part of a minute (the iPad Pro sim was the worst), and a fixed sleep
+# either wastes time or lands the capture on the white launch placeholder.
+# Poll until the app has actually painted something.
+warm_up() { # <udid>
+  xcrun simctl launch "$1" "$BUNDLE" >/dev/null 2>&1
+  local warm="${TMPDIR:-/tmp}/.mispeaks-warm-$$.png"
+  local waited=0
+  while [ "$waited" -lt 90 ]; do
+    sleep 5; waited=$((waited + 5))
+    xcrun simctl io "$1" screenshot "$warm" >/dev/null 2>&1 || continue
+    blank_frame "$warm" || break
+  done
+  rm -f "$warm"
+  echo "  (warm-up: ${waited}s)"
+}
+
 cap() { # <sim> <rawKey>
   local udid; udid=$(xcrun simctl list devices available | grep -F "$1 (" | head -1 | grep -oE '[0-9A-F-]{36}')
   [ -z "$udid" ] && { echo "  ✗ no sim: $1"; return; }
@@ -176,22 +253,7 @@ cap() { # <sim> <rawKey>
   xcrun simctl install "$udid" "$APP"
   mkdir -p "$SHOTS/$2"
 
-  # Warm-up launch, the same one the watch flow already needs — but WAITED ON
-  # rather than slept through. On a cold-booted simulator the first launch
-  # after an install can draw nothing for the better part of a minute (the
-  # iPad Pro sim was the worst), and a fixed sleep either wastes time or lands
-  # the capture on the white launch placeholder. Poll until the app has
-  # actually painted something.
-  xcrun simctl launch "$udid" "$BUNDLE" >/dev/null 2>&1
-  local warm="${TMPDIR:-/tmp}/.mispeaks-warm-$$.png"
-  local waited=0
-  while [ "$waited" -lt 90 ]; do
-    sleep 5; waited=$((waited + 5))
-    xcrun simctl io "$udid" screenshot "$warm" >/dev/null 2>&1 || continue
-    blank_frame "$warm" || break
-  done
-  rm -f "$warm"
-  echo "  (warm-up: ${waited}s)"
+  sim_language "$udid" en-US
 
   local scene file
   for entry in "${SCENES[@]}"; do
@@ -219,6 +281,7 @@ cap() { # <sim> <rawKey>
   if [ -n "$(cap_locales)" ]; then
     for LOCALE in $(cap_locales); do
       echo "  — locale $LOCALE"
+      sim_language "$udid" "$LOCALE"
       mkdir -p "$SHOTS/$2/$LOCALE"
       for entry in "${SCENES[@]}"; do
         scene="${entry%%|*}"; file="${entry#*|}"

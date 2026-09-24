@@ -7781,7 +7781,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mi Speaks konnte seine Aussprachedaten nicht laden. Studio Voices überspringen Wörter möglicherweise oder sprechen sie falsch aus. Öffne Mi Speaks neu; hilft das nicht, behebt eine Neuinstallation es."
+            "value": "Mi Speaks konnte seine Aussprachedaten nicht laden. Studio-Stimmen überspringen Wörter möglicherweise oder sprechen sie falsch aus. Öffne Mi Speaks neu; hilft das nicht, behebt eine Neuinstallation es."
           }
         },
         "fr": {
@@ -7805,7 +7805,7 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "O Mi Speaks não conseguiu carregar seus dados de pronúncia, então as Studio Voices podem pular palavras ou pronunciá-las errado. Tente reabrir o Mi Speaks; se não resolver, reinstalar resolve."
+            "value": "O Mi Speaks não conseguiu carregar seus dados de pronúncia, então as Vozes Studio podem pular palavras ou pronunciá-las errado. Tente reabrir o Mi Speaks; se não resolver, reinstalar resolve."
           }
         },
         "it": {
@@ -12241,7 +12241,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Danach nutzen Studio Voices wieder die integrierten Stimmen deines Geräts. Du kannst es jederzeit erneut laden."
+            "value": "Danach nutzen Studio-Stimmen wieder die integrierten Stimmen deines Geräts. Du kannst es jederzeit erneut laden."
           }
         },
         "es": {
@@ -12277,7 +12277,7 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ao remover, as Studio Voices voltam às vozes nativas do dispositivo. Você pode baixá-lo de novo quando quiser."
+            "value": "Ao remover, as Vozes Studio voltam às vozes nativas do dispositivo. Você pode baixá-lo de novo quando quiser."
           }
         },
         "zh-Hans": {
@@ -15103,7 +15103,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Studio Voices"
+            "value": "Studio-Stimmen"
           }
         },
         "es": {
@@ -15139,7 +15139,7 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Studio Voices"
+            "value": "Vozes Studio"
           }
         },
         "zh-Hans": {
@@ -15155,7 +15155,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Studio Voices (Premium):"
+            "value": "Studio-Stimmen (Premium):"
           }
         },
         "es": {
@@ -15191,7 +15191,7 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Studio Voices (Premium):"
+            "value": "Vozes Studio (Premium):"
           }
         },
         "zh-Hans": {
@@ -15207,7 +15207,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Studio Voices (Entwickler)"
+            "value": "Studio-Stimmen (Entwickler)"
           }
         },
         "es": {
@@ -15243,7 +15243,7 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Studio Voices (desenvolvedor)"
+            "value": "Vozes Studio (desenvolvedor)"
           }
         },
         "zh-Hans": {
@@ -15259,7 +15259,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Studio Voices sind neuronale Stimmen, die komplett auf diesem Gerät laufen – viel natürlicher als die integrierten und vollständig offline. Sie brauchen einen einmaligen Download von rund 325 MB, inklusive aller 28 Stimmen."
+            "value": "Studio-Stimmen sind neuronale Stimmen, die komplett auf diesem Gerät laufen – viel natürlicher als die integrierten und vollständig offline. Sie brauchen einen einmaligen Download von rund 325 MB, inklusive aller 28 Stimmen."
           }
         },
         "es": {
@@ -15295,7 +15295,7 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "As Studio Voices são vozes neurais que rodam inteiramente neste dispositivo — bem mais naturais que as nativas e totalmente offline. Exigem um download único de cerca de 325 MB, que inclui as 28 vozes."
+            "value": "As Vozes Studio são vozes neurais que rodam inteiramente neste dispositivo — bem mais naturais que as nativas e totalmente offline. Exigem um download único de cerca de 325 MB, que inclui as 28 vozes."
           }
         },
         "zh-Hans": {
@@ -15311,7 +15311,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Studio Voices sind Teil von Premium."
+            "value": "Studio-Stimmen sind Teil von Premium."
           }
         },
         "es": {
@@ -15347,7 +15347,7 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "As Studio Voices fazem parte do Premium."
+            "value": "As Vozes Studio fazem parte do Premium."
           }
         },
         "zh-Hans": {
@@ -15399,7 +15399,7 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "As Studio Voices não precisam de conexão em momento algum depois que o download termina — o limite é outro. Gerá-las usa o processador gráfico, e o iOS não permite isso enquanto o app está fora da tela, então o Mi Speaks só renderiza quando está aberto e à sua frente."
+            "value": "As Vozes Studio não precisam de conexão em momento algum depois que o download termina — o limite é outro. Gerá-las usa o processador gráfico, e o iOS não permite isso enquanto o app está fora da tela, então o Mi Speaks só renderiza quando está aberto e à sua frente."
           }
         },
         "zh-Hans": {
@@ -15451,7 +15451,7 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "As Studio Voices exigem uma assinatura do Mi Speaks."
+            "value": "As Vozes Studio exigem uma assinatura do Mi Speaks."
           }
         },
         "zh-Hans": {
@@ -15467,7 +15467,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Studio Voices brauchen einen einmaligen Download von %@. WLAN empfohlen."
+            "value": "Studio-Stimmen brauchen einen einmaligen Download von %@. WLAN empfohlen."
           }
         },
         "es": {
@@ -15503,7 +15503,7 @@
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "As Studio Voices exigem um download único de %@. Wi-Fi recomendado."
+            "value": "As Vozes Studio exigem um download único de %@. Wi-Fi recomendado."
           }
         },
         "zh-Hans": {
@@ -20358,7 +20358,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Studio Voice · %@"
+            "value": "Studio-Stimme · %@"
           }
         },
         "es": {
@@ -22949,6 +22949,734 @@
           "stringUnit": {
             "state": "translated",
             "value": "移除 Studio 音频"
+          }
+        }
+      }
+    },
+    "lighthouse": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leuchtturm"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "faro"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "phare"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "faro"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "灯台"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "등대"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "farol"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "灯塔"
+          }
+        }
+      }
+    },
+    "The Lantern Coast": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Laternenküste"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La Costa de los Faroles"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La Côte des Lanternes"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La Costa delle Lanterne"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ランタン海岸"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "랜턴 해안"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A Costa das Lanternas"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "灯笼海岸"
+          }
+        }
+      }
+    },
+    "What the Keeper Wrote": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Was die Wärterin schrieb"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lo que escribió la farera"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ce qu’écrivait la gardienne"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ciò che scrisse la guardiana"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "灯台守が書いたこと"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "등대지기가 쓴 것"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O que a faroleira escreveu"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "守塔人写下的话"
+          }
+        }
+      }
+    },
+    "The Hardware Store": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Eisenwarenladen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La ferretería"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La quincaillerie"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La ferramenta"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "金物屋"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "철물점"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A loja de ferragens"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "五金店"
+          }
+        }
+      }
+    },
+    "Ninety-Eight Steps": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Achtundneunzig Stufen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noventa y ocho escalones"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quatre-vingt-dix-huit marches"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Novantotto gradini"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "九十八段"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "아흔여덟 계단"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noventa e oito degraus"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "九十八级台阶"
+          }
+        }
+      }
+    },
+    "Visibility Good": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sicht gut"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Visibilidad buena"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bonne visibilité"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Visibilità buona"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "視界良好"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "시야 양호"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Visibilidade boa"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "能见度良好"
+          }
+        }
+      }
+    },
+    "All Well": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alles wohl"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Todo en orden"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tout va bien"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tutto bene"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "異常なし"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이상 없음"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tudo bem"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一切安好"
+          }
+        }
+      }
+    },
+    "Chapter One": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kapitel Eins"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Capítulo uno"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chapitre un"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Capitolo uno"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "第一章"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "제1장"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Capítulo um"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "第一章"
+          }
+        }
+      }
+    },
+    "Chapter Two": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kapitel Zwei"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Capítulo dos"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chapitre deux"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Capitolo due"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "第二章"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "제2장"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Capítulo dois"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "第二章"
+          }
+        }
+      }
+    },
+    "Chapter Three": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kapitel Drei"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Capítulo tres"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chapitre trois"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Capitolo tre"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "第三章"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "제3장"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Capítulo três"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "第三章"
+          }
+        }
+      }
+    },
+    "Chapter Four": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kapitel Vier"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Capítulo cuatro"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chapitre quatre"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Capitolo quattro"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "第四章"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "제4장"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Capítulo quatro"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "第四章"
+          }
+        }
+      }
+    },
+    "Chapter Five": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kapitel Fünf"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Capítulo cinco"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chapitre cinq"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Capitolo cinque"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "第五章"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "제5장"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Capítulo cinco"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "第五章"
+          }
+        }
+      }
+    },
+    "Chapter Six": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kapitel Sechs"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Capítulo seis"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chapitre six"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Capitolo sei"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "第六章"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "제6장"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Capítulo seis"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "第六章"
+          }
+        }
+      }
+    },
+    "The road down to the water had not changed in thirty years, which was how Ines knew the town had been waiting for her.\n\nShe parked where the asphalt gave out and walked the rest, past the boatyard with its hulls up on blocks, past the shuttered ice house, past the place where the bakery used to be and where somebody had painted a mural of it instead. The air smelled of diesel and kelp and, faintly, of bread, which she decided was memory rather than fact.\n\nAt the end of the point stood the lighthouse, white and patient, exactly as tall as it had always been. Her grandmother had kept it for forty-one years and had never once described the work as lonely. \"The light is company,\" she used to say, \"and the sea is conversation.\"": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Straße hinunter zum Wasser hatte sich in dreißig Jahren nicht verändert, und daran erkannte Ines, dass die Stadt auf sie gewartet hatte.\n\nSie parkte dort, wo der Asphalt aufhörte, und ging den Rest zu Fuß – vorbei an der Bootswerft mit ihren aufgebockten Rümpfen, vorbei am verrammelten Eishaus, vorbei an der Stelle, wo früher die Bäckerei gewesen war und wo jemand stattdessen ein Wandbild von ihr gemalt hatte. Die Luft roch nach Diesel und Seetang und, ganz schwach, nach Brot – was, wie sie beschloss, eher Erinnerung als Tatsache war.\n\nAm Ende der Landspitze stand der Leuchtturm, weiß und geduldig, genau so hoch, wie er immer gewesen war. Ihre Großmutter hatte ihn einundvierzig Jahre lang gehütet und die Arbeit nie ein einziges Mal einsam genannt. „Das Licht ist Gesellschaft“, pflegte sie zu sagen, „und das Meer ist Unterhaltung.“"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El camino que bajaba hasta el agua no había cambiado en treinta años, y así supo Ines que el pueblo la había estado esperando.\n\nAparcó donde se acababa el asfalto y recorrió a pie el resto: dejó atrás el astillero con los cascos sobre calzos, la vieja fábrica de hielo cerrada y el lugar donde antes estaba la panadería y donde alguien había pintado un mural de ella en su lugar. El aire olía a gasóleo y a algas y, levemente, a pan, algo que decidió que era recuerdo más que realidad.\n\nAl final del cabo se alzaba el faro, blanco y paciente, exactamente tan alto como siempre. Su abuela lo había cuidado durante cuarenta y un años y nunca había dicho que aquel trabajo fuera solitario. «La luz es compañía», solía decir, «y el mar es conversación»."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La route qui descendait vers l’eau n’avait pas changé en trente ans, et c’est ainsi qu’Ines sut que la ville l’avait attendue.\n\nElle se gara là où le bitume s’arrêtait et fit le reste à pied : devant le chantier naval et ses coques sur cales, devant l’ancienne glacière aux volets clos, devant l’endroit où se trouvait autrefois la boulangerie et où quelqu’un en avait peint une fresque à la place. L’air sentait le gazole et le varech et, très légèrement, le pain — ce qu’elle décida de tenir pour un souvenir plutôt que pour un fait.\n\nAu bout de la pointe se dressait le phare, blanc et patient, exactement aussi haut qu’il l’avait toujours été. Sa grand-mère l’avait gardé pendant quarante et un ans sans jamais dire que ce travail était solitaire. « La lumière est une compagnie, disait-elle, et la mer une conversation. »"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La strada che scendeva verso l’acqua non era cambiata in trent’anni, ed è così che Ines capì che il paese l’aveva aspettata.\n\nParcheggiò dove finiva l’asfalto e fece il resto a piedi, oltre il cantiere con gli scafi sui cavalletti, oltre la vecchia ghiacciaia sprangata, oltre il punto in cui un tempo c’era il forno e dove qualcuno, al suo posto, ne aveva dipinto un murale. L’aria sapeva di gasolio e di alghe e, appena appena, di pane, che lei decise essere più ricordo che realtà.\n\nIn fondo al promontorio sorgeva il faro, bianco e paziente, alto esattamente come era sempre stato. Sua nonna lo aveva custodito per quarantun anni e non aveva mai definito solitario quel lavoro. «La luce è compagnia», diceva, «e il mare è conversazione»."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "水辺へ下りる道は三十年間まったく変わっていなかった。それでイネスには、町が自分を待っていたのだとわかった。\n\nアスファルトが途切れるところで車を停め、残りは歩いた。船体を台に載せた造船所を過ぎ、シャッターの下りた製氷所を過ぎ、かつてパン屋があり、今は誰かがその代わりに壁画を描いた場所を過ぎた。空気はディーゼルと海藻の匂いがして、かすかにパンの匂いもした。それは事実というより記憶なのだと、彼女は決めた。\n\n岬の突端には灯台が立っていた。白く、辛抱強く、昔とまったく同じ高さで。祖母は四十一年間それを守り、一度もその仕事を寂しいと言わなかった。「灯りは仲間で、海は話し相手なの」と、祖母はよく言っていた。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "물가로 내려가는 길은 삼십 년 동안 변한 것이 없었고, 그래서 이네스는 마을이 자신을 기다려 왔다는 것을 알았다.\n\n그녀는 아스팔트가 끝나는 곳에 차를 세우고 나머지 길을 걸었다. 선체를 받침대에 올려 둔 조선소를 지나, 셔터가 내려진 얼음 창고를 지나, 예전에 빵집이 있던 자리, 누군가 그 대신 빵집 벽화를 그려 둔 곳을 지났다. 공기에서는 디젤과 다시마 냄새가, 그리고 희미하게 빵 냄새가 났다. 그녀는 그것이 사실이라기보다 기억이라고 생각하기로 했다.\n\n곶 끝에는 등대가 서 있었다. 하얗고 참을성 있게, 언제나 그랬던 것과 똑같은 높이로. 할머니는 사십일 년 동안 그 등대를 지켰지만 그 일을 외롭다고 말한 적이 한 번도 없었다. “불빛은 벗이고, 바다는 이야기 상대란다.” 할머니는 늘 그렇게 말하곤 했다."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A estrada que descia até a água não tinha mudado em trinta anos, e foi assim que Ines soube que a cidade estivera esperando por ela.\n\nEla estacionou onde o asfalto acabava e fez o resto a pé, passando pelo estaleiro com os cascos sobre calços, pela antiga fábrica de gelo fechada, pelo lugar onde antes ficava a padaria e onde alguém havia pintado um mural dela no lugar. O ar cheirava a diesel e a algas e, levemente, a pão, o que ela decidiu ser mais lembrança do que fato.\n\nNa ponta do cabo erguia-se o farol, branco e paciente, exatamente tão alto quanto sempre fora. A avó dela o mantivera por quarenta e um anos e nunca descrevera o trabalho como solitário. “A luz é companhia”, costumava dizer, “e o mar é conversa.”"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "通往水边的那条路三十年来一点没变，伊内丝由此知道，这座小镇一直在等她。\n\n她把车停在柏油路的尽头，余下的路步行走完：经过船坞，船体架在木墩上；经过关了门的冰库；经过从前面包店所在的地方，如今有人在那里画了一幅面包店的壁画。空气里有柴油和海带的气味，还隐约有面包的香气，她认定那是记忆，而不是事实。\n\n岬角的尽头立着灯塔，洁白而耐心，和从前一模一样高。她的祖母守了它四十一年，从未说过这份工作孤独。“灯光是伴，”她常说，“大海是说话的人。”"
           }
         }
       }

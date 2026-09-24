@@ -55,7 +55,7 @@ https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
 
 ## whats_new
 
-Studio Voicesは、一度ダウンロードすればそのまま残るようになりました。これまでは、アプリをアップデートするたびに、中身が変わっていなくても325 MBのボイスモデルを丸ごとダウンロードし直していました。今回からAppleがホストし、アップデートをまたいでiPhoneに保存されます。ダウンロード中は実際の進行状況も表示されます。
+翻訳を改善しました。ドイツ語版とブラジルポルトガル語版のアプリ全体で、Studio Voices の名称を Mi Speaks のほかの部分と同じ呼び方に統一しました。
 
 ## marketing_url
 https://wemiller.com/apps/mi-speaks/

@@ -84,7 +84,13 @@ class PurchaseManager: NSObject, ObservableObject {
         }
 
         self.purchasedProductIDs = activeProductIDs
-        self.entitlementManager.hasPremium = !self.purchasedProductIDs.isEmpty
+        // The gated screenshot flow stages Premium on a simulator with no
+        // purchases; without this, a slow StoreKit enumeration landed after
+        // staging and switched Premium off mid-capture (the voice picker
+        // showed the paywall note). Simulator-only — see
+        // ScreenshotMode.grantsPremium.
+        self.entitlementManager.hasPremium =
+            !self.purchasedProductIDs.isEmpty || ScreenshotMode.grantsPremium
     }
 
     private func observeTransactionUpdates() -> Task<Void, Never> {

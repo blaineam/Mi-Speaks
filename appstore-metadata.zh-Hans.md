@@ -55,7 +55,7 @@ https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
 
 ## whats_new
 
-Studio Voices 现在只需下载一次，之后便一直保留。此前，每次更新 App 后，即使内容没有任何变化，也要重新下载完整的 325 MB 语音模型。现在它由 Apple 托管，在各次更新之间都会保留在 iPhone 上，下载时也会显示真实进度。
+翻译润色：在德语和巴西葡萄牙语版本的 App 中，Studio Voices 现在统一使用与 Mi Speaks 其他部分相同的名称。
 
 ## marketing_url
 https://wemiller.com/apps/mi-speaks/

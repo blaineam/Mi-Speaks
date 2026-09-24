@@ -55,7 +55,7 @@ La lecture à voix haute est gratuite, sans limite de durée. Premium, un achat 
 
 ## whats_new
 
-Les Voix Studio se téléchargent désormais une seule fois, et restent. Jusqu’ici, le modèle de voix était téléchargé de nouveau après chaque mise à jour de l’app — 325 Mo au complet, même quand rien n’avait changé. Il est maintenant hébergé par Apple et conservé sur l’iPhone d’une mise à jour à l’autre, et le téléchargement affiche sa progression réelle.
+Traductions peaufinées : les Voix Studio portent désormais un seul et même nom dans toutes les versions allemande et portugaise (Brésil) de l’app, comme dans le reste de Mi Speaks.
 
 ## marketing_url
 https://wemiller.com/apps/mi-speaks/

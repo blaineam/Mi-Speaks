@@ -2,6 +2,35 @@
 
 All notable changes to Mi Speaks are documented here.
 
+## [2.0.5] — One name for Studio Voices, and a localized listing
+
+### Translations
+
+- **Studio Voices now carry one name throughout the German and Brazilian
+  Portuguese app.** German mixed "Studio Voices" and "Studio-Stimmen", and
+  Portuguese mixed "Studio Voices" and "Vozes Studio", sometimes on the same
+  screen; both now use the name the App Store listing uses (19 strings).
+
+### App Store listing
+
+- Screenshots are captured again in all nine listing languages, on iPhone,
+  iPad and Apple Watch, including the two night-mode shots that only the
+  English listing had. The simulator itself now runs in each language, so the
+  iPad status bar's date is localized too, and the capture waits for a still
+  frame instead of a fixed delay — a slow machine had caught the Studio
+  warm-up spinner and a mid-animation Dynamic Island.
+- The demo book in the page and chapter shots is translated (its opening page,
+  chapter titles and chapter labels), and the watch shots show the translated
+  demo library they were always meant to.
+- The staged Premium entitlement in screenshot mode (simulator only) no longer
+  loses a race with StoreKit's refresh, which had put the paywall note in the
+  voice picker.
+- The obsolete 5.5-inch iPhone and 12.9-inch (2nd generation) iPad sets are
+  gone from the listing: they showed the 1.x app, in English only, and no
+  device of either size can run the current iOS.
+- Subtitle "Read aloud, fully offline", and the description labels every
+  Premium feature as an in-app purchase, in all nine languages.
+
 ## [2.0.4] — The voice model downloads once
 
 ### Studio Voices

@@ -55,7 +55,7 @@ https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
 
 ## whats_new
 
-Studio Voices는 이제 한 번만 다운로드하면 계속 남아 있습니다. 지금까지는 앱을 업데이트할 때마다 아무것도 바뀌지 않았더라도 325MB 보이스 모델 전체를 다시 받아야 했습니다. 이제 Apple이 호스팅하며, 업데이트 사이에도 iPhone에 그대로 보관됩니다. 다운로드 중에는 실제 진행 상황도 표시됩니다.
+번역을 다듬었습니다. 독일어 및 브라질 포르투갈어 버전의 앱 전체에서 Studio Voices의 이름을 Mi Speaks의 다른 부분과 같은 이름으로 통일했습니다.
 
 ## marketing_url
 https://wemiller.com/apps/mi-speaks/

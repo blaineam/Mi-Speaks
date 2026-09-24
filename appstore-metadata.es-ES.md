@@ -55,7 +55,7 @@ Leer en voz alta es gratis y sin límite de tiempo. Premium, una compra dentro d
 
 ## whats_new
 
-Las Voces Studio ahora se descargan una sola vez y se quedan. Hasta ahora, el modelo de voz volvía a descargarse tras cada actualización de la app: los 325 MB completos, aunque no hubiera cambiado nada. Ahora lo aloja Apple, se conserva en el iPhone de una actualización a otra y la descarga muestra su progreso real.
+Mejoras de traducción: las voces Studio tienen ahora un único nombre en todas las versiones en alemán y portugués de Brasil de la app, igual que en el resto de Mi Speaks.
 
 ## marketing_url
 https://wemiller.com/apps/mi-speaks/

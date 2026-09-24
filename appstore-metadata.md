@@ -53,7 +53,7 @@ Reading aloud is free, with no time limit. Premium, an in-app purchase, adds 28 
 
 ## whats_new
 
-Studio Voices now download once and stay. Until now the voice model came down again after every app update — all 325 MB of it, even when nothing in it had changed. It is hosted by Apple now and kept on the iPhone from one update to the next, and the download shows its real progress as it goes.
+Translation polish. Studio Voices now go by one name throughout the German and Brazilian Portuguese versions of the app, matching the rest of Mi Speaks.
 
 ## marketing_url
 https://wemiller.com/apps/mi-speaks/

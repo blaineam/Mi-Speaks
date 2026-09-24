@@ -77,8 +77,12 @@ enum ScreenshotMode {
     /// Fixed so a relaunch finds the document already staged.
     static let demoSpeechID = UUID(uuidString: "BBBBBBBB-0000-0000-0000-000000000001")!
 
-    /// The word painted on the page. Chosen because it appears exactly once.
-    static let highlightedWord = "lighthouse"
+    /// The word painted on the page. Chosen because its first appearance is on
+    /// the opening page. Localized with the opening page it sits on — each
+    /// translation's word is the one that page's body contains.
+    static var highlightedWord: String {
+        String(localized: "lighthouse", comment: "Screenshot demo book: the word highlighted on the opening page. Must appear in the translated opening page.")
+    }
 
     struct StagedBook {
         let text: String
@@ -118,15 +122,16 @@ enum ScreenshotMode {
     /// One page each: the chapter it opens, if any, and its body text. Laid
     /// out a page at a time rather than reflowed, so the capture is identical
     /// every run.
-    private static let pages: [(chapter: (number: Int, title: String)?, body: String)] = [
-        ((1, "The Lantern Coast"),
-         """
-         The road down to the water had not changed in thirty years, which was how Ines knew the town had been waiting for her.
-
-         She parked where the asphalt gave out and walked the rest, past the boatyard with its hulls up on blocks, past the shuttered ice house, past the place where the bakery used to be and where somebody had painted a mural of it instead. The air smelled of diesel and kelp and, faintly, of bread, which she decided was memory rather than fact.
-
-         At the end of the point stood the lighthouse, white and patient, exactly as tall as it had always been. Her grandmother had kept it for forty-one years and had never once described the work as lonely. "The light is company," she used to say, "and the sea is conversation."
-         """),
+    ///
+    /// What the captures show is localized: the six chapter titles (the
+    /// chapter list), the chapter labels, and the opening page (the page
+    /// scene). A German listing showing an English book looked untranslated
+    /// whatever the app's own chrome did. The later pages are never on screen
+    /// and stay English.
+    private static var pages: [(chapter: (number: Int, title: String)?, body: String)] {
+        [
+        ((1, String(localized: "The Lantern Coast", comment: "Screenshot demo book: chapter 1 title.")),
+         String(localized: "The road down to the water had not changed in thirty years, which was how Ines knew the town had been waiting for her.\n\nShe parked where the asphalt gave out and walked the rest, past the boatyard with its hulls up on blocks, past the shuttered ice house, past the place where the bakery used to be and where somebody had painted a mural of it instead. The air smelled of diesel and kelp and, faintly, of bread, which she decided was memory rather than fact.\n\nAt the end of the point stood the lighthouse, white and patient, exactly as tall as it had always been. Her grandmother had kept it for forty-one years and had never once described the work as lonely. \"The light is company,\" she used to say, \"and the sea is conversation.\"", comment: "Screenshot demo book: the opening page, shown in the App Store screenshots. Keep the blank lines between paragraphs.")),
         (nil,
          """
          Ines let herself in with a key that had lived in her coat pocket for a decade, waiting for a door.
@@ -137,7 +142,7 @@ enum ScreenshotMode {
 
          Ines sat down on the little stool that had always been too low, and read it four times.
          """),
-        ((2, "What the Keeper Wrote"),
+        ((2, String(localized: "What the Keeper Wrote", comment: "Screenshot demo book: chapter 2 title.")),
          """
          The logbooks filled two shelves and went back further than the town's own records, which the historical society would have found interesting if the historical society had ever asked.
 
@@ -153,7 +158,7 @@ enum ScreenshotMode {
 
          She put the book down and looked out at the water for a long time. The light came on behind her at its appointed minute, without being asked, the way it had every evening for a hundred and six years, and swung its slow arm out over the sea.
          """),
-        ((3, "The Hardware Store"),
+        ((3, String(localized: "The Hardware Store", comment: "Screenshot demo book: chapter 3 title.")),
          """
          Marisol had run the hardware store since before Ines could see over the counter, and she conducted business the way a harbour pilot conducts a ship: slowly, without apparent effort, and with total authority.
 
@@ -171,7 +176,7 @@ enum ScreenshotMode {
 
          "You've been carrying those books around town for four days," she said. "You've shown them to the postmaster, the ferry crew, and two separate strangers at the gas pump. Either you're starting something or you need a better hobby."
          """),
-        ((4, "Ninety-Eight Steps"),
+        ((4, String(localized: "Ninety-Eight Steps", comment: "Screenshot demo book: chapter 4 title.")),
          """
          The work took six weeks and everybody in town found a reason to be part of it.
 
@@ -187,7 +192,7 @@ enum ScreenshotMode {
 
          She stood at the bottom and listened to a building that had been quiet for a very long time.
          """),
-        ((5, "Visibility Good"),
+        ((5, String(localized: "Visibility Good", comment: "Screenshot demo book: chapter 5 title.")),
          """
          The current volume lives on the desk where the last one was, open, with a pen laid across it.
 
@@ -203,7 +208,7 @@ enum ScreenshotMode {
 
          On the first anniversary, three hundred and some people climbed the stairs — not at once, the stairs would not have it, but across one long bright Saturday, in a queue that reached down the point and did not seem to mind.
          """),
-        ((6, "All Well"),
+        ((6, String(localized: "All Well", comment: "Screenshot demo book: chapter 6 title.")),
          """
          Her grandmother never called it a legacy and would have found the word funny.
 
@@ -221,7 +226,8 @@ enum ScreenshotMode {
 
          Wind west. Visibility good. All well.
          """),
-    ]
+        ]
+    }
 
     private static func renderBookPDF() -> Data {
         let bounds = CGRect(origin: .zero, size: pageSize)
@@ -235,11 +241,9 @@ enum ScreenshotMode {
                 if let chapter = page.chapter {
                     y += 48
                     y = draw(
-                        // Not localized: the book is fictional demo furniture and
-                        // does not belong in the string catalog. Only the
-                        // editor's sample copy is localized, because the
-                        // per-locale hero captures use it.
-                        "Chapter \(spelled(chapter.number))",
+                        // Localized with the titles: this label is on the page
+                        // scene of every locale's captures.
+                        chapterLabel(chapter.number),
                         at: CGPoint(x: margin, y: y), width: width,
                         font: .systemFont(ofSize: 11, weight: .regular),
                         design: .serif, spacing: 3, colorAlpha: 0.55, centered: true
@@ -318,14 +322,14 @@ enum ScreenshotMode {
         return origin.y + height
     }
 
-    private static func spelled(_ number: Int) -> String {
+    private static func chapterLabel(_ number: Int) -> String {
         switch number {
-        case 1: return "One"
-        case 2: return "Two"
-        case 3: return "Three"
-        case 4: return "Four"
-        case 5: return "Five"
-        case 6: return "Six"
+        case 1: return String(localized: "Chapter One", comment: "Screenshot demo book: label above chapter 1's title.")
+        case 2: return String(localized: "Chapter Two", comment: "Screenshot demo book: label above chapter 2's title.")
+        case 3: return String(localized: "Chapter Three", comment: "Screenshot demo book: label above chapter 3's title.")
+        case 4: return String(localized: "Chapter Four", comment: "Screenshot demo book: label above chapter 4's title.")
+        case 5: return String(localized: "Chapter Five", comment: "Screenshot demo book: label above chapter 5's title.")
+        case 6: return String(localized: "Chapter Six", comment: "Screenshot demo book: label above chapter 6's title.")
         default: return "\(number)"
         }
     }

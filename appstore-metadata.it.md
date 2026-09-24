@@ -55,7 +55,7 @@ La lettura ad alta voce è gratis, senza limiti di tempo. Premium, un acquisto i
 
 ## whats_new
 
-Le Voci Studio ora si scaricano una volta sola, e restano. Finora il modello vocale veniva riscaricato dopo ogni aggiornamento dell’app — tutti i 325 MB, anche quando non era cambiato nulla. Ora è ospitato da Apple, resta sull’iPhone da un aggiornamento all’altro e il download mostra il suo avanzamento reale.
+Traduzioni rifinite: le Voci Studio hanno ora un unico nome in tutte le versioni tedesca e portoghese (Brasile) dell’app, come nel resto di Mi Speaks.
 
 ## marketing_url
 https://wemiller.com/apps/mi-speaks/
