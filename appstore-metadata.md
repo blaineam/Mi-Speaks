@@ -64,6 +64,10 @@ https://wemiller.com
 ## privacy_policy_url
 https://wemiller.com/privacy/
 
+## review_notes
+Open-source components, compiled into the app: MLX Swift (Apple, MIT) for on-device inference, the Kokoro-82M speech model and the Misaki pronunciation engine (Apache 2.0), and MillerKit, the developer's own library (MIT). None of them collect data or contact third-party services. The optional Studio Voices model downloads from Apple-hosted Background Assets, with a Hugging Face mirror as a fallback. The app does not collect any data from its users: all speech is generated on the device. It uses only public, documented Apple APIs.
+The app is designed to be a utility tool similar in function to that of Speechify and several others, but at a lower price point and adds the functionality to export the spoken text to an audio file.
+
 ## availability
 <!-- Store policy — applied by: rocket territories "Mi Speaks" --apply
      (_shared/rocket/docs/compliance.md)
