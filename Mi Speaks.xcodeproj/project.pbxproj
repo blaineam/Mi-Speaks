@@ -65,6 +65,7 @@
 		717D6ABD332271522D791E88 /* LastReadStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = E9A55C03E51F41894A79BB9B /* LastReadStore.swift */; };
 		72374885BB0F6131D071BBFB /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 1FBB3F79D8C59F2213C4DCB9 /* Foundation.framework */; };
 		745662D4D0EFC96C63D0E3C2 /* ShareContent.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7E84ADDB69E5C5130B44347 /* ShareContent.swift */; };
+		7AF331E1F26A842E182774B6 /* PreparationsContentTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0534C2B45A733F5BD7AEB73A /* PreparationsContentTests.swift */; };
 		7CCFCD1C7C95EC3ADAC76DA5 /* ImportContentIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = E2DC2B6D652420DFE6420587 /* ImportContentIntent.swift */; };
 		848BE84EB8AA75779EE46E73 /* SpeechModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC09F0F6E18EBE95DF8AA38F /* SpeechModel.swift */; };
 		8B26A1FF9B5A0BD0D4C123E2 /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = A2130EF8E9B394ABAAE14F50 /* Foundation.framework */; };
@@ -260,6 +261,7 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		0534C2B45A733F5BD7AEB73A /* PreparationsContentTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PreparationsContentTests.swift; sourceTree = "<group>"; };
 		09629773FE892C3681EABE38 /* IntentEntitiesTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = IntentEntitiesTests.swift; sourceTree = "<group>"; };
 		0D1E41AC2BB604A3003BAB50 /* Mi-Speaks-Share-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = "Mi-Speaks-Share-Info.plist"; sourceTree = SOURCE_ROOT; };
 		0D2F44D22A6624FB006A5C05 /* EntitlementManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EntitlementManager.swift; sourceTree = "<group>"; };
@@ -780,6 +782,7 @@
 				E5D2B6BCBDF3D8F39D808E63 /* SpeechesManagerCloudTests.swift */,
 				93E92D3E722B10CB09ACCB4D /* WatchStudioSyncTests.swift */,
 				4CD77DC4AE4C0A1BF189C58E /* SpeechCloudStoreTests.swift */,
+				0534C2B45A733F5BD7AEB73A /* PreparationsContentTests.swift */,
 			);
 			path = "Mi SpeaksTests";
 			sourceTree = "<group>";
@@ -1246,6 +1249,7 @@
 				6EFF906A7EAB239E14062FE7 /* SpeechesManagerCloudTests.swift in Sources */,
 				166FF7017124A5A75068E9F7 /* WatchStudioSyncTests.swift in Sources */,
 				2C8CC80F6BDF9C389E26D943 /* SpeechCloudStoreTests.swift in Sources */,
+				7AF331E1F26A842E182774B6 /* PreparationsContentTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
