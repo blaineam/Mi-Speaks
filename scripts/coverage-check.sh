@@ -117,6 +117,20 @@ if ! security find-identity -v -p codesigning 2>/dev/null \
 fi
 echo "  signing: automatic, team $SIGN_TEAM"
 
+# NO bare -allowProvisioningUpdates. A simulator build signs from the
+# .entitlements file and the development certificate and needs no profile;
+# with the flag and no API key, xcodebuild spends the INTERACTIVE Apple ID
+# session headlessly, and a session that needs a 2FA refresh gets dropped —
+# the "running QA signed me out of Xcode" bug Soren's runner fixed the same
+# way. Only opt in when an App Store Connect API key is in the environment.
+PROVISIONING_ARGS=()
+if [ -n "${ASC_API_KEY_PATH:-}" ] && [ -n "${ASC_API_KEY_ID:-}" ] && [ -n "${ASC_API_ISSUER_ID:-}" ]; then
+    PROVISIONING_ARGS=(-allowProvisioningUpdates
+        -authenticationKeyPath "$ASC_API_KEY_PATH"
+        -authenticationKeyID "$ASC_API_KEY_ID"
+        -authenticationKeyIssuerID "$ASC_API_ISSUER_ID")
+fi
+
 rm -rf "$XCRESULT"
 cd "$ROOT"
 LOG="/tmp/mispeaks-coverage-$$.log"
@@ -129,7 +143,7 @@ if ! xcodebuild test \
         -parallel-testing-enabled NO \
         -derivedDataPath "$DD" \
         -resultBundlePath "$XCRESULT" \
-        -allowProvisioningUpdates \
+        ${PROVISIONING_ARGS[@]+"${PROVISIONING_ARGS[@]}"} \
         DEVELOPMENT_TEAM="$SIGN_TEAM" CODE_SIGN_STYLE=Automatic \
         > "$LOG" 2>&1; then
     echo "  UNIT TESTS FAILED — log: $LOG"
