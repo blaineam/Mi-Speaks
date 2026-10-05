@@ -15,15 +15,6 @@ private let logger = Logger(subsystem: "com.blaineam.Mi-Speaks.Share", category:
 /// Prevents memory exhaustion from extremely large inputs.
 private let maxShareContentLength = 500_000
 
-/// The app group both targets can read and write.
-private let appGroup = "group.com.blaineam.Mi-Speaks"
-
-/// Shared PDFs are handed to the app as FILES, queued here by filename and
-/// kept in `sharedPDFDirectory` until the app imports them. Keep in step with
-/// `SharedPDFInbox` in the app.
-private let sharedPDFQueueKey = "Mi-Speaks-PDF-Queue"
-private let sharedPDFDirectory = "SharedPDFs"
-
 /// Maximum HTML size in bytes to process through regex-based extraction.
 /// Prevents ReDoS from very large or malicious HTML.
 private let maxHTMLSize = 1_000_000
@@ -114,7 +105,7 @@ class ShareViewController: UIViewController {
                         logger.error("Error loading PDF: \(error.localizedDescription)")
                         return
                     }
-                    guard let url, let name = Self.copyIntoAppGroup(url) else {
+                    guard let url, let name = ShareContent.copyIntoAppGroup(url) else {
                         logger.error("Could not keep the shared PDF")
                         return
                     }
@@ -216,54 +207,12 @@ class ShareViewController: UIViewController {
         }
     }
 
-    /// Copy a shared file into the app group, returning its new filename.
-    nonisolated static func copyIntoAppGroup(_ source: URL) -> String? {
-        guard let container = FileManager.default
-            .containerURL(forSecurityApplicationGroupIdentifier: appGroup)
-        else { return nil }
-        let folder = container.appendingPathComponent(sharedPDFDirectory, isDirectory: true)
-        let name = UUID().uuidString + ".pdf"
-        let didAccess = source.startAccessingSecurityScopedResource()
-        defer { if didAccess { source.stopAccessingSecurityScopedResource() } }
-        do {
-            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-            try FileManager.default.copyItem(at: source, to: folder.appendingPathComponent(name))
-            return name
-        } catch {
-            logger.error("Copying the shared PDF failed: \(error.localizedDescription)")
-            return nil
-        }
-    }
-
-    /// Keep downloaded PDF bytes in the app group, returning the filename.
-    nonisolated static func writeIntoAppGroup(_ data: Data) -> String? {
-        guard let container = FileManager.default
-            .containerURL(forSecurityApplicationGroupIdentifier: appGroup)
-        else { return nil }
-        let folder = container.appendingPathComponent(sharedPDFDirectory, isDirectory: true)
-        let name = UUID().uuidString + ".pdf"
-        do {
-            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-            try data.write(to: folder.appendingPathComponent(name), options: .atomic)
-            return name
-        } catch {
-            logger.error("Saving the downloaded PDF failed: \(error.localizedDescription)")
-            return nil
-        }
-    }
-
-    /// A PDF by its declared type or, failing that, by its signature.
-    nonisolated static func isPDF(data: Data, response: URLResponse?) -> Bool {
-        if response?.mimeType?.lowercased() == "application/pdf" { return true }
-        return data.prefix(5) == Data("%PDF-".utf8)
-    }
-
     /// Tell the app which shared PDFs are waiting.
     func enqueuePDFs(_ names: [String]) -> Bool {
-        guard let defaults = UserDefaults(suiteName: appGroup) else { return false }
-        var queue = defaults.stringArray(forKey: sharedPDFQueueKey) ?? []
+        guard let defaults = UserDefaults(suiteName: ShareContent.appGroup) else { return false }
+        var queue = defaults.stringArray(forKey: ShareContent.sharedPDFQueueKey) ?? []
         queue.append(contentsOf: names)
-        defaults.set(queue, forKey: sharedPDFQueueKey)
+        defaults.set(queue, forKey: ShareContent.sharedPDFQueueKey)
         return true
     }
 
@@ -272,19 +221,16 @@ class ShareViewController: UIViewController {
             showErrorAlert(message: "Unable to save. Please restart Mi Speaks and try again.")
             return
         }
-        // Apps sharing a PDF often attach its web address as well. Fetching
-        // that "page" found a PDF, failed to decode it as text, and saved the
-        // error message as a second document — which then opened instead of
-        // the PDF. The address is the same document; it isn't fetched.
-        let webURLs = pdfs.isEmpty ? webURLs : []
-        if !texts.isEmpty {
-            let combinedText = texts.joined(separator: "\n\n")
+        // Which items are acted on (and why a PDF's own web address is never
+        // fetched) is decided in ShareContent.action, where it is tested.
+        switch ShareContent.action(texts: texts, fileURLs: fileURLs, webURLs: webURLs, pdfs: pdfs) {
+        case .saveText(let combinedText):
             saveToAppGroup(text: combinedText)
-        } else if !fileURLs.isEmpty {
+        case .importFiles(let fileURLs):
             Preparations().batch(fileURLs) { text in
                 Task { @MainActor in self.saveToAppGroup(text: text) }
             }
-        } else if !webURLs.isEmpty {
+        case .fetch(let webURLs):
             fetchWebContent(from: webURLs) { combinedText, fetchedPDFs in
                 if !fetchedPDFs.isEmpty, !self.enqueuePDFs(fetchedPDFs) {
                     self.showErrorAlert(message: "Unable to save. Please restart Mi Speaks and try again.")
@@ -296,9 +242,9 @@ class ShareViewController: UIViewController {
                     self.showErrorAlert(message: "Couldn't read that page.")
                 }
             }
-        } else if !pdfs.isEmpty {
+        case .pdfsOnly:
             showCompletionAlert()
-        } else {
+        case .unsupported:
             showErrorAlert(message: "This type of content isn't supported yet.")
         }
     }
@@ -369,8 +315,8 @@ class ShareViewController: UIViewController {
 
                 guard let data = data else { return }
 
-                if Self.isPDF(data: data, response: response) {
-                    if let name = Self.writeIntoAppGroup(data) {
+                if ShareContent.isPDF(data: data, response: response) {
+                    if let name = ShareContent.writeIntoAppGroup(data) {
                         logger.info("Shared link was a PDF; kept it")
                         fetchedPDFs.append(name)
                     }
@@ -391,7 +337,7 @@ class ShareViewController: UIViewController {
                     return
                 }
 
-                let extractedText = self.extractTextFromHTML(htmlString)
+                let extractedText = ShareContent.extractTextFromHTML(htmlString)
                 logger.info("Extracted \(extractedText.count) chars from HTML")
                 guard !extractedText.isEmpty else { return }
                 queue.sync {
@@ -405,149 +351,6 @@ class ShareViewController: UIViewController {
             let combinedText = fetchedTexts.all.joined(separator: "\n\n---\n\n")
             completion(combinedText, fetchedPDFs.all)
         }
-    }
-
-    nonisolated func decodeNumericHTMLEntities(_ text: String) -> String {
-        var result = text
-
-        // Decode decimal entities like &#8217;
-        let decimalPattern = "&#(\\d+);"
-        if let regex = try? NSRegularExpression(pattern: decimalPattern, options: []) {
-            let nsString = result as NSString
-            let matches = regex.matches(in: result, options: [], range: NSRange(location: 0, length: nsString.length))
-
-            for match in matches.reversed() {
-                if let numberRange = Range(match.range(at: 1), in: result),
-                   let number = Int(result[numberRange]),
-                   let scalar = UnicodeScalar(number) {
-                    let character = String(scalar)
-                    let fullRange = Range(match.range, in: result)!
-                    result.replaceSubrange(fullRange, with: character)
-                }
-            }
-        }
-
-        // Decode hexadecimal entities like &#x2019;
-        let hexPattern = "&#x([0-9A-Fa-f]+);"
-        if let regex = try? NSRegularExpression(pattern: hexPattern, options: []) {
-            let nsString = result as NSString
-            let matches = regex.matches(in: result, options: [], range: NSRange(location: 0, length: nsString.length))
-
-            for match in matches.reversed() {
-                if let hexRange = Range(match.range(at: 1), in: result),
-                   let number = Int(result[hexRange], radix: 16),
-                   let scalar = UnicodeScalar(number) {
-                    let character = String(scalar)
-                    let fullRange = Range(match.range, in: result)!
-                    result.replaceSubrange(fullRange, with: character)
-                }
-            }
-        }
-
-        return result
-    }
-
-    // Pure string processing, called from the URLSession completion.
-    nonisolated func extractTextFromHTML(_ html: String) -> String {
-        var text = html
-
-        // Extract title from <title> tag BEFORE decoding entities
-        var title = ""
-        if let titleRange = text.range(of: "<title[^>]*>([\\s\\S]*?)</title>", options: .regularExpression) {
-            let titleTag = String(text[titleRange])
-            var titleText = titleTag.replacingOccurrences(of: "<title[^>]*>", with: "", options: .regularExpression)
-                .replacingOccurrences(of: "</title>", with: "", options: .regularExpression)
-            titleText = decodeNumericHTMLEntities(titleText)
-            titleText = decodeNamedHTMLEntities(titleText)
-            title = titleText.trimmingCharacters(in: .whitespacesAndNewlines)
-        }
-
-        // Try to find main content area
-        let contentPatterns = [
-            "<article[^>]*>([\\s\\S]*?)</article>",
-            "<main[^>]*>([\\s\\S]*?)</main>",
-            "<div[^>]*(?:class|id)=[\"'][^\"']*(?:content|article|post|entry|main)[^\"']*[\"'][^>]*>([\\s\\S]*?)</div>"
-        ]
-
-        var mainContent = text
-        for pattern in contentPatterns {
-            if let range = text.range(of: pattern, options: .regularExpression) {
-                mainContent = String(text[range])
-                break
-            }
-        }
-
-        text = mainContent
-
-        // Remove unwanted sections
-        text = text.replacingOccurrences(of: "<script[^>]*>[\\s\\S]*?</script>", with: "", options: .regularExpression)
-        text = text.replacingOccurrences(of: "<style[^>]*>[\\s\\S]*?</style>", with: "", options: .regularExpression)
-        text = text.replacingOccurrences(of: "<nav[^>]*>[\\s\\S]*?</nav>", with: "", options: .regularExpression)
-        text = text.replacingOccurrences(of: "<header[^>]*>[\\s\\S]*?</header>", with: "", options: .regularExpression)
-        text = text.replacingOccurrences(of: "<footer[^>]*>[\\s\\S]*?</footer>", with: "", options: .regularExpression)
-        text = text.replacingOccurrences(of: "<aside[^>]*>[\\s\\S]*?</aside>", with: "", options: .regularExpression)
-        text = text.replacingOccurrences(of: "<form[^>]*>[\\s\\S]*?</form>", with: "", options: .regularExpression)
-
-        // Remove common ad/social containers
-        text = text.replacingOccurrences(of: "<div[^>]*(?:class|id)=[\"'][^\"']*(?:ad|advertisement|social|share|comment)[^\"']*[\"'][^>]*>[\\s\\S]*?</div>", with: "", options: .regularExpression)
-
-        // Convert semantic tags to readable text with spacing
-        text = text.replacingOccurrences(of: "</p>", with: "\n\n", options: .regularExpression)
-        text = text.replacingOccurrences(of: "</h[1-6]>", with: "\n\n", options: .regularExpression)
-        text = text.replacingOccurrences(of: "<br\\s*/?>", with: "\n", options: .regularExpression)
-        text = text.replacingOccurrences(of: "</li>", with: "\n", options: .regularExpression)
-        text = text.replacingOccurrences(of: "</div>", with: "\n", options: .regularExpression)
-        text = text.replacingOccurrences(of: "</blockquote>", with: "\n\n", options: .regularExpression)
-
-        // Remove all remaining HTML tags
-        text = text.replacingOccurrences(of: "<[^>]+>", with: "", options: .regularExpression)
-
-        // Decode entities
-        text = decodeNumericHTMLEntities(text)
-        text = decodeNamedHTMLEntities(text)
-
-        // Remove CSS class fragments that leaked through
-        text = text.replacingOccurrences(of: "\\[data-[^\\]]+\\][^\\s]*", with: "", options: .regularExpression)
-        text = text.replacingOccurrences(of: "\\[&>[^\\]]+\\][^\\s]*", with: "", options: .regularExpression)
-        text = text.replacingOccurrences(of: "\\[[^\\]]*slot[^\\]]*\\][^\\s]*", with: "", options: .regularExpression)
-        text = text.replacingOccurrences(of: ":-[a-z0-9\\-]+", with: "", options: .regularExpression)
-        text = text.replacingOccurrences(of: ":[a-z]+\\-\\[[^\\]]+\\]", with: "", options: .regularExpression)
-
-        // Clean up whitespace
-        text = text.replacingOccurrences(of: "[ \\t]+", with: " ", options: .regularExpression)
-        text = text.replacingOccurrences(of: "\\n\\s*\\n\\s*\\n+", with: "\n\n", options: .regularExpression)
-        text = text.trimmingCharacters(in: .whitespacesAndNewlines)
-
-        // Add title at the beginning if found
-        if !title.isEmpty && !text.hasPrefix(title) {
-            text = "\(title)\n\n\(text)"
-        }
-
-        return text
-    }
-
-    nonisolated func decodeNamedHTMLEntities(_ text: String) -> String {
-        var result = text
-
-        let entities: [(String, String)] = [
-            ("&nbsp;", " "), ("&amp;", "&"), ("&lt;", "<"), ("&gt;", ">"),
-            ("&quot;", "\""), ("&apos;", "'"),
-            ("&mdash;", "—"), ("&ndash;", "–"), ("&rsquo;", "'"),
-            ("&lsquo;", "'"), ("&rdquo;", "\""), ("&ldquo;", "\""),
-            ("&hellip;", "…"), ("&bull;", "•"), ("&copy;", "©"),
-            ("&reg;", "®"), ("&trade;", "™"), ("&euro;", "€"),
-            ("&pound;", "£"), ("&yen;", "¥"), ("&cent;", "¢"),
-            ("&sect;", "§"), ("&para;", "¶"), ("&dagger;", "†"),
-            ("&Dagger;", "‡"), ("&permil;", "‰"), ("&lsaquo;", "‹"),
-            ("&rsaquo;", "›"), ("&spades;", "♠"), ("&clubs;", "♣"),
-            ("&hearts;", "♥"), ("&diams;", "♦")
-        ]
-
-        for (entity, replacement) in entities {
-            result = result.replacingOccurrences(of: entity, with: replacement)
-        }
-
-        return result
     }
 
     func showCompletionAlert() {

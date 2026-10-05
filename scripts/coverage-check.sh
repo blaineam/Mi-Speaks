@@ -6,7 +6,7 @@
 # coverage enabled, computes APP-LOGIC line coverage, and FAILS (exit 1) if it
 # drops below MIN_COVERAGE. Raise MIN_COVERAGE as coverage grows; never lower it.
 #
-# APP-LOGIC coverage = covered/executable lines over all non-test targets,
+# APP-LOGIC coverage = covered/executable lines over all non-test SOURCES,
 # deduplicated per source file (files compiled into several targets count
 # once, at their best-covered instance), MINUS the explicit exclusions below.
 # Exclusions are explicit by design — never silent:
@@ -22,8 +22,9 @@
 #       Mi Speaks Watch/WatchSpeechListView.swift
 #       Mi Speaks Watch/MiSpeaksWatchApp.swift
 #   - share-extension UI (Mi Speaks Share/ShareViewController.swift): UIKit
-#     VC; its shared import logic lives in Utilities/Preparations.swift,
-#     which IS gated (91% covered)
+#     VC; its decisions and text handling live in Mi Speaks Share/
+#     ShareContent.swift (compiled into the test bundle and gated) and its
+#     file import in Utilities/Preparations.swift (gated)
 #   - generated code (*/DerivedSources/*, *GeneratedAssetSymbols*)
 #   - previews: no standalone preview files exist; #Preview blocks inside
 #     retained logic files still count against coverage (acceptable noise)
@@ -155,8 +156,10 @@ EXCLUDE = [
 ]
 files = {}
 for t in d["targets"]:
-    if t["name"].endswith("Tests.xctest"):
-        continue
+    # Test bundles are NOT skipped wholesale: the share extension's logic
+    # (Mi Speaks Share/ShareContent.swift) is compiled into the unit-test
+    # bundle to be exercised, and that instance is its best-covered one. The
+    # test sources themselves are excluded by path below.
     for f in t["files"]:
         p = f["path"]
         if any(fnmatch.fnmatch(p, pat) for pat in EXCLUDE):
