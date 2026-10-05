@@ -30,17 +30,26 @@ enum AriNarrationBridge {
 
     static let appGroup = "group.com.blaineam.Mi-Speaks"
 
+    /// Test seam: unit tests point the bridge at a temporary folder instead of
+    /// the real App Group container. Always nil in the app.
+    nonisolated(unsafe) static var containerOverride: URL?
+
+    /// Test seam: the system-voice renderer, so tests can supply a mocked
+    /// synthesizer. The app always uses the default.
+    nonisolated(unsafe) static var makeSystemRenderer: () -> TTSRenderer = { TTSRenderer() }
+
+    private static var container: URL? {
+        containerOverride ?? FileManager.default
+            .containerURL(forSecurityApplicationGroupIdentifier: appGroup)
+    }
+
     /// Where Ari leaves requests and finds answers.
     private static var inbox: URL? {
-        guard let container = FileManager.default
-            .containerURL(forSecurityApplicationGroupIdentifier: appGroup) else { return nil }
-        return container.appendingPathComponent("Ari/jobs", isDirectory: true)
+        container?.appendingPathComponent("Ari/jobs", isDirectory: true)
     }
 
     private static var output: URL? {
-        guard let container = FileManager.default
-            .containerURL(forSecurityApplicationGroupIdentifier: appGroup) else { return nil }
-        return container.appendingPathComponent("Ari/out", isDirectory: true)
+        container?.appendingPathComponent("Ari/out", isDirectory: true)
     }
 
     /// The request, and the same file with the answer written into it.
@@ -171,7 +180,7 @@ enum AriNarrationBridge {
     private static func renderWithSystemVoice(
         _ text: String, rate: Float, to destination: URL
     ) async throws {
-        let renderer = TTSRenderer()
+        let renderer = makeSystemRenderer()
         let voice = AVSpeechSynthesisVoice.speechVoices()
             .filter { $0.language.hasPrefix("en") }
             .max { $0.quality.rawValue < $1.quality.rawValue }
@@ -219,8 +228,7 @@ enum AriNarrationBridge {
     /// has no way to query this app and a list it cannot see is a list it will
     /// not offer.
     static func publishVoices() {
-        guard let container = FileManager.default
-            .containerURL(forSecurityApplicationGroupIdentifier: appGroup) else { return }
+        guard let container else { return }
         let directory = container.appendingPathComponent("Ari", isDirectory: true)
         try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
 

@@ -38,6 +38,7 @@
 		0E9C02986019436358E16FBF /* SpeechModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC09F0F6E18EBE95DF8AA38F /* SpeechModel.swift */; };
 		169E3152F2045EDABA0B26A5 /* NowPlayingArtwork.png in Resources */ = {isa = PBXBuildFile; fileRef = 85CBAEB5D5735C35976BE46F /* NowPlayingArtwork.png */; };
 		1A4C7C09B8E523FFA511C919 /* SentenceParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = EFE95A26ACB08FB6DC39743A /* SentenceParser.swift */; };
+		1E9C1BD5E288E004FB2D1AA0 /* AriNarrationBridgeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C9BD4318B1B7AD38D985E4E8 /* AriNarrationBridgeTests.swift */; };
 		1F6DFB199947FE5628EF3564 /* Mi Speaks Watch.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = FC93B1E06904086C416EE81C /* Mi Speaks Watch.app */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		1F7DD9A4E3BAC29F4977775F /* WatchSpeechStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D18F0295A5A92DF2AC77482 /* WatchSpeechStore.swift */; };
 		26836083B33259CDD17E6930 /* TTSRendererTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FF55B88F76177C5F07B8639B /* TTSRendererTests.swift */; };
@@ -397,6 +398,7 @@
 		C7A1B0E0571C4A1E90D3000B /* ProseTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ProseTests.swift; sourceTree = "<group>"; };
 		C7A1B0E0571C4A1E90D3000D /* StudioTiming.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = StudioTiming.swift; sourceTree = "<group>"; };
 		C7A1B0E0571C4A1E90D3000F /* SentenceParserTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SentenceParserTests.swift; sourceTree = "<group>"; };
+		C9BD4318B1B7AD38D985E4E8 /* AriNarrationBridgeTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AriNarrationBridgeTests.swift; sourceTree = "<group>"; };
 		CA775D3A9C962DD2B72997AC /* MiSpeaksAssets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = MiSpeaksAssets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		CC09F0F6E18EBE95DF8AA38F /* SpeechModel.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SpeechModel.swift; sourceTree = "<group>"; };
 		CC87F3ABB42864B22FE850B4 /* SpeechCloudStore.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SpeechCloudStore.swift; sourceTree = "<group>"; };
@@ -746,6 +748,7 @@
 				C0DE0004AB10C0DE0004AB10 /* VoicePreviewerTests.swift */,
 				D283C7A1C6E9D4BE95A10509 /* WatchPlayerModelTests.swift */,
 				2421E6AC42706D3EBAFDB8CA /* WatchSpeechStoreTests.swift */,
+				C9BD4318B1B7AD38D985E4E8 /* AriNarrationBridgeTests.swift */,
 			);
 			path = "Mi SpeaksTests";
 			sourceTree = "<group>";
@@ -1200,6 +1203,7 @@
 				B11D0006AB10C0DE0006AB10 /* VoicePreviewerTests.swift in Sources */,
 				45A86C076175674E6277F216 /* WatchPlayerModelTests.swift in Sources */,
 				03BCF23C049D9A242A00BB1C /* WatchSpeechStoreTests.swift in Sources */,
+				1E9C1BD5E288E004FB2D1AA0 /* AriNarrationBridgeTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
