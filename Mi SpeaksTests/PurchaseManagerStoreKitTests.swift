@@ -247,17 +247,64 @@ final class PurchaseManagerStoreKitTests: XCTestCase {
         XCTAssertTrue(entitlements.hasPremium)
     }
 
-    func testAnInterruptedPurchaseGrantsNothing() async throws {
+    func testAskToBuyDeclinedGrantsNothing() async throws {
         let session = try XCTUnwrap(self.session)
-        try await offMain { session.interruptedPurchasesEnabled = true }
+        try await offMain { session.askToBuyEnabled = true }
 
-        // Whether StoreKit reports this as a throw or a non-success result,
-        // it must not unlock anything.
-        let product = try await product(Self.yearly)
-        try? await purchases.purchase(product)
+        try await buy(Self.yearly)
+        let pending = try await offMain {
+            session.allTransactions().first(where: { $0.pendingAskToBuyConfirmation })?.identifier
+        }
+        let pendingID = try XCTUnwrap(pending, "StoreKit recorded no pending Ask to Buy transaction")
+        try await offMain { try session.declineAskToBuyTransaction(identifier: pendingID) }
+        await purchases.updatePurchasedProducts()
 
         XCTAssertTrue(purchases.purchasedProductIDs.isEmpty)
         XCTAssertFalse(entitlements.hasPremium)
+    }
+
+    // MARK: Purchases completed outside purchase(_:) — Transaction.updates
+
+    /// Waits (bounded) for PurchaseManager itself to reach `expected` — no
+    /// manual refresh, so only its Transaction.updates listener can get it there.
+    private func waitForPurchaseManager(toHold expected: Set<String>, timeout: Duration = .seconds(15)) async {
+        let clock = ContinuousClock()
+        let deadline = clock.now + timeout
+        while clock.now < deadline, purchases.purchasedProductIDs != expected {
+            try? await Task.sleep(for: .milliseconds(100))
+        }
+    }
+
+    func testAPurchaseMadeElsewhereArrivesThroughTransactionUpdates() async throws {
+        // A purchase the app did not initiate — another device, a promoted
+        // in-app purchase, a family-shared Lifetime — only reaches the app
+        // through Transaction.updates.
+        let session = try XCTUnwrap(self.session)
+        _ = try await session.buyProduct(identifier: Self.lifetime)
+
+        await waitForPurchaseManager(toHold: [Self.lifetime])
+
+        XCTAssertEqual(purchases.purchasedProductIDs, [Self.lifetime])
+        XCTAssertTrue(entitlements.hasPremium)
+    }
+
+    func testAnInterruptedPurchaseIsGrantedOnceResolved() async throws {
+        // An interrupted purchase (terms to accept, payment to fix) fails at
+        // purchase(_:) and completes later, after the customer resolves it —
+        // delivered through Transaction.updates, not the original call.
+        let session = try XCTUnwrap(self.session)
+        try await offMain { session.interruptedPurchasesEnabled = true }
+
+        let product = try await product(Self.yearly)
+        try? await purchases.purchase(product)
+        let id = try await transactionID(for: Self.yearly)
+        // StoreKit may already have resolved it with dialogs disabled.
+        try? await offMain { try session.resolveIssueForTransaction(identifier: id) }
+
+        await waitForPurchaseManager(toHold: [Self.yearly])
+
+        XCTAssertEqual(purchases.purchasedProductIDs, [Self.yearly])
+        XCTAssertTrue(entitlements.hasPremium)
     }
 
     // MARK: EntitlementManager.verifyEntitlements
