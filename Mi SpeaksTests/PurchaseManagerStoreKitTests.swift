@@ -1,0 +1,289 @@
+//
+//  PurchaseManagerStoreKitTests.swift
+//  Mi SpeaksTests
+//
+//  PurchaseManager and EntitlementManager against a real StoreKit test
+//  session driven by the app's own "Mi Speaks.storekit" configuration — the
+//  same three products App Store Connect sells (monthly and yearly
+//  subscriptions with a free week, and Lifetime). Unlike PurchaseManagerTests
+//  (initial-state checks), these buy, refund, expire and approve real
+//  StoreKit transactions and assert what Premium does in response.
+//
+//  Hermetic: SKTestSession is local to the simulator, never touches the App
+//  Store, and every test starts and ends with an empty transaction history.
+//
+
+import StoreKit
+import StoreKitTest
+import XCTest
+@testable import Mi_Speaks
+
+@MainActor
+final class PurchaseManagerStoreKitTests: XCTestCase {
+
+    nonisolated private static let monthly = "Mi_Speaks.Premium_Monthly"
+    nonisolated private static let yearly = "Mi_Speaks.Premium_Yearly"
+    nonisolated private static let lifetime = "Mi_Speaks.Premium_Lifetime"
+
+    private var session: SKTestSession!
+    private var entitlements: EntitlementManager!
+    private var purchases: PurchaseManager!
+    private var savedPremium: Any?
+
+    override func setUp() async throws {
+        try await super.setUp()
+        savedPremium = EntitlementManager.userDefaults.object(forKey: "hasPremium")
+        let session = try SKTestSession(configurationFileNamed: "Mi Speaks")
+        try await offMain {
+            session.resetToDefaultState()
+            session.disableDialogs = true
+            session.clearTransactions()
+        }
+        self.session = session
+        await waitForStoreKit(toReport: [])
+
+        entitlements = EntitlementManager()
+        entitlements.hasPremium = false
+        purchases = PurchaseManager(entitlementManager: entitlements)
+    }
+
+    override func tearDown() async throws {
+        if let session {
+            try? await offMain {
+                session.clearTransactions()
+                session.resetToDefaultState()
+            }
+        }
+        purchases = nil
+        entitlements = nil
+        session = nil
+        if let savedPremium {
+            EntitlementManager.userDefaults.set(savedPremium, forKey: "hasPremium")
+        } else {
+            EntitlementManager.userDefaults.removeObject(forKey: "hasPremium")
+        }
+        try await super.tearDown()
+    }
+
+    // MARK: Helpers
+
+    private func product(_ id: String) async throws -> Product {
+        try await purchases.loadProducts()
+        return try XCTUnwrap(purchases.products.first { $0.id == id }, "\(id) missing from the configuration")
+    }
+
+    /// SKTestSession's mutators are synchronous calls into the StoreKit
+    /// daemon; made on the main actor they stalled the test host, so they run
+    /// off it.
+    private func offMain<T: Sendable>(_ body: @escaping @Sendable () throws -> T) async throws -> T {
+        try await Task.detached { try body() }.value
+    }
+
+    private func transactionID(for productID: String) async throws -> UInt {
+        let session = try XCTUnwrap(self.session)
+        let id = try await offMain {
+            session.allTransactions().last(where: { $0.productIdentifier == productID })?.identifier
+        }
+        return try XCTUnwrap(id, "no test transaction for \(productID)")
+    }
+
+    private func refund(_ productID: String) async throws {
+        let id = try await transactionID(for: productID)
+        let session = try XCTUnwrap(self.session)
+        try await offMain { try session.refundTransaction(identifier: id) }
+    }
+
+    /// Product IDs StoreKit itself currently reports as entitled, unrevoked.
+    private nonisolated static func liveEntitlements() async -> Set<String> {
+        var ids = Set<String>()
+        for await result in Transaction.currentEntitlements {
+            if case .verified(let transaction) = result, transaction.revocationDate == nil {
+                ids.insert(transaction.productID)
+            }
+        }
+        return ids
+    }
+
+    /// The StoreKit daemon applies session changes (purchases, refunds,
+    /// expiry, Ask to Buy approval) asynchronously. Wait — bounded, polling a
+    /// condition rather than sleeping a fixed time — until StoreKit reflects
+    /// the change; the assertions that follow are about what the code under
+    /// test does with it.
+    private func waitForStoreKit(toReport expected: Set<String>, timeout: Duration = .seconds(15)) async {
+        let clock = ContinuousClock()
+        let deadline = clock.now + timeout
+        while clock.now < deadline {
+            if await Self.liveEntitlements() == expected { return }
+            try? await Task.sleep(for: .milliseconds(100))
+        }
+    }
+
+    private func buy(_ id: String) async throws {
+        try await purchases.purchase(try await product(id))
+    }
+
+    // MARK: Products
+
+    func testLoadProductsReturnsTheThreeConfiguredProductsCheapestFirst() async throws {
+        try await purchases.loadProducts()
+
+        XCTAssertEqual(purchases.products.map(\.id), [Self.monthly, Self.yearly, Self.lifetime],
+                       "the paywall lists products in ascending price order")
+        let prices = purchases.products.map(\.price)
+        XCTAssertEqual(prices, prices.sorted())
+
+        let monthly = try XCTUnwrap(purchases.products.first)
+        XCTAssertEqual(monthly.type, .autoRenewable)
+        XCTAssertEqual(monthly.subscription?.subscriptionPeriod.unit, .month)
+        XCTAssertEqual(monthly.subscription?.introductoryOffer?.paymentMode, .freeTrial,
+                       "the subscriptions advertise a free trial")
+        XCTAssertEqual(monthly.subscription?.introductoryOffer?.period.unit, .week)
+
+        let yearly = purchases.products[1]
+        XCTAssertEqual(yearly.subscription?.subscriptionPeriod.unit, .year)
+        XCTAssertEqual(yearly.subscription?.introductoryOffer?.paymentMode, .freeTrial)
+
+        let lifetime = try XCTUnwrap(purchases.products.last)
+        XCTAssertEqual(lifetime.type, .nonConsumable)
+    }
+
+    func testLoadProductsIsLoadedOnce() async throws {
+        try await purchases.loadProducts()
+        let first = purchases.products.map(\.id)
+        try await purchases.loadProducts()
+        XCTAssertEqual(purchases.products.map(\.id), first)
+        XCTAssertEqual(purchases.products.count, 3)
+    }
+
+    // MARK: Buying
+
+    func testBuyingTheMonthlySubscriptionGrantsPremium() async throws {
+        try await buy(Self.monthly)
+
+        XCTAssertEqual(purchases.purchasedProductIDs, [Self.monthly])
+        XCTAssertTrue(entitlements.hasPremium)
+        XCTAssertTrue(EntitlementManager.userDefaults.bool(forKey: "hasPremium"),
+                      "the flag the intents, widget and Ari bridge read must be set too")
+    }
+
+    func testBuyingTheYearlySubscriptionGrantsPremium() async throws {
+        try await buy(Self.yearly)
+
+        XCTAssertEqual(purchases.purchasedProductIDs, [Self.yearly])
+        XCTAssertTrue(entitlements.hasPremium)
+    }
+
+    func testBuyingLifetimeGrantsPremium() async throws {
+        try await buy(Self.lifetime)
+
+        XCTAssertEqual(purchases.purchasedProductIDs, [Self.lifetime])
+        XCTAssertTrue(entitlements.hasPremium)
+    }
+
+    // MARK: Losing it again
+
+    func testARefundedPurchaseRemovesPremium() async throws {
+        try await buy(Self.lifetime)
+        XCTAssertTrue(entitlements.hasPremium)
+
+        try await refund(Self.lifetime)
+        await waitForStoreKit(toReport: [])
+        await purchases.updatePurchasedProducts()
+
+        XCTAssertTrue(purchases.purchasedProductIDs.isEmpty, "a refunded purchase is no longer an entitlement")
+        XCTAssertFalse(entitlements.hasPremium)
+    }
+
+    func testAnExpiredSubscriptionRemovesPremium() async throws {
+        try await buy(Self.monthly)
+        XCTAssertTrue(entitlements.hasPremium)
+
+        let id = try await transactionID(for: Self.monthly)
+        let session = try XCTUnwrap(self.session)
+        try await offMain {
+            try session.disableAutoRenewForTransaction(identifier: id)
+            try session.expireSubscription(productIdentifier: Self.monthly)
+        }
+        await waitForStoreKit(toReport: [])
+        await purchases.updatePurchasedProducts()
+
+        XCTAssertFalse(purchases.purchasedProductIDs.contains(Self.monthly))
+        XCTAssertFalse(entitlements.hasPremium)
+    }
+
+    func testRefundingOneOfTwoPurchasesKeepsPremium() async throws {
+        try await buy(Self.monthly)
+        try await buy(Self.lifetime)
+        XCTAssertEqual(purchases.purchasedProductIDs, [Self.monthly, Self.lifetime])
+
+        try await refund(Self.monthly)
+        await waitForStoreKit(toReport: [Self.lifetime])
+        await purchases.updatePurchasedProducts()
+
+        XCTAssertEqual(purchases.purchasedProductIDs, [Self.lifetime])
+        XCTAssertTrue(entitlements.hasPremium, "Lifetime still stands")
+    }
+
+    // MARK: Purchases that do not complete
+
+    func testAskToBuyGrantsNothingUntilApproved() async throws {
+        let session = try XCTUnwrap(self.session)
+        try await offMain { session.askToBuyEnabled = true }
+
+        try await buy(Self.lifetime)
+
+        XCTAssertTrue(purchases.purchasedProductIDs.isEmpty, "a pending purchase is not an entitlement")
+        XCTAssertFalse(entitlements.hasPremium)
+
+        let pending = try await offMain {
+            session.allTransactions().first(where: { $0.pendingAskToBuyConfirmation })?.identifier
+        }
+        let pendingID = try XCTUnwrap(pending, "StoreKit recorded no pending Ask to Buy transaction")
+        try await offMain { try session.approveAskToBuyTransaction(identifier: pendingID) }
+        await waitForStoreKit(toReport: [Self.lifetime])
+        await purchases.updatePurchasedProducts()
+
+        XCTAssertEqual(purchases.purchasedProductIDs, [Self.lifetime])
+        XCTAssertTrue(entitlements.hasPremium)
+    }
+
+    func testAnInterruptedPurchaseGrantsNothing() async throws {
+        let session = try XCTUnwrap(self.session)
+        try await offMain { session.interruptedPurchasesEnabled = true }
+
+        // Whether StoreKit reports this as a throw or a non-success result,
+        // it must not unlock anything.
+        let product = try await product(Self.yearly)
+        try? await purchases.purchase(product)
+
+        XCTAssertTrue(purchases.purchasedProductIDs.isEmpty)
+        XCTAssertFalse(entitlements.hasPremium)
+    }
+
+    // MARK: EntitlementManager.verifyEntitlements
+
+    func testVerifyEntitlementsClearsATamperedFlagWithNoPurchase() async {
+        entitlements.hasPremium = true   // e.g. a hand-edited defaults file
+        await entitlements.verifyEntitlements()
+        XCTAssertFalse(entitlements.hasPremium, "the cached flag must be re-derived from StoreKit")
+    }
+
+    func testVerifyEntitlementsGrantsAnActivePurchase() async throws {
+        try await buy(Self.lifetime)
+        entitlements.hasPremium = false
+
+        await entitlements.verifyEntitlements()
+
+        XCTAssertTrue(entitlements.hasPremium)
+    }
+
+    func testVerifyEntitlementsIgnoresARefundedPurchase() async throws {
+        try await buy(Self.lifetime)
+        try await refund(Self.lifetime)
+        await waitForStoreKit(toReport: [])
+
+        await entitlements.verifyEntitlements()
+
+        XCTAssertFalse(entitlements.hasPremium)
+    }
+}
