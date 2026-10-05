@@ -61,7 +61,8 @@ enum AriNarrationBridge {
         guard url.scheme?.lowercased() == AppRouter.scheme,
               url.host?.lowercased() == "render" else { return false }
         let components = URLComponents(url: url, resolvingAgainstBaseURL: false)
-        guard let id = components?.queryItems?.first(where: { $0.name == "job" })?.value else {
+        guard let id = components?.queryItems?.first(where: { $0.name == "job" })?.value,
+              isValidJobID(id) else {
             return false
         }
         Task { await run(jobID: id) }
@@ -70,7 +71,22 @@ enum AriNarrationBridge {
 
     // MARK: Doing the work
 
+    /// A job id is spliced into file names inside the shared container, so it
+    /// must be a plain name: no separators, no `..`. Ari sends a UUID and
+    /// Scripture Alone a prefixed one; anything else is refused rather than
+    /// allowed to read or write outside `Ari/jobs` and `Ari/out`.
+    static func isValidJobID(_ id: String) -> Bool {
+        guard !id.isEmpty, id.count <= 128 else { return false }
+        return id.unicodeScalars.allSatisfy { scalar in
+            switch scalar {
+            case "a"..."z", "A"..."Z", "0"..."9", "-", "_": return true
+            default: return false
+            }
+        }
+    }
+
     static func run(jobID: String) async {
+        guard isValidJobID(jobID) else { return }
         guard let inbox, let output else { return }
 
         // Republished on every request, not only at launch. The list is built
