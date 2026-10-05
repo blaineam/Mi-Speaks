@@ -436,7 +436,9 @@ final class LibraryManagementUITests: XCTestCase {
         if attachPDF.exists || removePDF.exists {
             // iOS 27 no longer dismisses a context menu on a swipe; the next
             // tap — meant for Storage — was spent closing the menu instead.
-            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.9)).tap()
+            // Tap the Library title: inside the sheet on iPad too, where a
+            // tap far outside lands on the popover's dismiss region.
+            app.navigationBars["Library"].coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
         }
         XCTAssertTrue(attachPDF.waitForNonExistence(timeout: 5) && !removePDF.exists, "the menu closes")
 
