@@ -37,5 +37,8 @@ Local modifications
 3. The upstream KokoroCLI executable and Scripts/ (Python CoreML conversion)
    are not vendored.
 
+4. Misaki's NumberToWords bounds its small-number table lookups before
+   converting to Int, so cardinal/ordinal/year(Int64.min) no longer trap.
+
 Not modified: the MLX inference path, the ISTFTNet decoder, the prosody
 predictor, or Misaki's lexicons and G2P logic.

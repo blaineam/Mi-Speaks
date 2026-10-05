@@ -109,7 +109,9 @@ public enum NumberToWords {
     }
 
     private static func cardinalMagnitude(_ value: UInt64) -> String {
-        if let unit = units[Int(value)] {
+        // Bounded before converting: `Int(value)` traps for magnitudes above
+        // Int.max, which `cardinal(Int64.min)` reaches.
+        if value < 20, let unit = units[Int(value)] {
             return unit
         }
         if value < 100 {
@@ -134,7 +136,7 @@ public enum NumberToWords {
     }
 
     private static func ordinalMagnitude(_ value: UInt64) -> String {
-        if let direct = ordinalUnits[Int(value)] {
+        if value < 20, let direct = ordinalUnits[Int(value)] {
             return direct
         }
         if value < 100 {
