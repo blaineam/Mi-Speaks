@@ -21,10 +21,15 @@ class SpeechesManager: ObservableObject {
     private var isRestoring = false
     private var hasRestored = false
 
-    init() {
-        NSUbiquitousKeyValueStore.default.synchronize()
+    /// Where the library list syncs (iCloud KVS). Injectable so tests can
+    /// play "another device" without depending on the simulator's iCloud.
+    private let store: KeyValueSyncing
+
+    init(store: KeyValueSyncing = NSUbiquitousKeyValueStore.default) {
+        self.store = store
+        store.synchronize()
         UserDefaults.standard.synchronize()
-        if let data = NSUbiquitousKeyValueStore.default.data(forKey: "Mi-Speaks-Speeches") {
+        if let data = store.data(forKey: "Mi-Speaks-Speeches") {
             do {
                 self.speeches = try PropertyListDecoder().decode([Speech].self, from: data)
             } catch {
@@ -34,8 +39,8 @@ class SpeechesManager: ObservableObject {
         } else if let data = UserDefaults.standard.data(forKey: "Mi-Speaks-Speeches") {
             do {
                 self.speeches = try PropertyListDecoder().decode([Speech].self, from: data)
-                NSUbiquitousKeyValueStore.default.set(data, forKey: "Mi-Speaks-Speeches")
-                NSUbiquitousKeyValueStore.default.synchronize()
+                store.set(data, forKey: "Mi-Speaks-Speeches")
+                self.store.synchronize()
             } catch {
                 Swift.print(error)
                 self.speeches = []
@@ -175,7 +180,7 @@ class SpeechesManager: ObservableObject {
 
     /// Take in a library change made on another device.
     internal func applyCloudChange() {
-        if let data = NSUbiquitousKeyValueStore.default.data(forKey: "Mi-Speaks-Speeches") {
+        if let data = store.data(forKey: "Mi-Speaks-Speeches") {
             do {
                 self.speeches = try PropertyListDecoder().decode([Speech].self, from: data)
             } catch {
@@ -194,11 +199,11 @@ class SpeechesManager: ObservableObject {
 
         DispatchQueue.main.async {
             if let data = try? PropertyListEncoder().encode(self.speeches) {
-                NSUbiquitousKeyValueStore.default.set(data, forKey: "Mi-Speaks-Speeches")
-                NSUbiquitousKeyValueStore.default.synchronize()
+                self.store.set(data, forKey: "Mi-Speaks-Speeches")
+                self.store.synchronize()
                 self.objectWillChange.send()
             }
-            NSUbiquitousKeyValueStore.default.synchronize()
+            self.store.synchronize()
         }
     }
 

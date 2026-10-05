@@ -16,33 +16,27 @@ import XCTest
 final class SpeechesManagerCloudTests: XCTestCase {
 
     private static let key = "Mi-Speaks-Speeches"
-    private let kvs = NSUbiquitousKeyValueStore.default
-    private var savedLibrary: Data?
+    /// Stands in for iCloud KVS: what "another device" wrote.
+    private var kvs: MockKeyValueStore!
     private var manager: SpeechesManager!
     private var touchedProgress: [UUID] = []
 
     override func setUp() async throws {
         try await super.setUp()
-        savedLibrary = kvs.data(forKey: Self.key)
-        manager = SpeechesManager()
+        kvs = MockKeyValueStore()
+        manager = SpeechesManager(store: kvs)
     }
 
     override func tearDown() async throws {
         for id in touchedProgress { ProgressSyncStore.shared.remove(id: id) }
-        if let savedLibrary {
-            kvs.set(savedLibrary, forKey: Self.key)
-        } else {
-            kvs.removeObject(forKey: Self.key)
-        }
         manager = nil
+        kvs = nil
         try await super.tearDown()
     }
 
     /// Simulates another device writing the library.
     private func remoteLibrary(_ speeches: [Speech]) throws {
-        let data = try PropertyListEncoder().encode(speeches)
-        kvs.set(data, forKey: Self.key)
-        try XCTSkipUnless(kvs.data(forKey: Self.key) == data, "iCloud KVS is unavailable in this test host")
+        kvs.set(try PropertyListEncoder().encode(speeches), forKey: Self.key)
     }
 
     private func local(_ ids: [UUID]) -> [Speech] {
@@ -86,7 +80,7 @@ final class SpeechesManagerCloudTests: XCTestCase {
         try remoteLibrary([a])
         manager.applyCloudChange()
 
-        kvs.removeObject(forKey: Self.key)
+        kvs.set(nil, forKey: Self.key)
         manager.applyCloudChange()
 
         XCTAssertEqual(local([a.id]).map(\.id), [a.id])
@@ -114,6 +108,41 @@ final class SpeechesManagerCloudTests: XCTestCase {
         XCTAssertNil(ProgressSyncStore.shared.progress(for: speech.id),
                      "a deleted speech must not keep resurfacing its position on other devices")
         XCTAssertNil(ADadta.shared.string("Mi-Speaks-Speech-" + speech.id.uuidString), "the body is deleted too")
+    }
+
+    func testLocalChangesAreWrittenToTheSyncedLibrary() async throws {
+        let speech = manager.add(speech: "Written here, read on the iPad.")
+        defer { manager.remove(id: speech.id) }
+
+        // sync() hops to the main queue; let it run.
+        await Task.yield()
+        let expectation = expectation(description: "synced")
+        DispatchQueue.main.async { expectation.fulfill() }
+        await fulfillment(of: [expectation], timeout: 5)
+
+        let data = try XCTUnwrap(kvs.data(forKey: Self.key))
+        let synced = try PropertyListDecoder().decode([Speech].self, from: data)
+        XCTAssertTrue(synced.contains { $0.id == speech.id && $0.length == speech.length })
+        XCTAssertGreaterThan(kvs.synchronizeCount, 0)
+    }
+
+    func testALibraryOnlyInLocalDefaultsIsMigratedToTheSyncedStore() throws {
+        // Pre-iCloud installs kept the list in UserDefaults.standard.
+        let legacy = Speech(length: 77)
+        let key = Self.key
+        let saved = UserDefaults.standard.data(forKey: key)
+        defer {
+            if let saved { UserDefaults.standard.set(saved, forKey: key) }
+            else { UserDefaults.standard.removeObject(forKey: key) }
+        }
+        UserDefaults.standard.set(try PropertyListEncoder().encode([legacy]), forKey: key)
+
+        let fresh = MockKeyValueStore()
+        let migrated = SpeechesManager(store: fresh)
+
+        XCTAssertTrue(migrated.speeches.contains { $0.id == legacy.id })
+        let pushed = try XCTUnwrap(fresh.data(forKey: key), "the local library is pushed to iCloud")
+        XCTAssertEqual(try PropertyListDecoder().decode([Speech].self, from: pushed).map(\.id), [legacy.id])
     }
 
     func testUpdatingProgressOfAnUnknownSpeechNeverAddsOne() {

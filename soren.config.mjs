@@ -31,7 +31,9 @@ export default {
     //    a break here silently desyncs word highlighting everywhere), the mockable
     //    TTSRenderer, VoiceCatalog's locale/Personal-Voice gating, the App Intents
     //    surface, ProgressSyncStore's last-write-wins merge, the WatchSpeechStore
-    //    CloudKit mirror, and PurchaseManager/entitlement verification.
+    //    CloudKit mirror, PurchaseManager against a real SKTestSession, the Ari
+    //    narration bridge, the share extension's logic (ShareContent), intent
+    //    perform() premium gates, Watch Studio sync and the Misaki G2P package.
     unit: {
       type: 'xcodebuild-test',
       project: 'Mi Speaks.xcodeproj',
@@ -87,6 +89,36 @@ export default {
       extraArgs: ['-only-testing:Mi SpeaksUITests', '-parallel-testing-enabled', 'NO'],
       description: 'Mi SpeaksUITests (signed — App Group + iCloud entitlements)',
     },
+
+    // ── The unit suite again, on the shipped Mac platform: Mi Speaks runs on
+    //    Apple-silicon Macs as "Designed for iPad" (SUPPORTS_MAC_DESIGNED_FOR_
+    //    IPHONE_IPAD), which is the iOS binary on macOS — different file system
+    //    containers, no simulator, real Mac audio stack. No simulator boot.
+    //    Signed: an iOS app cannot launch on the Mac unsigned.
+    mac: {
+      type: 'xcodebuild-test',
+      platform: 'macos',
+      project: 'Mi Speaks.xcodeproj',
+      scheme: 'Mi Speaks',
+      destination: 'platform=macOS,variant=Designed for iPad,arch=arm64',
+      signing: { team: '8ZVSPZYSVF' },
+      extraArgs: ['-only-testing:Mi SpeaksTests', '-parallel-testing-enabled', 'NO'],
+      description: 'Mi SpeaksTests on the Mac (Designed for iPad, signed)',
+    },
+
+    // ── The UI suite on iPadOS: the reader, library and sheets in the iPad
+    //    size classes. Opt-in and slow (tagged 'ui'); run it on its own, never
+    //    alongside `ui`, so only one simulator is up at a time.
+    'ipad-ui': {
+      type: 'xcodebuild-test',
+      project: 'Mi Speaks.xcodeproj',
+      scheme: 'Mi Speaks',
+      destination: 'platform=iOS Simulator,name=iPad Pro 13-inch (M5),OS=latest',
+      signing: { team: '8ZVSPZYSVF' },
+      extraArgs: ['-only-testing:Mi SpeaksUITests', '-parallel-testing-enabled', 'NO'],
+      tags: ['ui'],
+      description: 'Mi SpeaksUITests on iPad Pro 13-inch (signed)',
+    },
   },
 
   // No separate build-only gate for the "Mi Speaks Share" / "Mi Speaks Widgets" /
@@ -95,7 +127,11 @@ export default {
   // "Mi Speaks" app and are copied in by its "Embed Foundation Extensions" /
   // "Embed Watch Content" phases, so building the `Mi Speaks` scheme already
   // compiles every one of them (the watch app against the watchOS simulator SDK).
-  // Build-only suites would re-compile them for no extra signal.
+  // Build-only suites would re-compile them for no extra signal. (Verified
+  // 2026-10-05: a `Mi Speaks` simulator build produces Debug-watchsimulator.)
+  // The watch's LOGIC (WatchPlayerModel, WatchSpeechStore, WatchStudioReceiver)
+  // is compiled into the app and runs in `unit` on the iPhone simulator; there
+  // is no watchOS test target, so nothing executes on a watchOS runtime.
 
   // Real migration surface: reading position and the speeches library are merged
   // last-write-wins across iPhone / iPad / Watch over iCloud KVS (ProgressSyncStore)
@@ -103,5 +139,5 @@ export default {
   // tests live in the unit target.
   migration: ['unit'],
 
-  release: { requireGreen: ['unit', 'ui', 'coverage'] },
+  release: { requireGreen: ['unit', 'ui', 'coverage', 'mac'] },
 };
