@@ -43,7 +43,7 @@ export default {
       description: 'Mi SpeaksTests — parser, TTS renderer, intents, sync, purchases',
     },
 
-    // ── The app-logic coverage ratchet (min 50%), and also the archive-time gate
+    // ── The app-logic coverage ratchet (min 58%), and also the archive-time gate
     //    (.local-ci.conf PREBUILD_CMD) — same script, one source of truth, so a drop
     //    is caught here rather than at archive time. It runs "Mi SpeaksTests" a
     //    second time with coverage on; that duplicate run is the price of the ratchet
@@ -64,7 +64,7 @@ export default {
     coverage: {
       type: 'cmd',
       cmd: './scripts/coverage-check.sh',
-      description: 'app-logic coverage ratchet (min 50%)',
+      description: 'app-logic coverage ratchet (min 58%)',
     },
 
     // ── The UI suite: real XCUITest assertions over the reader (sentence display,

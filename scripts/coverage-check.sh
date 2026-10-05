@@ -42,7 +42,9 @@ set -euo pipefail
 # comes from host-app singletons (SpeechesManager and friends) executing
 # during test-host launch. MIN sits at the worst observed run minus that
 # ~1% launch variance so the gate never flakes on noise.
-MIN_COVERAGE="${MIN_COVERAGE:-50}"
+# 2026-10-05: 59.41% after the coverage push (StoreKit, Ari bridge, share
+# extension, intents, cloud mirror, watch sync, Misaki…) → MIN 58.
+MIN_COVERAGE="${MIN_COVERAGE:-58}"
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 SCHEME="Mi Speaks"
