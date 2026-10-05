@@ -22,6 +22,15 @@ import CloudKit
 import CryptoKit
 import Foundation
 
+/// The slice of `CKDatabase` the mirror uses — a seam so tests can stand in
+/// for CloudKit and drive operations' completion blocks.
+protocol SpeechCloudDatabase: AnyObject, Sendable {
+    func add(_ operation: CKDatabaseOperation)
+    func record(for recordID: CKRecord.ID) async throws -> CKRecord
+}
+
+extension CKDatabase: SpeechCloudDatabase {}
+
 @MainActor
 final class SpeechCloudStore {
     static let shared = SpeechCloudStore()
@@ -40,9 +49,9 @@ final class SpeechCloudStore {
     static let mirrorBatchSize = 20
 
     /// Lazy so simply touching the singleton never spins up CloudKit.
-    private lazy var database: CKDatabase = injectedDatabase
+    private lazy var database: SpeechCloudDatabase = injectedDatabase
         ?? CKContainer(identifier: Self.containerIdentifier).privateCloudDatabase
-    private let injectedDatabase: CKDatabase?
+    private let injectedDatabase: SpeechCloudDatabase?
     private let defaults: UserDefaults
 
     /// Allows tests / previews to disable network traffic entirely.
@@ -53,7 +62,7 @@ final class SpeechCloudStore {
         return NSClassFromString("XCTestCase") != nil
     }
 
-    init(database: CKDatabase? = nil, isEnabled: Bool? = nil, defaults: UserDefaults = .standard) {
+    init(database: SpeechCloudDatabase? = nil, isEnabled: Bool? = nil, defaults: UserDefaults = .standard) {
         self.injectedDatabase = database
         self.isEnabled = isEnabled ?? !Self.isRunningTests
         self.defaults = defaults
