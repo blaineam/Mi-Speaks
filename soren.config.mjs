@@ -21,6 +21,15 @@
 
 import { fileURLToPath } from 'node:url';
 
+// MiSpeaksUITestsLaunchTests sets runsForEachTargetApplicationUIConfiguration,
+// which multiplies every test in the class by every appearance x orientation
+// x LOCALIZATION the app ships. Observed 2026-10-05: testColdLaunch alone ran
+// 455+ times over an hour without finishing, so `ui` had never completed under
+// Soren. The class is skipped by the UI suites (it asserts little beyond
+// app.exists; launch performance stays covered by
+// MiSpeaksUITests.testLaunchPerformance); run it from Xcode when wanted.
+const LAUNCH_TESTS = 'Mi SpeaksUITests/MiSpeaksUITestsLaunchTests';
+
 export default {
   name: 'Mi Speaks',
   root: fileURLToPath(new URL('.', import.meta.url)),
@@ -86,7 +95,7 @@ export default {
       scheme: 'Mi Speaks',
       destination: 'platform=iOS Simulator,name=iPhone 17 Pro Max,OS=latest',
       signing: { team: '8ZVSPZYSVF' },
-      extraArgs: ['-only-testing:Mi SpeaksUITests', '-parallel-testing-enabled', 'NO'],
+      extraArgs: ['-only-testing:Mi SpeaksUITests', `-skip-testing:${LAUNCH_TESTS}`, '-parallel-testing-enabled', 'NO'],
       description: 'Mi SpeaksUITests (signed — App Group + iCloud entitlements)',
     },
 
@@ -121,7 +130,7 @@ export default {
       scheme: 'Mi Speaks',
       destination: 'platform=iOS Simulator,name=iPad Pro 13-inch (M5),OS=latest',
       signing: { team: '8ZVSPZYSVF' },
-      extraArgs: ['-only-testing:Mi SpeaksUITests', '-parallel-testing-enabled', 'NO'],
+      extraArgs: ['-only-testing:Mi SpeaksUITests', `-skip-testing:${LAUNCH_TESTS}`, '-parallel-testing-enabled', 'NO'],
       tags: ['ui'],
       description: 'Mi SpeaksUITests on iPad Pro 13-inch (signed)',
     },

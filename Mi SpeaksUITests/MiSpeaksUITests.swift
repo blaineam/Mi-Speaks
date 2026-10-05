@@ -433,6 +433,12 @@ final class LibraryManagementUITests: XCTestCase {
         XCTAssertTrue(attachPDF.waitForExistence(timeout: 5) || removePDF.exists, "the menu manages the PDF")
         attach(app, "context-menu")
         app.swipeDown()
+        if attachPDF.exists || removePDF.exists {
+            // iOS 27 no longer dismisses a context menu on a swipe; the next
+            // tap — meant for Storage — was spent closing the menu instead.
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.9)).tap()
+        }
+        XCTAssertTrue(attachPDF.waitForNonExistence(timeout: 5) && !removePDF.exists, "the menu closes")
 
         app.buttons["Storage"].tap()
         XCTAssertTrue(app.navigationBars["Storage"].waitForExistence(timeout: 5))
