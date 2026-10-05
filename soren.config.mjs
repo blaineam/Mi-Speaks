@@ -90,20 +90,26 @@ export default {
       description: 'Mi SpeaksUITests (signed — App Group + iCloud entitlements)',
     },
 
-    // ── The unit suite again, on the shipped Mac platform: Mi Speaks runs on
-    //    Apple-silicon Macs as "Designed for iPad" (SUPPORTS_MAC_DESIGNED_FOR_
-    //    IPHONE_IPAD), which is the iOS binary on macOS — different file system
-    //    containers, no simulator, real Mac audio stack. No simulator boot.
-    //    Signed: an iOS app cannot launch on the Mac unsigned.
+    // ── The shipped Mac platform: Mi Speaks runs on Apple-silicon Macs as
+    //    "Designed for iPad" (SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD). BUILD-ONLY,
+    //    deliberately. A Designed-for-iPad test host is the iOS binary under the
+    //    SAME bundle id, App Group (group.com.blaineam.Mi-Speaks) and iCloud
+    //    containers as the owner's installed Mi Speaks on this Mac — and unlike
+    //    the simulator, the Mac is signed into iCloud, so the unit suite's
+    //    library/KVS/premium-flag writes would land in real data and sync to the
+    //    owner's iPhone (the Haven Mac-capture incident, 2026-09-24). Tried as a
+    //    test run on 2026-10-05: the runner also hung before connecting. So this
+    //    gate proves the app and its extensions compile and
+    //    sign for the Mac destination; the logic itself runs in `unit`.
     mac: {
       type: 'xcodebuild-test',
+      action: 'build',
       platform: 'macos',
       project: 'Mi Speaks.xcodeproj',
       scheme: 'Mi Speaks',
       destination: 'platform=macOS,variant=Designed for iPad,arch=arm64',
       signing: { team: '8ZVSPZYSVF' },
-      extraArgs: ['-only-testing:Mi SpeaksTests', '-parallel-testing-enabled', 'NO'],
-      description: 'Mi SpeaksTests on the Mac (Designed for iPad, signed)',
+      description: 'build for the Mac (Designed for iPad, signed) — no test run, see note',
     },
 
     // ── The UI suite on iPadOS: the reader, library and sheets in the iPad
