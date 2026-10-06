@@ -25,6 +25,16 @@
 #     VC; its decisions and text handling live in Mi Speaks Share/
 #     ShareContent.swift (compiled into the test bundle and gated) and its
 #     file import in Utilities/Preparations.swift (gated)
+#   - the Kokoro package's MLX-bound model code (Sources/Kokoro/KModel.swift,
+#     VoiceLoader.swift, NN/*): neural inference on MLX, which aborts in the
+#     iOS Simulator, so the simulator-hosted suite can never execute it (1,370
+#     lines at 0%). Kokoro's plain-Swift files (KokoroConfig, VoiceDownloader,
+#     AudioWriter, WeightConverter) still COUNT, at 0% until they get tests.
+#     Before this exclusion the gate read 55.96% against MIN 58 on 2026-10-05
+#     with no test lost: 6,312/10,546 app lines (59.9%) + Misaki 84% + Kokoro
+#     0/1,621. With it: 62.07%. (The Kokoro target is not in every report —
+#     an incremental build can leave it out — and without it the gate reads
+#     ~63.3%; its plain files are ~1.3 points of that swing.)
 #   - generated code (*/DerivedSources/*, *GeneratedAssetSymbols*)
 #   - previews: no standalone preview files exist; #Preview blocks inside
 #     retained logic files still count against coverage (acceptable noise)
@@ -169,6 +179,9 @@ EXCLUDE = [
     "*/Mi Speaks Watch/MiSpeaksWatchApp.swift",
     "*/Mi Speaks Share/ShareViewController.swift",
     "*/DerivedSources/*", "*GeneratedAssetSymbols*",
+    "*/Packages/Kokoro/Sources/Kokoro/KModel.swift",
+    "*/Packages/Kokoro/Sources/Kokoro/VoiceLoader.swift",
+    "*/Packages/Kokoro/Sources/Kokoro/NN/*",
 ]
 files = {}
 for t in d["targets"]:

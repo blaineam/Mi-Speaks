@@ -20,14 +20,44 @@
 // "Mach error -308 (ipc/mig) server died" before a single test runs.
 
 import { fileURLToPath } from 'node:url';
+import { execFileSync } from 'node:child_process';
+
+// DEDICATED UI SIMULATORS. The default "iPhone 17 Pro Max" / "iPad Pro 13-inch
+// (M5)" devices are shared by every app's suites, and several agents (and Hopps)
+// run UI suites at once; a Mi Speaks launch-test run left orphaned on the shared
+// iPhone rotated it to landscape under Luma's UI suite (2026-10-05). The UI suites
+// here run on simulators only Mi Speaks uses, created on first use on the newest
+// iOS runtime and shut down afterwards (`shutdownSimulator`).
+function dedicatedSimulator(name, deviceType) {
+  try {
+    const list = (...a) => JSON.parse(execFileSync('xcrun', ['simctl', 'list', ...a, '--json'], { encoding: 'utf8' }));
+    for (const devs of Object.values(list('devices').devices)) {
+      const hit = devs.find((d) => d.name === name && d.isAvailable);
+      if (hit) return `platform=iOS Simulator,id=${hit.udid}`;
+    }
+    const runtime = list('runtimes').runtimes
+      .filter((r) => r.platform === 'iOS' && r.isAvailable)
+      .sort((x, y) => x.version.localeCompare(y.version, undefined, { numeric: true }))
+      .pop();
+    if (runtime) {
+      const udid = execFileSync('xcrun', ['simctl', 'create', name, deviceType, runtime.identifier], { encoding: 'utf8' }).trim();
+      return `platform=iOS Simulator,id=${udid}`;
+    }
+  } catch { /* no simctl on this host — fall through */ }
+  return null;
+}
 
 // MiSpeaksUITestsLaunchTests sets runsForEachTargetApplicationUIConfiguration,
 // which multiplies every test in the class by every appearance x orientation
 // x LOCALIZATION the app ships. Observed 2026-10-05: testColdLaunch alone ran
 // 455+ times over an hour without finishing, so `ui` had never completed under
-// Soren. The class is skipped by the UI suites (it asserts little beyond
-// app.exists; launch performance stays covered by
-// MiSpeaksUITests.testLaunchPerformance); run it from Xcode when wanted.
+// Soren. That class now holds only the per-configuration launch screenshot and
+// is skipped by the UI suites (launch performance stays covered by
+// MiSpeaksUITests.testLaunchPerformance); run it from Xcode when wanted. The
+// launch BEHAVIOUR checks (cold, warm, repeated, both orientations) moved to
+// MiSpeaksLaunchBehaviourTests, which runs once per pass and is in the gate.
+// A run killed mid-class also leaves an orphaned xcodebuild driving the shared
+// iPhone 17 Pro Max in landscape — it broke Luma's UI suite the same day.
 const LAUNCH_TESTS = 'Mi SpeaksUITests/MiSpeaksUITestsLaunchTests';
 
 export default {
@@ -93,7 +123,9 @@ export default {
       type: 'xcodebuild-test',
       project: 'Mi Speaks.xcodeproj',
       scheme: 'Mi Speaks',
-      destination: 'platform=iOS Simulator,name=iPhone 17 Pro Max,OS=latest',
+      destination: dedicatedSimulator('Mi Speaks UI iPhone 17 Pro Max', 'com.apple.CoreSimulator.SimDeviceType.iPhone-17-Pro-Max')
+        ?? 'platform=iOS Simulator,name=iPhone 17 Pro Max,OS=latest',
+      shutdownSimulator: true,
       signing: { team: '8ZVSPZYSVF' },
       extraArgs: ['-only-testing:Mi SpeaksUITests', `-skip-testing:${LAUNCH_TESTS}`, '-parallel-testing-enabled', 'NO'],
       description: 'Mi SpeaksUITests (signed — App Group + iCloud entitlements)',
@@ -128,7 +160,9 @@ export default {
       type: 'xcodebuild-test',
       project: 'Mi Speaks.xcodeproj',
       scheme: 'Mi Speaks',
-      destination: 'platform=iOS Simulator,name=iPad Pro 13-inch (M5),OS=latest',
+      destination: dedicatedSimulator('Mi Speaks UI iPad Pro 13-inch (M5)', 'com.apple.CoreSimulator.SimDeviceType.iPad-Pro-13-inch-M5-12GB')
+        ?? 'platform=iOS Simulator,name=iPad Pro 13-inch (M5),OS=latest',
+      shutdownSimulator: true,
       signing: { team: '8ZVSPZYSVF' },
       extraArgs: ['-only-testing:Mi SpeaksUITests', `-skip-testing:${LAUNCH_TESTS}`, '-parallel-testing-enabled', 'NO'],
       tags: ['ui'],
