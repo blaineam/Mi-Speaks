@@ -136,6 +136,17 @@ final class IntentEntitiesTests: XCTestCase {
         try? SettingsCatalog.apply("1", to: .playbackSpeed)
     }
 
+    /// Two significant digits ("%.2g") reported 1.25 as "1.2" and 1.75 as
+    /// "1.8" — here, in the Set Speed dialog and on the reader's speed menu.
+    @MainActor
+    func testPlaybackSpeedIsReportedExactly() throws {
+        defer { try? SettingsCatalog.apply("1", to: .playbackSpeed) }
+        for (input, expected) in [("1.25", "1.25"), ("1.75", "1.75"), ("0.75", "0.75"), ("2", "2"), ("0.5", "0.5")] {
+            try SettingsCatalog.apply(input, to: .playbackSpeed)
+            XCTAssertEqual(try SettingsCatalog.currentValue(of: .playbackSpeed), expected)
+        }
+    }
+
     @MainActor
     func testTurboModeParsesBooleans() throws {
         try SettingsCatalog.apply("on", to: .turboMode)

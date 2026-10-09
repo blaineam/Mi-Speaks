@@ -50,7 +50,7 @@ enum SettingsCatalog {
         }
         switch setting {
         case .playbackSpeed:
-            return String(format: "%.2g", SpeakEasy.shared.playbackSpeed)
+            return String(format: "%g", SpeakEasy.shared.playbackSpeed)
         case .turboMode:
             return SpeakEasy.shared.turbo ? "on" : "off"
         case .selectedVoice:

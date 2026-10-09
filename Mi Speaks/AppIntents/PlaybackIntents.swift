@@ -166,6 +166,6 @@ struct SetSpeedIntent: AppIntent {
         let engine = SpeakEasy.shared
         engine.turbo = false
         engine.playbackSpeed = Float(speed)
-        return .result(dialog: "Playback speed set to \(String(format: "%.2g", speed))x.")
+        return .result(dialog: "Playback speed set to \(String(format: "%g", speed))x.")
     }
 }

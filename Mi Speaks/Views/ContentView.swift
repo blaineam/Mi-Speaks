@@ -409,7 +409,9 @@ struct ContentView: View {
                                 spek.turbo = false
                             }) {
                                 HStack {
-                                    Text("\(speed, specifier: "%.2g")x")
+                                    // %g, not %.2g: two significant digits
+                                    // labelled 1.25 "1.2x" and 1.75 "1.8x".
+                                    Text("\(speed, specifier: "%g")x")
                                     if spek.playbackSpeed == speed && !spek.turbo {
                                         Image(systemName: "checkmark")
                                     }
@@ -448,7 +450,7 @@ struct ContentView: View {
                         if spek.turbo {
                             Image(systemName: "bolt.fill")
                         } else if spek.playbackSpeed != 1.0 {
-                            Text("\(spek.playbackSpeed, specifier: "%.2g")x")
+                            Text("\(spek.playbackSpeed, specifier: "%g")x")
                                 .font(.body)
                         } else {
                             Image(systemName: "gauge")

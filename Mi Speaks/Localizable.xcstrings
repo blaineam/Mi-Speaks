@@ -1,54 +1,54 @@
 {
   "sourceLanguage": "en",
   "strings": {
-    "%.2gx": {
+    "%gx": {
       "localizations": {
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "%.2gx"
+            "value": "%gx"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "%.2gx"
+            "value": "%gx"
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "%.2gx"
+            "value": "%gx"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "%.2gx"
+            "value": "%gx"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "%.2gx"
+            "value": "%gx"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "%.2gx"
+            "value": "%gx"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "%.2gx"
+            "value": "%gx"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "%.2gx"
+            "value": "%gx"
           }
         }
       }
