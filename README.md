@@ -114,6 +114,7 @@ grows without limit.
 - **Mi Speaks Widgets** — WidgetKit extension
 - **Mi Speaks Watch** — watchOS 26 app (embedded, runs independently)
 - **Mi SpeaksTests / Mi SpeaksUITests** — unit and UI tests
+- **Mi Speaks WatchUITests** — watch UI tests (shared scheme "Mi Speaks Watch")
 
 `Localizable.xcstrings` is a member of the app, Widgets and Watch targets. Each
 is a separate bundle, so a target left out of that membership resolves nothing
@@ -134,5 +135,16 @@ xcodebuild test -project "Mi Speaks.xcodeproj" -scheme "Mi Speaks" \
 
 Tests are hermetic: speech synthesis, Spotlight, iCloud KVS, and CloudKit are
 mocked or disabled under XCTest.
+
+The UI suites launch the app with `-UITestMode` (DEBUG builds only; see
+`Mi Speaks/Utilities/UITestMode.swift`): the library lives in a throwaway
+defaults suite and temp folder seeded from a fixture (`-UITestFixture
+empty|default|full|book`), nothing reaches iCloud, CloudKit, StoreKit or the
+watch, speech is muted and animations are off. `-UITestPremium`,
+`-UITestStudio`, `-UITestVoiceBanner 1|0`, `-UITestVoice` and
+`-UITestOpenSpeech <uuid>` set up the rest. The watch app takes the same
+`-UITestMode` over its screenshot demo library. The Soren suites (`ui`,
+`ipad-ui`, `watch-ui`, and `all-iphone` for the merged unit + UI coverage)
+run them on dedicated simulators.
 
 See [CHANGELOG.md](CHANGELOG.md) for release notes.
