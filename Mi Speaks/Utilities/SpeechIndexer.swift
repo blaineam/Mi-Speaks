@@ -73,9 +73,20 @@ final class SpeechIndexer {
             self.index = index
         } else if NSClassFromString("XCTestCase") != nil {
             self.index = NoOpSearchableIndex()
+        } else if Self.isUITest {
+            // UI tests seed fixtures; keep them out of Spotlight too.
+            self.index = NoOpSearchableIndex()
         } else {
             self.index = CSSearchableIndex.default()
         }
+    }
+
+    private static var isUITest: Bool {
+        #if DEBUG
+        return UITestMode.isActive
+        #else
+        return false
+        #endif
     }
 
     static func title(for text: String) -> String {

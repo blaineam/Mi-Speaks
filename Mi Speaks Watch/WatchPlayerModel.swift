@@ -413,6 +413,7 @@ final class RenderedSpeechSynthesizer: NSObject, @preconcurrency SpeakingSynthes
     ) {
         do {
             let avPlayer = try AVAudioPlayer(contentsOf: fileURL)
+            if WatchScreenshotMode.isUITest { avPlayer.volume = 0 }   // silent UI tests
             avPlayer.delegate = self
             if rate != 1 {
                 avPlayer.enableRate = true

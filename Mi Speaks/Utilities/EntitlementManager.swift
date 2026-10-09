@@ -10,7 +10,12 @@ import StoreKit
 
 @MainActor
 class EntitlementManager: ObservableObject {
-    nonisolated(unsafe) static let userDefaults = UserDefaults(suiteName: "group.com.blaineam.Mi-Speaks")!
+    nonisolated(unsafe) static let userDefaults: UserDefaults = {
+        #if DEBUG
+        if UITestMode.isActive { return UITestMode.defaults }
+        #endif
+        return UserDefaults(suiteName: "group.com.blaineam.Mi-Speaks")!
+    }()
 
     @AppStorage("hasPremium", store: userDefaults)
     var hasPremium: Bool = false
@@ -19,6 +24,13 @@ class EntitlementManager: ObservableObject {
     /// Call this at app launch and before gating premium features to ensure
     /// the cached hasPremium bool hasn't been tampered with.
     func verifyEntitlements() async {
+        #if DEBUG
+        // UI tests: the staged entitlement is the answer; StoreKit is never asked.
+        if UITestMode.isActive {
+            self.hasPremium = UITestMode.grantsPremium
+            return
+        }
+        #endif
         // Gated App Store screenshot flow: keep the staged entitlement rather
         // than clearing it from a simulator with no purchases. Simulator-only
         // — see ScreenshotMode.grantsPremium.

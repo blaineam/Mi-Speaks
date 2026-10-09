@@ -134,6 +134,9 @@ enum StudioVoiceStore {
     /// must not be evicted under disk pressure. Excluded from backup so it
     /// never lands in the user's iCloud or iTunes backup.
     static var root: URL {
+        #if DEBUG
+        if UITestMode.isActive { return UITestMode.studioVoicesDirectory }
+        #endif
         let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
         return base.appendingPathComponent("StudioVoices", isDirectory: true)
     }

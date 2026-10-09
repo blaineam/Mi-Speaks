@@ -67,7 +67,17 @@ enum LastReadStore {
     static let appGroupID = "group.com.blaineam.Mi-Speaks"
     static let key = "MiSpeaks.LastRead"
 
+    #if DEBUG
+    /// Set by the app's UI-test mode so the widget snapshot stays out of the
+    /// real App Group. This file is also compiled into the widget, which
+    /// never sets it.
+    nonisolated(unsafe) static var defaultsOverride: UserDefaults?
+    #endif
+
     static func defaults() -> UserDefaults? {
+        #if DEBUG
+        if let defaultsOverride { return defaultsOverride }
+        #endif
         return UserDefaults(suiteName: appGroupID)
     }
 

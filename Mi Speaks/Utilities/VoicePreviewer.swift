@@ -43,6 +43,13 @@ final class VoicePreviewer: ObservableObject {
         stop()
         let utterance = AVSpeechUtterance(string: Self.sampleText(forVoiceNamed: name))
         utterance.voice = voice
+        #if DEBUG
+        #if os(iOS)
+        if UITestMode.isActive { utterance.volume = 0 }   // silent UI tests
+        #else
+        if WatchScreenshotMode.isUITest { utterance.volume = 0 }
+        #endif
+        #endif
         isPreviewing = true
         synthesizer.speak(utterance)
     }

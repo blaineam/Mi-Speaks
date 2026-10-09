@@ -105,6 +105,9 @@ final class StudioVoiceLab: ObservableObject {
             try AVAudioSession.sharedInstance().setCategory(.playback, mode: .spokenAudio)
             try AVAudioSession.sharedInstance().setActive(true)
             let player = try AVAudioPlayer(contentsOf: clip.url)
+            #if DEBUG
+            if UITestMode.isActive { player.volume = 0 }   // silent UI tests
+            #endif
             player.prepareToPlay()
             self.player = player
             isPlaying = true
@@ -230,6 +233,7 @@ struct StudioVoiceLabView: View {
                     .foregroundStyle(.secondary)
                 Button("Download voice model") { installer.install() }
                     .buttonStyle(.borderedProminent)
+                    .accessibilityIdentifier("lab.install")
             case let .failed(message):
                 Label(message, systemImage: "exclamationmark.triangle.fill")
                     .font(.footnote)
@@ -240,6 +244,7 @@ struct StudioVoiceLabView: View {
                 Text("This is the simulator — MLX cannot create a Metal device here, so the system synthesizer is standing in for the neural one. The buffer, timings and playback are real; only the voice is not.")
                     .font(.caption)
                     .foregroundStyle(.orange)
+                    .accessibilityIdentifier("lab.simulatorNote")
             }
         }
     }
@@ -255,6 +260,7 @@ struct StudioVoiceLabView: View {
                     lab.isPlaying ? lab.stop() : lab.start()
                 }
                 .buttonStyle(.borderedProminent)
+                .accessibilityIdentifier("lab.playStop")
                 Spacer()
                 Text(String(format: "buffered %.0fs", lab.bufferedSeconds))
                     .font(.caption2.monospaced())

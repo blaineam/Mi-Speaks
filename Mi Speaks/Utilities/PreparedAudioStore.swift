@@ -50,7 +50,10 @@ enum PreparedAudioStore {
     }
 
     static var root: URL {
-        FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+        #if DEBUG
+        if UITestMode.isActive { return UITestMode.preparedAudioDirectory }
+        #endif
+        return FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("PreparedAudio", isDirectory: true)
     }
 

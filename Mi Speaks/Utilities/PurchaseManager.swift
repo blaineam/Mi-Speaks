@@ -29,6 +29,9 @@ class PurchaseManager: NSObject, ObservableObject {
     init(entitlementManager: EntitlementManager) {
         self.entitlementManager = entitlementManager
         super.init()
+        #if DEBUG
+        if UITestMode.isActive { return }   // no StoreKit in UI tests
+        #endif
         self.updates = observeTransactionUpdates()
     }
 
@@ -69,6 +72,12 @@ class PurchaseManager: NSObject, ObservableObject {
     }
 
     func updatePurchasedProducts() async {
+        #if DEBUG
+        if UITestMode.isActive {
+            self.entitlementManager.hasPremium = UITestMode.grantsPremium
+            return
+        }
+        #endif
         // Clear the set first so expired subscriptions that no longer appear
         // in currentEntitlements are properly removed.
         var activeProductIDs = Set<String>()

@@ -154,6 +154,7 @@ struct WatchPlayerView: View {
                     Image(systemName: "slider.horizontal.3")
                 }
                 .accessibilityLabel("Playback settings")
+                .accessibilityIdentifier("watch.player.settings")
             }
             ToolbarItemGroup(placement: .bottomBar) {
                 Button {
@@ -162,6 +163,7 @@ struct WatchPlayerView: View {
                     Image(systemName: "backward.fill")
                 }
                 .accessibilityLabel("Previous sentence")
+                .accessibilityIdentifier("watch.player.back")
 
                 Button {
                     if player.isSpeaking {
@@ -176,6 +178,8 @@ struct WatchPlayerView: View {
                 .buttonStyle(.borderedProminent)
                 .clipShape(Circle())
                 .accessibilityLabel(player.isSpeaking ? "Pause" : "Play")
+                .accessibilityIdentifier("watch.player.playPause")
+                .watchUITestValue(player.isPaused ? "paused" : (player.isSpeaking ? "playing" : "stopped"))
 
                 Button {
                     player.skipForward()
@@ -183,6 +187,7 @@ struct WatchPlayerView: View {
                     Image(systemName: "forward.fill")
                 }
                 .accessibilityLabel("Next sentence")
+                .accessibilityIdentifier("watch.player.forward")
             }
         }
         .sheet(isPresented: $isShowingSettings) {
@@ -220,10 +225,12 @@ struct WatchPlayerView: View {
         if isCurrent, let wordRange = player.currentWordRange {
             Text(highlighted(sentence.text, wordRange: wordRange))
                 .font(.body)
+                .accessibilityIdentifier("watch.player.sentence")
         } else if isCurrent {
             Text(sentence.text)
                 .font(.body)
                 .foregroundStyle(.primary)
+                .accessibilityIdentifier("watch.player.sentence")
         } else {
             Text(sentence.text)
                 .font(.footnote)
@@ -332,19 +339,23 @@ struct WatchPlaybackSettingsView: View {
                                 .lineLimit(1)
                         }
                     }
+                    .accessibilityIdentifier("watch.settings.voice")
                     Picker("Speed", selection: $playbackSpeed) {
                         ForEach(Self.speedOptions, id: \.self) { speed in
                             Text(speed == 1.0 ? "1×" : String(format: "%g×", speed)).tag(speed)
                         }
                     }
+                    .accessibilityIdentifier("watch.settings.speed")
                 } footer: {
                     Text("\(progressPercentage)% read. Changes apply immediately.")
+                        .accessibilityIdentifier("watch.settings.progress")
                 }
             }
             .navigationTitle("Playback")
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Done") { dismiss() }
+                        .accessibilityIdentifier("watch.settings.done")
                 }
             }
         }
@@ -376,8 +387,9 @@ struct WatchVoiceListView: View {
     var body: some View {
         List {
             Toggle("All Languages", isOn: $showAllLanguages)
+                .accessibilityIdentifier("watch.voices.allLanguages")
 
-            voiceRow(name: "Default", language: nil, isSelected: voiceIdentifier.isEmpty) {
+            voiceRow(id: "default", name: "Default", language: nil, isSelected: voiceIdentifier.isEmpty) {
                 voiceIdentifier = ""
             } preview: {
                 previewer.preview(name: "the default voice", voice: nil)
@@ -385,6 +397,7 @@ struct WatchVoiceListView: View {
 
             ForEach(voices, id: \.identifier) { voice in
                 voiceRow(
+                    id: voice.identifier,
                     name: voice.name,
                     language: showAllLanguages ? voice.language : nil,
                     isSelected: voiceIdentifier == voice.identifier
@@ -397,6 +410,8 @@ struct WatchVoiceListView: View {
         }
         .navigationTitle("Voice")
         .onAppear {
+            // UI tests never raise the permission prompt.
+            if WatchScreenshotMode.isUITest { return }
             // Personal Voice authorization is per device; ask here so any
             // device that does support it lists personal voices correctly.
             AVSpeechSynthesizer.requestPersonalVoiceAuthorization { status in
@@ -412,6 +427,7 @@ struct WatchVoiceListView: View {
 
     @ViewBuilder
     private func voiceRow(
+        id: String,
         name: String,
         language: String?,
         isSelected: Bool,
@@ -437,6 +453,8 @@ struct WatchVoiceListView: View {
                 }
             }
             .buttonStyle(.plain)
+            .accessibilityIdentifier("watch.voice.\(id)")
+            .watchUITestValue(isSelected ? "selected" : "")
             Button(action: preview) {
                 Image(systemName: "speaker.wave.2.fill")
                     .font(.caption)
@@ -444,6 +462,19 @@ struct WatchVoiceListView: View {
             .buttonStyle(.bordered)
             .clipShape(Circle())
             .accessibilityLabel("Preview \(name)")
+        }
+    }
+}
+
+extension View {
+    /// A machine-readable state for the watch UI tests; applied only in a
+    /// DEBUG build running `-UITestMode`, so VoiceOver never hears it.
+    @ViewBuilder
+    func watchUITestValue(_ value: @autoclosure () -> String) -> some View {
+        if WatchScreenshotMode.isUITest {
+            accessibilityValue(Text(verbatim: value()))
+        } else {
+            self
         }
     }
 }

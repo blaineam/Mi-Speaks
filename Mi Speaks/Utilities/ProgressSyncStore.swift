@@ -28,7 +28,12 @@ extension NSUbiquitousKeyValueStore: KeyValueSyncing {}
 
 @MainActor
 final class ProgressSyncStore {
-    static let shared = ProgressSyncStore()
+    static let shared: ProgressSyncStore = {
+        #if DEBUG && os(iOS)
+        if UITestMode.isActive { return ProgressSyncStore(store: UITestMode.keyValueStore) }
+        #endif
+        return ProgressSyncStore()
+    }()
     static let kvsKey = "Mi-Speaks-Progress"
 
     private let store: KeyValueSyncing

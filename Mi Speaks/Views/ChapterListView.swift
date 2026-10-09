@@ -26,7 +26,7 @@ struct ChapterListView: View {
         NavigationStack {
             List {
                 Section {
-                    ForEach(structure.chapters) { chapter in
+                    ForEach(Array(structure.chapters.enumerated()), id: \.element.id) { index, chapter in
                         Button {
                             onSelect(chapter)
                         } label: {
@@ -43,6 +43,7 @@ struct ChapterListView: View {
                                     .foregroundStyle(.secondary)
                             }
                         }
+                        .accessibilityIdentifier("chapters.row.\(index)")
                     }
                 } footer: {
                     if isDetected {
@@ -50,11 +51,13 @@ struct ChapterListView: View {
                     }
                 }
             }
+            .accessibilityIdentifier("chapters.list")
             .navigationTitle(isDetected ? "Headings" : "Chapters")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .navigationBarTrailing) {
                     Button("Done") { dismiss() }
+                        .accessibilityIdentifier("chapters.done")
                 }
             }
         }

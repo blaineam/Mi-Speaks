@@ -11,7 +11,12 @@ import SwiftUI
 class SpeechesManager: ObservableObject {
     /// Shared instance so App Intents and Spotlight indexing operate on the
     /// same in-memory list that the UI observes.
-    static let shared = SpeechesManager()
+    static let shared: SpeechesManager = {
+        #if DEBUG
+        if UITestMode.isActive { return SpeechesManager(store: UITestMode.keyValueStore) }
+        #endif
+        return SpeechesManager()
+    }()
 
     // Safe initialization — no force-cast of iCloud data
     var speeches: [Speech] = []

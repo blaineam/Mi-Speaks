@@ -10,14 +10,24 @@ import CoreData
 import Foundation
 
 class ADadta {
-    nonisolated(unsafe) static let shared = ADadta(destination: FileManager.default.url(forUbiquityContainerIdentifier: nil)?.appending(path: "Mi Speaks Documents") ?? FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0])
+    nonisolated(unsafe) static let shared: ADadta = {
+        #if DEBUG
+        // UI tests: a temp folder, and none of the migrations below — they
+        // MOVE files, which must never happen to a real library.
+        if UITestMode.isActive {
+            return ADadta(destination: UITestMode.documentsDirectory, migratesLegacyFiles: false)
+        }
+        #endif
+        return ADadta(destination: FileManager.default.url(forUbiquityContainerIdentifier: nil)?.appending(path: "Mi Speaks Documents") ?? FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0])
+    }()
 
     private var Destination: URL
-    init(destination: URL) {
+    init(destination: URL, migratesLegacyFiles: Bool = true) {
         Destination = destination
 
         // Ensure destination directory exists
         try? FileManager.default.createDirectory(at: destination, withIntermediateDirectories: true)
+        guard migratesLegacyFiles else { return }
 
         // Migrate from old local Documents directory
         let legacySpeechDirectory = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]

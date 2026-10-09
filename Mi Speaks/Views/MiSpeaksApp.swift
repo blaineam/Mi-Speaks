@@ -22,6 +22,11 @@ struct MiSpeaksApp: App {
     private var speechesManager: SpeechesManager
 
     init() {
+        #if DEBUG
+        // XCUITest launch mode: isolated, seeded storage and no network or
+        // accounts. Before anything below touches a singleton. See UITestMode.
+        UITestMode.bootstrap()
+        #endif
         let entitlementManager = EntitlementManager()
         let purchaseManager = PurchaseManager(entitlementManager: entitlementManager)
         let speechesManager = SpeechesManager.shared
@@ -44,6 +49,10 @@ struct MiSpeaksApp: App {
                     await purchaseManager.updatePurchasedProducts()
                 }
                 .task {
+                    #if DEBUG
+                    // No App Group publishing and no Watch session in UI tests.
+                    if UITestMode.isActive { return }
+                    #endif
                     // So Ari can list the voices this device actually has.
                     AriNarrationBridge.publishVoices()
                     // Prepared Studio documents follow the user to the watch.

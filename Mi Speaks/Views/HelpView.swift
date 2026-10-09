@@ -254,6 +254,7 @@ struct HelpView: View {
                         Label("Studio Voices (developer)", systemImage: "waveform.circle")
                             .font(.body)
                     }
+                    .accessibilityIdentifier("help.studioLab")
                     .padding(.vertical, 8)
                     Spacer(minLength: 16)
 #endif
@@ -263,6 +264,7 @@ struct HelpView: View {
                         Label("Storage", systemImage: "internaldrive")
                             .font(.body)
                     }
+                    .accessibilityIdentifier("help.storage")
                     .padding(.vertical, 8)
                     Spacer(minLength: 16)
                     Text("Feedback & Support")
@@ -283,7 +285,9 @@ struct HelpView: View {
                         .font(.body)
                 }
             })
-        }.padding()
+        }
+        .accessibilityIdentifier("help.scroll")
+        .padding()
             .font(.title)
             .sheet(isPresented: $showStorage) {
                 NavigationStack {

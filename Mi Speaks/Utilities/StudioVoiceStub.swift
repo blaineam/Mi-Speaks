@@ -34,6 +34,11 @@ enum StudioVoiceStub {
     /// Whether the simulator stand-in is in play.
     static var isActive: Bool {
         #if targetEnvironment(simulator)
+        #if DEBUG
+        // UI tests choose: the stand-in on (Studio surfaces) or off (system
+        // voices, and the model reads as not installed).
+        if UITestMode.isActive { return UITestMode.usesStudioStub }
+        #endif
         return !isRunningTests
         #else
         return false

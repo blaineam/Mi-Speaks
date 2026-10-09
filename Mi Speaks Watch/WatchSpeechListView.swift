@@ -25,6 +25,8 @@ struct WatchSpeechListView: View {
                         .multilineTextAlignment(.center)
                 }
                 .padding()
+                .accessibilityElement(children: .contain)
+                .accessibilityIdentifier("watch.empty")
             } else {
                 List(store.speeches) { speech in
                     NavigationLink(value: speech.id) {
@@ -45,6 +47,7 @@ struct WatchSpeechListView: View {
                             .font(.caption2)
                         }
                     }
+                    .accessibilityIdentifier("watch.row.\(speech.id.uuidString)")
                     .swipeActions {
                         if studioVoices[speech.id] != nil {
                             Button(role: .destructive) {

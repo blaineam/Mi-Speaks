@@ -79,6 +79,9 @@ public class AppStoreRatingManager {
     /// Request a review if conditions are met
     /// Call this after a positive user experience (e.g., successful sync completion)
     public func requestReviewIfAppropriate() {
+        #if DEBUG
+        if UITestMode.isActive { return }   // never a review prompt over a UI test
+        #endif
         guard shouldRequestReview() else {
             return
         }

@@ -65,11 +65,13 @@ struct PremiumView: View {
                 .foregroundStyle(Color.accentColor)
             Text("You have Premium")
                 .font(.title.weight(.bold))
+                .accessibilityIdentifier("premium.owned")
             Text("Thank you — every feature of Mi Speaks is unlocked.")
                 .multilineTextAlignment(.center)
                 .foregroundStyle(.secondary)
             Button("Done") { dismiss() }
                 .buttonStyle(.borderedProminent)
+                .accessibilityIdentifier("premium.done")
                 .padding(.top, 8)
         }
         .padding(32)
@@ -110,6 +112,7 @@ struct PremiumView: View {
 
             Text("Mi Speaks Premium")
                 .font(.title.weight(.bold))
+                .accessibilityIdentifier("premium.title")
                 .multilineTextAlignment(.center)
 
             Text("Reading whole documents is free. Premium is for keeping them.")
@@ -150,6 +153,7 @@ struct PremiumView: View {
         VStack(alignment: .leading, spacing: 8) {
             Text("Rather not subscribe?")
                 .font(.subheadline.weight(.semibold))
+                .accessibilityIdentifier("premium.lifetime")
             ProductView(id: Self.lifetimeProductID)
                 .productViewStyle(.compact)
                 .onInAppPurchaseCompletion { _, result in

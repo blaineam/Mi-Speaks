@@ -101,6 +101,7 @@ struct SpeechesView: View {
                     freeTierSection(remainingSlots)
                 }
             }
+            .accessibilityIdentifier("library.list")
             .navigationTitle("Library")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -110,6 +111,7 @@ struct SpeechesView: View {
                     } label: {
                         Label("Storage", systemImage: "internaldrive")
                     }
+                    .accessibilityIdentifier("library.storage")
                 }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button {
@@ -117,6 +119,7 @@ struct SpeechesView: View {
                     } label: {
                         Label("New Speech", systemImage: canSaveAnother ? "plus" : "crown.fill")
                     }
+                    .accessibilityIdentifier("library.new")
                 }
             }
         }
@@ -188,6 +191,7 @@ struct SpeechesView: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .accessibilityIdentifier("library.row.\(speech.id.uuidString)")
         .swipeActions {
             Button(role: .destructive) {
                 speechesManager.remove(id: speech.id)
@@ -535,6 +539,7 @@ struct SpeechesView: View {
                         .foregroundStyle(.secondary)
                 }
             }
+            .accessibilityIdentifier("library.freeSlotsButton")
         }
     }
 }

@@ -72,6 +72,7 @@
 		8C8ACEEF40CA1A15E0B9BEAD /* WidgetBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3009DFBB70253D4F3E6CC982 /* WidgetBridge.swift */; };
 		934FD28B9E929134B5A4A3DC /* AssetDownloader.swift in Sources */ = {isa = PBXBuildFile; fileRef = EB36ED6C2E3A254B44245691 /* AssetDownloader.swift */; };
 		9E97FFA805445A41957D7263 /* SharedPDFInboxTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B499570ADDCF5912A52A0C46 /* SharedPDFInboxTests.swift */; };
+		8AAEDA0046C385C89B3AE5DE /* UITestMode.swift in Sources */ = {isa = PBXBuildFile; fileRef = F955257051E254026B17F586 /* UITestMode.swift */; };
 		A9389A8ECDE06CA37B727920 /* ProgressSyncStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 67BD030A19E86B88CD6492AD /* ProgressSyncStore.swift */; };
 		AABBCC001122334400556677 /* SpeakEasyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AABBCC111122334400556677 /* SpeakEasyTests.swift */; };
 		AABBCC021122334400556677 /* SpeechesManagerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AABBCC121122334400556677 /* SpeechesManagerTests.swift */; };
@@ -402,6 +403,7 @@
 		B499570ADDCF5912A52A0C46 /* SharedPDFInboxTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SharedPDFInboxTests.swift; sourceTree = "<group>"; };
 		B7BFFFDC71736C3BA3DD02D7 /* WatchSpeechListView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WatchSpeechListView.swift; sourceTree = "<group>"; };
 		BBAD6CBA39BA42257611A0E2 /* Mi Speaks Assets.entitlements */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.entitlements; path = "Mi Speaks Assets.entitlements"; sourceTree = "<group>"; };
+		F955257051E254026B17F586 /* UITestMode.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = UITestMode.swift; sourceTree = "<group>"; };
 		BC40D3322A7426E000418728 /* SpeechesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpeechesView.swift; sourceTree = "<group>"; };
 		BC40D3342A7427AB00418728 /* SpeechesManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpeechesManager.swift; sourceTree = "<group>"; };
 		BC40D3362A74297500418728 /* Array+Ext.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Array+Ext.swift"; sourceTree = "<group>"; };
@@ -607,6 +609,7 @@
 				C0DE0002AB10C0DE0002AB10 /* VoicePreviewer.swift */,
 				3009DFBB70253D4F3E6CC982 /* WidgetBridge.swift */,
 				E9A55C03E51F41894A79BB9B /* LastReadStore.swift */,
+				F955257051E254026B17F586 /* UITestMode.swift */,
 			);
 			path = Utilities;
 			sourceTree = "<group>";
@@ -1178,6 +1181,7 @@
 				B11D0025AB10C0DE0025AB10 /* RenderAheadBuffer.swift in Sources */,
 				B11D0003AB10C0DE0003AB10 /* VoicePreviewer.swift in Sources */,
 				1F7DD9A4E3BAC29F4977775F /* WatchSpeechStore.swift in Sources */,
+				8AAEDA0046C385C89B3AE5DE /* UITestMode.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

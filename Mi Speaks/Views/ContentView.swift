@@ -137,6 +137,7 @@ struct ContentView: View {
                         .frame(maxWidth: 75)
                     Text("Mi Speaks")
                         .font(.largeTitle)
+                        .accessibilityIdentifier("reader.title")
                 }
                 .font(.title)
             }
@@ -146,6 +147,7 @@ struct ContentView: View {
                         .resizable().scaledToFit()
                         .frame(width: 28, height: 28)
                         .accessibilityLabel("Mi Speaks")
+                        .accessibilityIdentifier("reader.compactLogo")
                 }
                 Spacer()
                 Button {
@@ -162,12 +164,14 @@ struct ContentView: View {
                     Image(systemName: "list.bullet.rectangle.portrait")
                 }.padding(topRowPadding).glassEffect(.regular, in: .circle)
                 .accessibilityLabel("Library")
+                .accessibilityIdentifier("reader.library")
                 Spacer()
                 Button {
                     self.openFile.toggle()
                 } label: {
                     Image(systemName: "doc.richtext")
                 }.padding(topRowPadding).glassEffect(.regular, in: .circle)
+                .accessibilityIdentifier("reader.importPDF")
                 Spacer()
                 PhotosPicker(
                     selection: $selectedItems,
@@ -176,6 +180,7 @@ struct ContentView: View {
                 ) {
                     Image(systemName: "text.viewfinder")
                 }.padding(topRowPadding).glassEffect(.regular, in: .circle)
+                .accessibilityIdentifier("reader.scanText")
                 Spacer()
                 if !spek.speech.isEmpty {
                     Button(action: {
@@ -200,6 +205,8 @@ struct ContentView: View {
                     }) {
                         Image(systemName: editText ? "text.alignleft" : "square.and.pencil")
                     }.padding(topRowPadding).glassEffect(.regular, in: .circle)
+                    .accessibilityIdentifier("reader.editToggle")
+                    .uiTestValue(editText ? "editing" : "reading")
                     Spacer()
                 }
                 Button {
@@ -214,6 +221,7 @@ struct ContentView: View {
                 } label: {
                     Image(systemName: "trash")
                 }.padding(topRowPadding).glassEffect(.regular, in: .circle)
+                .accessibilityIdentifier("reader.clear")
                 Spacer()
             }
             .font(isCompactHeight ? .title3 : .title)
@@ -239,6 +247,7 @@ struct ContentView: View {
                 )
                 .clipShape(RoundedRectangle(cornerRadius: 12))
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .accessibilityIdentifier("reader.pageView")
             } else if !self.editText && !spek.speech.isEmpty {
                 VStack(spacing: 10) {
                     GeometryReader { geometry in
@@ -260,6 +269,7 @@ struct ContentView: View {
                                         }
                                     )
                                     .id(sentence.id)
+                                    .accessibilityIdentifier("reader.sentence.\(index)")
                                 }
                             }
                             .padding()
@@ -327,15 +337,18 @@ struct ContentView: View {
                             }
                         }
                         .disabled(spek.isSpeaking || spek.isPaused)
+                        .accessibilityIdentifier("reader.slider")
                         
                         HStack {
                             Text("Sentence \(spek.currentSentenceIndex + 1)")
                                 .font(.caption)
                                 .foregroundColor(.secondary)
+                                .accessibilityIdentifier("reader.sentenceLabel")
                             Spacer()
                             Text("\(Int(spek.sliderPosition * 100))%")
                                 .font(.caption)
                                 .foregroundColor(.secondary)
+                                .accessibilityIdentifier("reader.percent")
                         }
                     }
                     .padding(.horizontal)
@@ -380,6 +393,8 @@ struct ContentView: View {
                 }, label: {
                     Image(systemName: spek.isSpeaking ? "pause" : "play")
                 }).padding(8).glassEffect(.regular, in: .circle)
+                .accessibilityIdentifier("reader.playPause")
+                .uiTestValue(spek.isPaused ? "paused" : (spek.isSpeaking ? "playing" : "stopped"))
                 
                 if !spek.isSpeaking && !spek.isPaused {
                     Spacer()
@@ -439,6 +454,8 @@ struct ContentView: View {
                             Image(systemName: "gauge")
                         }
                     }.padding(8).glassEffect(.regular, in: .circle)
+                    .accessibilityIdentifier("reader.speedMenu")
+                    .uiTestValue(spek.turbo ? "turbo" : String(format: "%gx", spek.playbackSpeed))
                     Spacer()
                     if spek.isExporting {
                         VStack(spacing: 2) {
@@ -451,6 +468,7 @@ struct ContentView: View {
                         .onTapGesture {
                             showCancelExportAlert = true
                         }
+                        .accessibilityIdentifier("reader.exportProgress")
                     } else {
                         Button(action: {
                             if !entitlementManager.hasPremium {
@@ -464,6 +482,7 @@ struct ContentView: View {
                         }, label: {
                             Image(systemName: "square.and.arrow.up")
                         }).padding(8).glassEffect(.regular, in: .circle)
+                        .accessibilityIdentifier("reader.export")
                     }
                     Spacer()
                     Button(action: {
@@ -471,6 +490,7 @@ struct ContentView: View {
                     }) {
                         Image(systemName: "voiceover")
                     }.padding(8).glassEffect(.regular, in: .circle)
+                    .accessibilityIdentifier("reader.voicePicker")
                 }
                 Spacer()
                 if pdfStructure == nil, currentSpeechIsSaved, !spek.speech.isEmpty {
@@ -483,6 +503,7 @@ struct ContentView: View {
                     }
                     .padding(8).glassEffect(.regular, in: .circle)
                     .accessibilityLabel("Attach the original PDF")
+                    .accessibilityIdentifier("reader.attachPDF")
                     Spacer()
                 }
                 if pdfStructure != nil {
@@ -491,6 +512,8 @@ struct ContentView: View {
                     } label: {
                         Image(systemName: showPageView ? "text.alignleft" : "doc.richtext.fill")
                     }.padding(8).glassEffect(.regular, in: .circle)
+                    .accessibilityIdentifier("reader.pageViewToggle")
+                    .uiTestValue(showPageView ? "pages" : "text")
                     Spacer()
                     if pdfStructure?.chapters.isEmpty == false {
                         Button {
@@ -498,6 +521,7 @@ struct ContentView: View {
                         } label: {
                             Image(systemName: "list.bullet.indent")
                         }.padding(8).glassEffect(.regular, in: .circle)
+                        .accessibilityIdentifier("reader.chapters")
                         Spacer()
                     }
                 }
@@ -506,6 +530,7 @@ struct ContentView: View {
                 } label: {
                     Image(systemName: "questionmark.circle")
                 }.padding(8).glassEffect(.regular, in: .circle)
+                .accessibilityIdentifier("reader.help")
             }
             .font(.title3)
             // Seven controls at .title with 10pt padding came to roughly 340pt
@@ -878,6 +903,16 @@ struct ContentView: View {
         .padding()
         .tint(.accentColor)
         .onAppear {
+            #if DEBUG
+            // UI tests start from their fixture, not from whatever scene state
+            // an earlier test left behind — unless the test is about exactly
+            // that. Synchronous, so a deep link that opens the app still wins.
+            if UITestMode.isActive && !UITestMode.keepsState && !Self.didResetSceneStateForUITest {
+                Self.didResetSceneStateForUITest = true
+                savedSpeechId = ""
+                savedPlaybackPosition = 0
+            }
+            #endif
             // Ensure proper initialization on app launch
             DispatchQueue.main.async {
                 restorePlaybackPosition()
@@ -895,7 +930,16 @@ struct ContentView: View {
             if let scene = ScreenshotMode.scene {
                 stageScreenshot(scene)
             }
+            #if DEBUG
+            if let id = UITestMode.openSpeechID {
+                // After the restore above, through the same route a deep link takes.
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+                    AppRouter.shared.route(to: id, autoplay: false)
+                }
+            }
+            #endif
         }
+        .uiTestDisablesAnimations()
     }
 
     /// Gated App Store screenshot staging. Runs after the normal restore work
@@ -935,6 +979,10 @@ struct ContentView: View {
         }
     }
     
+    #if DEBUG
+    @MainActor private static var didResetSceneStateForUITest = false
+    #endif
+
     /// Portrait keeps the large top row; landscape matches the transport row.
     private var topRowPadding: CGFloat { isCompactHeight ? 8 : 10 }
 
@@ -1155,6 +1203,7 @@ struct ContentView: View {
                     Label("Prepare Full Document", systemImage: "square.and.arrow.down.on.square")
                         .font(.caption.weight(.semibold))
                 }
+                .accessibilityIdentifier("reader.prepare")
                 .buttonStyle(.bordered)
                 .controlSize(.small)
                 .clipShape(Capsule())
@@ -1192,6 +1241,7 @@ struct ContentView: View {
                 }
                 .buttonStyle(.borderless)
                 .accessibilityLabel("Dismiss")
+                .accessibilityIdentifier("reader.voiceBanner.dismiss")
             }
             .multilineTextAlignment(.leading)
             .padding(12)
@@ -1201,6 +1251,7 @@ struct ContentView: View {
             )
         }
         .buttonStyle(.plain)
+        .accessibilityIdentifier("reader.voiceBanner")
         .padding(.horizontal, 2)
         .padding(.bottom, 4)
     }
@@ -1216,6 +1267,12 @@ struct ContentView: View {
     /// establishing connection") and the UI tests ("Wait for app to idle") on
     /// the simulator, and on a phone it is watchdog-kill territory.
     private func refreshVoiceQualityBanner() {
+        #if DEBUG
+        if let forced = UITestMode.forcedVoiceBanner {
+            needsBetterVoice = forced
+            return
+        }
+        #endif
         let locale = VoiceCatalog.preferredLanguageIdentifier()
         let personalAllowed = VoiceCatalog.personalVoicesAuthorized
         DispatchQueue.global(qos: .utility).async {
@@ -1729,6 +1786,7 @@ struct VoicePickerView: View {
                 }
                 Section {
                     Toggle("Show All Languages", isOn: $showAllLanguages)
+                        .accessibilityIdentifier("voicePicker.showAllLanguages")
                 } footer: {
                     if !showAllLanguages {
                         Text("Showing voices for your language. Personal voices appear once authorized on this device.")
@@ -1765,6 +1823,8 @@ struct VoicePickerView: View {
                                         }
                                     }
                                 }
+                                .accessibilityIdentifier("voicePicker.voice.\(voice.identifier)")
+                                .uiTestValue(selectedVoice == voice.name ? "selected" : "")
                                 Button(action: {
                                     previewer.preview(voice: voice)
                                 }) {
@@ -1774,6 +1834,7 @@ struct VoicePickerView: View {
                                 }
                                 .buttonStyle(.borderless)
                                 .accessibilityLabel("Preview \(voice.name)")
+                                .accessibilityIdentifier("voicePicker.preview.\(voice.identifier)")
                             }
                         }
                     }
@@ -1804,6 +1865,7 @@ struct VoicePickerView: View {
                 }
                 .padding(.horizontal)
                 .padding(.bottom, 8)
+                .accessibilityIdentifier("voicePicker.betterVoices")
                 }
             }
             .navigationTitle("Select Voice")
@@ -1813,6 +1875,7 @@ struct VoicePickerView: View {
                     Button("Done") {
                         dismiss()
                     }
+                    .accessibilityIdentifier("voicePicker.done")
                 }
             }
             .onChange(of: showAllLanguages) { _, _ in
@@ -1931,6 +1994,8 @@ struct VoicePickerView: View {
                                 }
                             }
                         }
+                        .accessibilityIdentifier("voicePicker.studio.\(studio.id)")
+                        .uiTestValue(selectedVoice == studio.id ? "selected" : "")
                         // Same spoken preview the system voices get — and it
                         // fetches the pack first when there isn't one. Disabling
                         // it meant a tap did nothing at all, which is how a
@@ -2021,6 +2086,7 @@ struct VoiceQualityGuideView: View {
                 .toolbar {
                     ToolbarItem(placement: .navigationBarTrailing) {
                         Button("Done") { dismiss() }
+                            .accessibilityIdentifier("voiceGuide.done")
                     }
                 }
         }

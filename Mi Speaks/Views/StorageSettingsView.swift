@@ -42,6 +42,7 @@ struct StorageSettingsView: View {
     private var modelSection: some View {
         Section {
             row(
+                id: "storage.model",
                 title: "Studio voice model",
                 detail: modelBytes > 0
                     ? "The neural voices and their 28 voice packs."
@@ -88,6 +89,7 @@ struct StorageSettingsView: View {
     private var filesSection: some View {
         Section {
             row(
+                id: "storage.pdfs",
                 title: "Imported PDFs",
                 detail: pdfBytes > 0
                     ? "Kept so a speech can be shown on its original page."
@@ -96,6 +98,7 @@ struct StorageSettingsView: View {
                 clear: clearPDFsAction
             )
             row(
+                id: "storage.audio",
                 title: "Prepared audio",
                 detail: preparedBytes > 0
                     ? "Documents rendered ahead so they play with the screen off."
@@ -144,6 +147,7 @@ struct StorageSettingsView: View {
         if watch.isWatchAvailable {
             Section {
                 row(
+                    id: "storage.watch",
                     title: "Studio audio on Apple Watch",
                     detail: watch.watchBytes > 0
                         ? "Prepared documents, so the watch reads them in the same voice."
@@ -239,8 +243,10 @@ struct StorageSettingsView: View {
         }
     }
 
+    /// `id` names the row for UI tests: "<id>.detail", "<id>.size", "<id>.clear".
     @ViewBuilder
     private func row(
+        id: String,
         title: LocalizedStringKey,
         detail: LocalizedStringKey,
         bytes: Int64,
@@ -250,15 +256,18 @@ struct StorageSettingsView: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(title).font(.body)
                 Text(detail).font(.caption).foregroundStyle(.secondary)
+                    .accessibilityIdentifier("\(id).detail")
             }
             Spacer()
             VStack(alignment: .trailing, spacing: 4) {
                 Text(StudioVoiceInstaller.formatted(bytes: bytes))
                     .font(.callout.monospacedDigit())
                     .foregroundStyle(bytes > 0 ? .primary : .secondary)
+                    .accessibilityIdentifier("\(id).size")
                 if let clear {
                     Button("Clear", role: .destructive, action: clear)
                         .font(.caption)
+                        .accessibilityIdentifier("\(id).clear")
                 }
             }
         }

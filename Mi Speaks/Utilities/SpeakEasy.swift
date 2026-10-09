@@ -288,7 +288,7 @@ internal final class SpeakEasy: NSObject, ObservableObject {
     private static let maxQueueItemLength = 500_000
 
     func processSpeechQueue() -> [String] {
-        guard let defaults = UserDefaults(suiteName: "group.com.blaineam.Mi-Speaks") else {
+        guard let defaults = SharedPDFInbox.appGroupDefaults else {
             Swift.print("No Defaults found")
             return []
         }
@@ -331,6 +331,10 @@ internal final class SpeakEasy: NSObject, ObservableObject {
             // (never show a voice that can't actually speak).
             self.refreshUsableVoices(personalVoicesAllowed: VoiceCatalog.personalVoicesAuthorized)
 
+            #if DEBUG
+            // UI tests never raise the Personal Voice permission prompt.
+            if UITestMode.isActive { return }
+            #endif
             #if !targetEnvironment(macCatalyst)
             // Personal voice is only available on iOS, not on Mac Catalyst.
             // Authorization is PER DEVICE — request it here, before listing.
@@ -518,6 +522,9 @@ internal final class SpeakEasy: NSObject, ObservableObject {
             let currentSentence = allSentences[currentSentenceIndex]
             let utterance = AVSpeechUtterance(string: currentSentence)
             utterance.voice = voiceByName(name: voice)
+            #if DEBUG
+            if UITestMode.isActive { utterance.volume = 0 }   // silent UI tests
+            #endif
             
             if turbo {
                 utterance.rate = min(AVSpeechUtteranceMaximumSpeechRate, AVSpeechUtteranceDefaultSpeechRate * turboConstant)

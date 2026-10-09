@@ -21,7 +21,10 @@ import PDFKit
 enum PDFStore {
 
     static var root: URL {
-        FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+        #if DEBUG
+        if UITestMode.isActive { return UITestMode.pdfDirectory }
+        #endif
+        return FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("ImportedPDFs", isDirectory: true)
     }
 
@@ -149,8 +152,15 @@ enum SharedPDFInbox {
     /// Take everything waiting, clearing the queue. Only names that resolve to
     /// a file in the inbox are returned — the queue is written by another
     /// process, so it is not trusted to name a path.
+    static var appGroupDefaults: UserDefaults? {
+        #if DEBUG
+        if UITestMode.isActive { return UITestMode.defaults }
+        #endif
+        return UserDefaults(suiteName: appGroup)
+    }
+
     static func take(
-        defaults: UserDefaults? = UserDefaults(suiteName: appGroup),
+        defaults: UserDefaults? = appGroupDefaults,
         from inbox: URL? = directory
     ) -> [URL] {
         guard let defaults, let directory = inbox else { return [] }

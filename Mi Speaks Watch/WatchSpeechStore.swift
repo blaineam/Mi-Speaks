@@ -24,7 +24,29 @@ import Foundation
 /// payload, CloudKit fetch, or progress sync is involved — and `refresh()`
 /// is pinned so external KVS changes can't replace the demo list mid-capture.
 enum WatchScreenshotMode {
-    static var isActive: Bool { scene != nil }
+    static var isActive: Bool { scene != nil || isUITest }
+
+    /// The watch's XCUITest launch mode (`-UITestMode`), DEBUG builds only:
+    /// the same pinned demo library with no iCloud KVS, CloudKit or Watch
+    /// session, plus `-UITestFixture empty` for the empty state. Release
+    /// builds compile it as a constant false.
+    static var isUITest: Bool {
+        #if DEBUG
+        return ProcessInfo.processInfo.arguments.contains("-UITestMode")
+        #else
+        return false
+        #endif
+    }
+
+    /// `-UITestFixture empty` in UI-test mode: no speeches at all.
+    static var isEmptyFixture: Bool {
+        guard isUITest else { return false }
+        let args = ProcessInfo.processInfo.arguments
+        guard let flag = args.firstIndex(of: "-UITestFixture"), args.indices.contains(flag + 1) else {
+            return false
+        }
+        return args[flag + 1] == "empty"
+    }
 
     /// The requested scene ("list" / "player"), if any.
     static var scene: String? {
@@ -161,7 +183,7 @@ final class WatchSpeechStore: ObservableObject {
     /// cached-text path serves them with no CloudKit/KVS traffic).
     private func seedScreenshotDemo() {
         var list: [Speech] = []
-        for demo in WatchScreenshotMode.demoSpeeches {
+        for demo in WatchScreenshotMode.isEmptyFixture ? [] : WatchScreenshotMode.demoSpeeches {
             try? demo.text.write(to: cacheURL(for: demo.id), atomically: true, encoding: .utf8)
             titles[demo.id.uuidString] = Self.deriveTitle(from: demo.text)
             var speech = Speech()

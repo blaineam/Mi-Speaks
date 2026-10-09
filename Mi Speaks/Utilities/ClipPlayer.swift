@@ -56,6 +56,9 @@ nonisolated final class AVAudioPlayerOutput: NSObject, ClipAudioOutput, AVAudioP
 
     func play(url: URL, rate: Float, at time: TimeInterval) throws {
         let player = try AVAudioPlayer(contentsOf: url)
+        #if DEBUG
+        if UITestMode.isActive { player.volume = 0 }   // silent UI tests
+        #endif
         player.delegate = self
         player.enableRate = true
         player.rate = rate
