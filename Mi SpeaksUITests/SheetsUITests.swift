@@ -59,6 +59,9 @@ final class HelpUITests: MiSpeaksUITestCase {
 
     private func scrollHelp(to target: XCUIElement) {
         let scroll = element("help.scroll")
+        // The sheet can still be presenting when the Help tap returns on a
+        // loaded machine; swiping before it exists fails the query outright.
+        assertExists(scroll, timeout: 15, "the Help sheet is up")
         var swipes = 0
         while !target.isHittable && swipes < 20 {
             scroll.swipeUp(velocity: .fast)

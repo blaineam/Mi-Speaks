@@ -158,6 +158,7 @@ final class SpeedMenuUITests: MiSpeaksUITestCase {
         launch(UILaunch(premium: true))
         let menu = button("reader.speedMenu")
         menu.tap()
+        assertExists(app.buttons["0.75x"], "the speed menu opens")
         app.buttons["0.75x"].tap()
         assertWait(menu, "value == %@", "0.75x", "the chosen speed shows on the menu")
 
@@ -165,10 +166,12 @@ final class SpeedMenuUITests: MiSpeaksUITestCase {
         // Every speed is labelled with its real value — 1.25 is not "1.2x".
         assertExists(app.buttons["1.25x"])
         XCTAssertTrue(app.buttons["1.75x"].exists)
+        assertExists(app.buttons["Turbo (1.25x)"])
         app.buttons["Turbo (1.25x)"].tap()
         assertWait(menu, "value == %@", "turbo", "Turbo replaces the speed")
 
         menu.tap()
+        assertExists(app.buttons["2x"], "the speed menu opens again")
         app.buttons["2x"].tap()
         assertWait(menu, "value == %@", "2x", "a speed turns Turbo off")
     }
