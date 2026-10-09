@@ -187,6 +187,15 @@ final class RenderedSpeechSynthesizer: NSObject, @preconcurrency SpeakingSynthes
     /// The utterance currently being rendered/played (for delegate forwarding).
     private var activeUtterance: AVSpeechUtterance?
 
+    /// The render's word-marker delegate. `AVSpeechSynthesizer.delegate` is
+    /// weak, and a delegate held only by `renderToFile`'s locals was freed
+    /// as soon as that function returned — while the asynchronous render was
+    /// still delivering `willSpeakRange` callbacks to it. The watch app then
+    /// died in `objc_retain` inside TextToSpeech on the first Play (seen in
+    /// the watch UI tests, 2026-10-09). Each render's delegate is held here
+    /// until that render resolves (a new Play can start before the last ends).
+    private var renderMarkerDelegates: [ObjectIdentifier: AVSpeechSynthesizerDelegate] = [:]
+
     /// Word markers captured DURING the render, mapped to audio time offsets,
     /// replayed against AVAudioPlayer.currentTime during playback.
     private var wordSchedule: [(time: TimeInterval, range: NSRange)] = []
@@ -317,6 +326,13 @@ final class RenderedSpeechSynthesizer: NSObject, @preconcurrency SpeakingSynthes
         let captured = RenderCapture()
         var resolved = false
 
+        // Capture willSpeakRange markers that fire DURING the write. We record
+        // the frame count written so far as each marker's audio position, so
+        // the same word ranges can be replayed against AVAudioPlayer.currentTime
+        // while the rendered file plays.
+        let markerDelegate = RenderMarkerDelegate { range in
+            captured.append(range: range)
+        }
         // The `write` buffer callback is delivered ASYNCHRONOUSLY (verified:
         // it needs a run-loop window to fire) and finishes with a zero-length
         // sentinel buffer. We resolve `completion` ONCE — on the sentinel, or
@@ -326,16 +342,13 @@ final class RenderedSpeechSynthesizer: NSObject, @preconcurrency SpeakingSynthes
             resolved = true
             self?.synthesizer.delegate = nil
             audioFile = nil // flush/close the file before anyone reads it
-            DispatchQueue.main.async { completion(result) }
+            DispatchQueue.main.async {
+                self?.renderMarkerDelegates[ObjectIdentifier(markerDelegate)] = nil
+                completion(result)
+            }
         }
 
-        // Capture willSpeakRange markers that fire DURING the write. We record
-        // the frame count written so far as each marker's audio position, so
-        // the same word ranges can be replayed against AVAudioPlayer.currentTime
-        // while the rendered file plays.
-        let markerDelegate = RenderMarkerDelegate { range in
-            captured.append(range: range)
-        }
+        renderMarkerDelegates[ObjectIdentifier(markerDelegate)] = markerDelegate
         synthesizer.delegate = markerDelegate
 
         synthesizer.write(utterance) { [weak self] buffer in
