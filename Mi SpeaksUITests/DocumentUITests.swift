@@ -139,7 +139,14 @@ final class PickerAndExportUITests: MiSpeaksUITestCase {
             assertGone(alert)
         } else {
             let close = app.buttons["Close"]
-            if close.waitForExistence(timeout: 5) { close.tap() } else { app.swipeDown(velocity: .fast) }
+            if close.waitForExistence(timeout: 5) {
+                close.tap()
+            } else if isPad {
+                // An iPad share sheet is a popover: a tap outside it closes it.
+                app.coordinate(withNormalizedOffset: CGVector(dx: 0.05, dy: 0.05)).tap()
+            } else {
+                app.swipeDown(velocity: .fast)
+            }
             assertGone(element("ActivityListView"))
         }
         assertExists(button("reader.export"), "export can be started again")
