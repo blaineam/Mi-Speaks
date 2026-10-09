@@ -752,6 +752,11 @@ struct ContentView: View {
                 ChapterListView(structure: pdfStructure) { chapter in
                     // Move the reader AND the page view to the chapter.
                     spek.playbackPosition = chapter.location
+                    // And the slider and its percentage, which otherwise stayed
+                    // where they were until playback next moved them.
+                    if spek.totalCharacters > 0 {
+                        spek.sliderPosition = Float(chapter.location) / Float(spek.totalCharacters)
+                    }
                     cursorPosition = chapter.location
                     spek.currentSentenceIndex = spek.findSentenceIndex(for: chapter.location)
                     spek.updateVisibleSentences()
