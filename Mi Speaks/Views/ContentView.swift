@@ -335,7 +335,19 @@ struct ContentView: View {
                     
                     // Media player controls
                     VStack(spacing: 8) {
-                        Slider(value: $spek.sliderPosition, in: 0...1) { editing in
+                        Slider(value: Binding(
+                            get: { spek.sliderPosition },
+                            set: { newValue in
+                                spek.sliderPosition = newValue
+                                // Seek on the value itself. An adjustment that is
+                                // not a drag — VoiceOver's swipe up/down, which
+                                // never reports editing — moved the slider and its
+                                // percentage while the reading position stayed put.
+                                if !spek.isSpeaking && !spek.isPaused {
+                                    spek.setPlaybackPosition(percentage: newValue)
+                                }
+                            }
+                        ), in: 0...1) { editing in
                             if !editing && !spek.isSpeaking {
                                 spek.setPlaybackPosition(percentage: spek.sliderPosition)
                             }
