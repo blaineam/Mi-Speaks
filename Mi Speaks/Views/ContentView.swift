@@ -273,7 +273,11 @@ struct ContentView: View {
                                 }
                             }
                             .padding()
-                            }.disabled(true).scrollClipDisabled(!isCompactHeight)
+                            // scrollDisabled, not disabled: the reader drives the
+                            // scrolling, but `.disabled(true)` also swallowed the
+                            // sentences' tap-to-edit (and VoiceOver read every
+                            // sentence as dimmed).
+                            }.scrollDisabled(true).scrollClipDisabled(!isCompactHeight)
                                 .ignoresSafeArea(edges: [.top, .bottom])
                         .onChange(of: spek.currentSentenceIndex) { _, newIndex in
                             // Debounce the scroll to prevent multiple updates per frame
