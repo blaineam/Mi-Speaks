@@ -64,9 +64,14 @@ final class ReaderUITests: MiSpeaksUITestCase {
         XCTAssertLessThan(sentenceNumber(), start)
         XCTAssertLessThan(percent(), 30)
 
+        // adjust(toNormalizedSliderPosition:) lands near, not on, the target
+        // (0.9 has read 88–92%), so assert the region, not a digit.
+        let low = sentenceNumber()
         app.sliders["reader.slider"].adjust(toNormalizedSliderPosition: 0.9)
-        assertWait(percentLabel, "label BEGINSWITH %@", "8", timeout: 5)
+        assertWait(sentenceLabel, "label != %@", "Sentence \(low)", "scrubbing forward moves the sentence")
+        XCTAssertTrue((75...100).contains(percent()), percentLabel.label)
         XCTAssertGreaterThan(sentenceNumber(), 30)
+        assertArticleSentenceMatchesCaption()
     }
 
     func testEditToggleSwitchesBetweenReaderAndEditor() throws {
