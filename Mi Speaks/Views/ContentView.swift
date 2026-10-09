@@ -1915,6 +1915,14 @@ struct VoicePickerView: View {
             .onChange(of: showAllLanguages) { _, _ in
                 spek.refilterVoices()
             }
+            .onAppear {
+                // The launch-time listing runs at background QoS; on a busy
+                // device the picker could sit on "Loading voices..." for many
+                // seconds behind it. Opening the picker is the user waiting.
+                if spek.pickerVoices.isEmpty {
+                    spek.refilterVoices()
+                }
+            }
             .onDisappear {
                 previewer.stop()
                 studioPreviewer.stop()
