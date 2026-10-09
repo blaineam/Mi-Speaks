@@ -28,20 +28,20 @@ import { execFileSync } from 'node:child_process';
 // iPhone rotated it to landscape under Luma's UI suite (2026-10-05). The UI suites
 // here run on simulators only Mi Speaks uses, created on first use on the newest
 // iOS runtime and shut down afterwards (`shutdownSimulator`).
-function dedicatedSimulator(name, deviceType) {
+function dedicatedSimulator(name, deviceType, platform = 'iOS') {
   try {
     const list = (...a) => JSON.parse(execFileSync('xcrun', ['simctl', 'list', ...a, '--json'], { encoding: 'utf8' }));
     for (const devs of Object.values(list('devices').devices)) {
       const hit = devs.find((d) => d.name === name && d.isAvailable);
-      if (hit) return `platform=iOS Simulator,id=${hit.udid}`;
+      if (hit) return `platform=${platform} Simulator,id=${hit.udid}`;
     }
     const runtime = list('runtimes').runtimes
-      .filter((r) => r.platform === 'iOS' && r.isAvailable)
+      .filter((r) => r.platform === platform && r.isAvailable)
       .sort((x, y) => x.version.localeCompare(y.version, undefined, { numeric: true }))
       .pop();
     if (runtime) {
       const udid = execFileSync('xcrun', ['simctl', 'create', name, deviceType, runtime.identifier], { encoding: 'utf8' }).trim();
-      return `platform=iOS Simulator,id=${udid}`;
+      return `platform=${platform} Simulator,id=${udid}`;
     }
   } catch { /* no simctl on this host — fall through */ }
   return null;
@@ -168,6 +168,44 @@ export default {
       tags: ['ui'],
       description: 'Mi SpeaksUITests on iPad Pro 13-inch (signed)',
     },
+    // ── The watch app's own UI suite (Mi Speaks WatchUITests, shared scheme
+    //    "Mi Speaks Watch"): the library list and empty state, the player's
+    //    transport, and the playback-settings and voice sheets, in the watch's
+    //    DEBUG-only -UITestMode (the screenshot flow's fictional library, no
+    //    iCloud / CloudKit / WatchConnectivity, muted playback). On a dedicated
+    //    watch simulator, created on first use and shut down afterwards.
+    'watch-ui': {
+      type: 'xcodebuild-test',
+      project: 'Mi Speaks.xcodeproj',
+      scheme: 'Mi Speaks Watch',
+      destination: dedicatedSimulator('Mi Speaks UI Apple Watch Series 11 (46mm)', 'com.apple.CoreSimulator.SimDeviceType.Apple-Watch-Series-11-46mm', 'watchOS')
+        ?? 'platform=watchOS Simulator,name=Apple Watch Series 11 (46mm),OS=latest',
+      shutdownSimulator: true,
+      signing: { team: '8ZVSPZYSVF' },
+      extraArgs: ['-only-testing:Mi Speaks WatchUITests', '-parallel-testing-enabled', 'NO'],
+      tags: ['ui'],
+      description: 'Mi Speaks WatchUITests on a dedicated Apple Watch simulator (signed)',
+    },
+
+    // ── Unit AND UI tests in ONE run on the dedicated iPhone simulator, so the
+    //    coverage Soren records is the merged figure — the owner's 60% target is
+    //    measured on this suite. Kokoro is left out of the figure for the same
+    //    reason scripts/coverage-check.sh leaves its MLX code out: MLX aborts the
+    //    process in the simulator (reference: MLX Aborts in the Simulator), so
+    //    1370 of its 1621 lines can never execute here.
+    'all-iphone': {
+      type: 'xcodebuild-test',
+      project: 'Mi Speaks.xcodeproj',
+      scheme: 'Mi Speaks',
+      destination: dedicatedSimulator('Mi Speaks UI iPhone 17 Pro Max', 'com.apple.CoreSimulator.SimDeviceType.iPhone-17-Pro-Max')
+        ?? 'platform=iOS Simulator,name=iPhone 17 Pro Max,OS=latest',
+      shutdownSimulator: true,
+      signing: { team: '8ZVSPZYSVF' },
+      extraArgs: ['-only-testing:Mi SpeaksTests', '-only-testing:Mi SpeaksUITests', `-skip-testing:${LAUNCH_TESTS}`, '-parallel-testing-enabled', 'NO'],
+      coverageExclude: ['Kokoro'],
+      tags: ['ui'],
+      description: 'unit + UI tests in one run (merged coverage, Kokoro excluded)',
+    },
   },
 
   // No separate build-only gate for the "Mi Speaks Share" / "Mi Speaks Widgets" /
@@ -179,8 +217,8 @@ export default {
   // Build-only suites would re-compile them for no extra signal. (Verified
   // 2026-10-05: a `Mi Speaks` simulator build produces Debug-watchsimulator.)
   // The watch's LOGIC (WatchPlayerModel, WatchSpeechStore, WatchStudioReceiver)
-  // is compiled into the app and runs in `unit` on the iPhone simulator; there
-  // is no watchOS test target, so nothing executes on a watchOS runtime.
+  // is compiled into the app and runs in `unit` on the iPhone simulator; the
+  // watch app itself runs on a watchOS runtime in `watch-ui`.
 
   // Real migration surface: reading position and the speeches library are merged
   // last-write-wins across iPhone / iPad / Watch over iCloud KVS (ProgressSyncStore)
@@ -188,5 +226,5 @@ export default {
   // tests live in the unit target.
   migration: ['unit'],
 
-  release: { requireGreen: ['unit', 'ui', 'coverage', 'mac'] },
+  release: { requireGreen: ['unit', 'ui', 'coverage', 'mac', 'watch-ui', 'all-iphone'] },
 };
