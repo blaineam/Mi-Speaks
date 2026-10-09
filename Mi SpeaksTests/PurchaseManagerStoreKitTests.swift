@@ -284,14 +284,9 @@ final class PurchaseManagerStoreKitTests: XCTestCase {
 
         await waitForPurchaseManager(toHold: [Self.lifetime])
 
-        // KNOWN INTERMITTENT BUG (2026-10-05: seen in a full-suite run, never
-        // in isolation): PurchaseManager's Transaction.updates listener ignores
-        // the transaction it was handed and re-reads currentEntitlements, which
-        // can still lag the update — it then publishes [] and nothing triggers
-        // another refresh, so a purchase made elsewhere stays locked until the
-        // next launch. Fix: insert the verified update's productID (or retry)
-        // in observeTransactionUpdates. Non-strict until then.
-        XCTExpectFailure("Transaction.updates can race currentEntitlements", strict: false)
+        // This used to fail intermittently (2026-10-05, 2026-10-09): the
+        // Transaction.updates listener ignored the transaction it was handed
+        // and re-read currentEntitlements, which could still lag it.
         XCTAssertEqual(purchases.purchasedProductIDs, [Self.lifetime])
         XCTAssertTrue(entitlements.hasPremium)
     }

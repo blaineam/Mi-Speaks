@@ -54,7 +54,7 @@ class PurchaseManager: NSObject, ObservableObject {
         case let .success(.verified(transaction)):
             // Successful purchase
             await transaction.finish()
-            await self.updatePurchasedProducts()
+            await self.updatePurchasedProducts(delivered: transaction)
         case .success(.unverified(_, let verificationError)):
             // Transaction could not be verified — log for diagnostics but do not grant entitlement
             Swift.print("Unverified transaction: \(verificationError.localizedDescription)")
@@ -71,7 +71,13 @@ class PurchaseManager: NSObject, ObservableObject {
         }
     }
 
-    func updatePurchasedProducts() async {
+    /// Re-read the active entitlements. `delivered` is a verified transaction
+    /// StoreKit just handed over (a purchase, or a Transaction.updates
+    /// delivery): `currentEntitlements` can still lag it, and with nothing
+    /// to trigger another refresh a purchase made elsewhere (or an
+    /// interrupted one resolved later) stayed locked until the next launch —
+    /// and a refund stayed granted. Its own state is applied on top.
+    func updatePurchasedProducts(delivered: Transaction? = nil) async {
         #if DEBUG
         if UITestMode.isActive {
             self.entitlementManager.hasPremium = UITestMode.grantsPremium
@@ -92,6 +98,14 @@ class PurchaseManager: NSObject, ObservableObject {
             }
         }
 
+        if let delivered {
+            if Self.isActive(delivered) {
+                activeProductIDs.insert(delivered.productID)
+            } else {
+                activeProductIDs.remove(delivered.productID)
+            }
+        }
+
         self.purchasedProductIDs = activeProductIDs
         // The gated screenshot flow stages Premium on a simulator with no
         // purchases; without this, a slow StoreKit enumeration landed after
@@ -102,10 +116,23 @@ class PurchaseManager: NSObject, ObservableObject {
             !self.purchasedProductIDs.isEmpty || ScreenshotMode.grantsPremium
     }
 
+    /// Whether a transaction grants its product right now.
+    nonisolated static func isActive(_ transaction: Transaction, now: Date = Date()) -> Bool {
+        guard transaction.revocationDate == nil, !transaction.isUpgraded else { return false }
+        if let expiration = transaction.expirationDate { return expiration > now }
+        return true
+    }
+
     private func observeTransactionUpdates() -> Task<Void, Never> {
         Task(priority: .background) { [weak self] in
-            for await _ in Transaction.updates {
-                await self?.updatePurchasedProducts()
+            for await result in Transaction.updates {
+                guard case .verified(let transaction) = result else {
+                    await self?.updatePurchasedProducts()
+                    continue
+                }
+                // Finished, or StoreKit hands it over again on every launch.
+                await transaction.finish()
+                await self?.updatePurchasedProducts(delivered: transaction)
             }
         }
     }
