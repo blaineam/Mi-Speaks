@@ -27,8 +27,16 @@ enum ShareContent {
     static let sharedPDFDirectory = "SharedPDFs"
 
     static var appGroupContainer: URL? {
-        FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: appGroup)
+        #if DEBUG
+        if let containerOverride { return containerOverride }
+        #endif
+        return FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: appGroup)
     }
+
+    #if DEBUG
+    /// Tests only: an unsigned test host has no App Group container at all.
+    nonisolated(unsafe) static var containerOverride: URL?
+    #endif
 
     /// What to do with everything the share sheet handed over, once loaded.
     enum Action: Equatable {

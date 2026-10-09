@@ -22,6 +22,11 @@
 import AppIntents
 import SwiftUI
 import WidgetKit
+#if EXTENSIONS_UNDER_TEST
+// The unit-test target compiles this file to render each family and state;
+// there, the entry and last-read types live in the app module.
+@testable import Mi_Speaks
+#endif
 
 /// The app's brand pink, read straight from the SHARED `AccentColor` asset
 /// (the same asset the main-app reader highlights with — see
@@ -37,8 +42,12 @@ private let appAccent = Color("AccentColor")
 // MARK: - Views
 
 struct ResumeReadingWidgetView: View {
-    @Environment(\.widgetFamily) private var family
+    @Environment(\.widgetFamily) private var environmentFamily
     var entry: ResumeReadingEntry
+    /// Set only by tests: `widgetFamily` is read-only outside WidgetKit.
+    var familyOverride: WidgetFamily? = nil
+
+    private var family: WidgetFamily { familyOverride ?? environmentFamily }
 
     var body: some View {
         Group {
@@ -316,9 +325,11 @@ struct ResumeReadingWidget: Widget {
     }
 }
 
+#if !EXTENSIONS_UNDER_TEST
 @main
 struct MiSpeaksWidgetBundle: WidgetBundle {
     var body: some Widget {
         ResumeReadingWidget()
     }
 }
+#endif

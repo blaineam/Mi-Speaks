@@ -8,6 +8,11 @@
 import UIKit
 import UniformTypeIdentifiers
 import os.log
+#if EXTENSIONS_UNDER_TEST
+// The unit-test target compiles this file to drive it with a fake extension
+// context; there, `Preparations` lives in the app module.
+@testable import Mi_Speaks
+#endif
 
 private let logger = Logger(subsystem: "com.blaineam.Mi-Speaks.Share", category: "ShareExtension")
 
