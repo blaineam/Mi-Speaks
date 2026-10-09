@@ -771,8 +771,7 @@ internal final class SpeakEasy: NSObject, ObservableObject {
                     
                     if fileSize > 0 {
                         DispatchQueue.main.async {
-                            let activityVC = UIActivityViewController(activityItems: [fileURL], applicationActivities: nil)
-                            UIApplication.shared.keyWindow?.rootViewController?.present(activityVC, animated: true, completion: nil)
+                            Self.presentShareSheet(for: fileURL)
                         }
                     } else {
                         throw String(localized: "Generated audio file is empty")
@@ -801,6 +800,31 @@ internal final class SpeakEasy: NSObject, ObservableObject {
         }
     }
     
+    /// Hand the exported file to the share sheet. On iPad the sheet is a
+    /// popover, and UIKit throws (an uncaught NSException — the app quit the
+    /// moment every iPad export finished) when a popover has no source view,
+    /// so it is anchored to the presenting view; it is also presented from
+    /// whatever is on top, not the root, which may already be presenting.
+    @MainActor
+    static func presentShareSheet(for fileURL: URL) {
+        let activityVC = UIActivityViewController(activityItems: [fileURL], applicationActivities: nil)
+        let window = UIApplication.shared.connectedScenes
+            .compactMap { ($0 as? UIWindowScene)?.keyWindow }
+            .first
+        guard var presenter = window?.rootViewController else { return }
+        while let presented = presenter.presentedViewController, !presented.isBeingDismissed {
+            presenter = presented
+        }
+        if let popover = activityVC.popoverPresentationController {
+            popover.sourceView = presenter.view
+            popover.sourceRect = CGRect(
+                x: presenter.view.bounds.midX, y: presenter.view.bounds.midY, width: 0, height: 0
+            )
+            popover.permittedArrowDirections = []
+        }
+        presenter.present(activityVC, animated: true)
+    }
+
     func cancelExport() {
         shouldCancelExport = true
         Swift.print("User requested export cancellation")
