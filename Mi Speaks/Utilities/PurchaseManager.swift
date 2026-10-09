@@ -26,13 +26,19 @@ class PurchaseManager: NSObject, ObservableObject {
     private var productsLoaded = false
     private var updates: Task<Void, Never>? = nil
 
-    init(entitlementManager: EntitlementManager) {
+    /// `observesTransactionUpdates` is false only for the app instance that
+    /// hosts the unit tests (see MiSpeaksApp): its listener would take and
+    /// finish the StoreKit test session's transactions before the
+    /// PurchaseManager under test could see them.
+    init(entitlementManager: EntitlementManager, observesTransactionUpdates: Bool = true) {
         self.entitlementManager = entitlementManager
         super.init()
         #if DEBUG
         if UITestMode.isActive { return }   // no StoreKit in UI tests
         #endif
-        self.updates = observeTransactionUpdates()
+        if observesTransactionUpdates {
+            self.updates = observeTransactionUpdates()
+        }
     }
 
     deinit {

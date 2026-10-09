@@ -28,7 +28,13 @@ struct MiSpeaksApp: App {
         UITestMode.bootstrap()
         #endif
         let entitlementManager = EntitlementManager()
-        let purchaseManager = PurchaseManager(entitlementManager: entitlementManager)
+        // Hosting the unit tests (never in a shipped app, which has no
+        // XCTestCase class), the app leaves Transaction.updates to the
+        // PurchaseManager under test.
+        let purchaseManager = PurchaseManager(
+            entitlementManager: entitlementManager,
+            observesTransactionUpdates: NSClassFromString("XCTestCase") == nil
+        )
         let speechesManager = SpeechesManager.shared
         self._entitlementManager = StateObject(wrappedValue: entitlementManager)
         self._purchaseManager = StateObject(wrappedValue: purchaseManager)
