@@ -171,6 +171,7 @@ struct ContentView: View {
                 } label: {
                     Image(systemName: "doc.richtext")
                 }.padding(topRowPadding).glassEffect(.regular, in: .circle)
+                .accessibilityLabel("Import PDF")
                 .accessibilityIdentifier("reader.importPDF")
                 Spacer()
                 PhotosPicker(
@@ -180,6 +181,7 @@ struct ContentView: View {
                 ) {
                     Image(systemName: "text.viewfinder")
                 }.padding(topRowPadding).glassEffect(.regular, in: .circle)
+                .accessibilityLabel("Scan Text from Images")
                 .accessibilityIdentifier("reader.scanText")
                 Spacer()
                 if !spek.speech.isEmpty {
@@ -205,6 +207,8 @@ struct ContentView: View {
                     }) {
                         Image(systemName: editText ? "text.alignleft" : "square.and.pencil")
                     }.padding(topRowPadding).glassEffect(.regular, in: .circle)
+                    .accessibilityLabel("Edit Mode")
+                    .accessibilityAddTraits(editText ? .isSelected : [])
                     .accessibilityIdentifier("reader.editToggle")
                     .uiTestValue(editText ? "editing" : "reading")
                     Spacer()
@@ -221,6 +225,7 @@ struct ContentView: View {
                 } label: {
                     Image(systemName: "trash")
                 }.padding(topRowPadding).glassEffect(.regular, in: .circle)
+                .accessibilityLabel("Clear Text")
                 .accessibilityIdentifier("reader.clear")
                 Spacer()
             }
@@ -472,6 +477,7 @@ struct ContentView: View {
                             Image(systemName: "gauge")
                         }
                     }.padding(8).glassEffect(.regular, in: .circle)
+                    .accessibilityLabel("Playback Speed")
                     .accessibilityIdentifier("reader.speedMenu")
                     .uiTestValue(spek.turbo ? "turbo" : String(format: "%gx", spek.playbackSpeed))
                     Spacer()
@@ -486,6 +492,8 @@ struct ContentView: View {
                         .onTapGesture {
                             showCancelExportAlert = true
                         }
+                        .accessibilityElement(children: .combine)
+                        .accessibilityAddTraits(.isButton)
                         .accessibilityIdentifier("reader.exportProgress")
                     } else {
                         Button(action: {
@@ -500,6 +508,7 @@ struct ContentView: View {
                         }, label: {
                             Image(systemName: "square.and.arrow.up")
                         }).padding(8).glassEffect(.regular, in: .circle)
+                        .accessibilityLabel("Export to audio")
                         .accessibilityIdentifier("reader.export")
                     }
                     Spacer()
@@ -508,6 +517,7 @@ struct ContentView: View {
                     }) {
                         Image(systemName: "voiceover")
                     }.padding(8).glassEffect(.regular, in: .circle)
+                    .accessibilityLabel("Select Voice")
                     .accessibilityIdentifier("reader.voicePicker")
                 }
                 Spacer()
@@ -548,6 +558,7 @@ struct ContentView: View {
                 } label: {
                     Image(systemName: "questionmark.circle")
                 }.padding(8).glassEffect(.regular, in: .circle)
+                .accessibilityLabel("Help")
                 .accessibilityIdentifier("reader.help")
             }
             .font(.title3)
