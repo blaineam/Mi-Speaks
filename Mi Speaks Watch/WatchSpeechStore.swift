@@ -38,6 +38,11 @@ enum WatchScreenshotMode {
         #endif
     }
 
+    /// The player settings a UI-test launch clears (see MiSpeaksWatchApp).
+    static let uiTestResetKeys = [
+        "MiSpeaks.Watch.VoiceIdentifier", "MiSpeaks.Watch.PlaybackSpeed", "MiSpeaks.Watch.ShowAllLanguages",
+    ]
+
     /// `-UITestFixture empty` in UI-test mode: no speeches at all.
     static var isEmptyFixture: Bool {
         guard isUITest else { return false }

@@ -13,6 +13,13 @@ struct MiSpeaksWatchApp: App {
     @StateObject private var store = WatchSpeechStore()
 
     init() {
+        // UI tests start from the default voice, speed and language filter,
+        // not whatever the previous test chose (DEBUG + -UITestMode only).
+        if WatchScreenshotMode.isUITest {
+            for key in WatchScreenshotMode.uiTestResetKeys {
+                UserDefaults.standard.removeObject(forKey: key)
+            }
+        }
         // Receives Studio audio prepared on iPhone.
         if !WatchScreenshotMode.isActive { WatchStudioReceiver.shared.activate() }
     }
