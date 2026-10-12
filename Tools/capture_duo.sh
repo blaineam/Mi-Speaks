@@ -24,7 +24,7 @@ set -euo pipefail
 PROJECT_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$PROJECT_ROOT"
 # shellcheck disable=SC1091
-source "$PROJECT_ROOT/../_shared/screenshots/capture-lib.sh"
+source "$PROJECT_ROOT/../../_shared/screenshots/capture-lib.sh"
 
 BUNDLE="com.blaineam.Mi-Speaks"
 export CAP_APP_NAME="Mi Speaks"
