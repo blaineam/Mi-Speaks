@@ -155,6 +155,13 @@ sys.exit(0 if (box[2] - box[0]) * (box[3] - box[1]) < 64 else 1)
 SAMECHECK
 }
 
+# Partial retakes: SHOT_SCENES="01-editor 02-voices" re-shoots only those iPhone/iPad
+# scenes (file stem, e.g. 01-editor). Default (unset) = every scene. Frames not named stay on disk.
+shot_wanted() { # <file.png>
+  [ -z "${SHOT_SCENES:-}" ] && return 0
+  case " $SHOT_SCENES " in *" ${1%.png} "*) return 0 ;; *) return 1 ;; esac
+}
+
 # Launch one scene and capture it. simctl's screenshot service can't write into
 # ~/Documents (no TCC grant) — capture to TMPDIR and mv from this shell; fail
 # loudly rather than leave a stale frame in place.
@@ -258,18 +265,20 @@ cap() { # <sim> <rawKey>
   local scene file
   for entry in "${SCENES[@]}"; do
     scene="${entry%%|*}"; file="${entry#*|}"
+    shot_wanted "$file" || continue
     shoot "$udid" "$scene" "$SHOTS/$2/$file" "$2 ${file%.png}"
   done
 
   appearance "$udid" dark
   for entry in "${DARK_SCENES[@]}"; do
     scene="${entry%%|*}"; file="${entry#*|}"
+    shot_wanted "$file" || continue
     shoot "$udid" "$scene" "$SHOTS/$2/$file" "$2 ${file%.png}"
   done
   appearance "$udid" light
   # Only the hero needs the status-bar check; it is the one with the app's own
   # chrome at the top, and a leftover "back to <App>" breadcrumb shows there.
-  verify_statusbar_strict "$SHOTS/$2/01-editor.png" "$2 01-editor" || exit 1
+  [ -f "$SHOTS/$2/01-editor.png" ] && shot_wanted 01-editor && { verify_statusbar_strict "$SHOTS/$2/01-editor.png" "$2 01-editor" || exit 1; }
 
   # Localized captures (CAP_LOCALES=big8) → <rawKey>/<locale>/
   #
@@ -285,6 +294,7 @@ cap() { # <sim> <rawKey>
       mkdir -p "$SHOTS/$2/$LOCALE"
       for entry in "${SCENES[@]}"; do
         scene="${entry%%|*}"; file="${entry#*|}"
+    shot_wanted "$file" || continue
         # shellcheck disable=SC2046
         shoot "$udid" "$scene" "$SHOTS/$2/$LOCALE/$file" "$2 $LOCALE/${file%.png}" \
           $(cap_locale_args "$LOCALE")
@@ -292,12 +302,13 @@ cap() { # <sim> <rawKey>
       appearance "$udid" dark
       for entry in "${DARK_SCENES[@]}"; do
         scene="${entry%%|*}"; file="${entry#*|}"
+    shot_wanted "$file" || continue
         # shellcheck disable=SC2046
         shoot "$udid" "$scene" "$SHOTS/$2/$LOCALE/$file" "$2 $LOCALE/${file%.png}" \
           $(cap_locale_args "$LOCALE")
       done
       appearance "$udid" light
-      verify_statusbar_strict "$SHOTS/$2/$LOCALE/01-editor.png" "$2 $LOCALE/01-editor" || exit 1
+      shot_wanted 01-editor && { verify_statusbar_strict "$SHOTS/$2/$LOCALE/01-editor.png" "$2 $LOCALE/01-editor" || exit 1; }
     done
   fi
   xcrun simctl terminate "$udid" "$BUNDLE" 2>/dev/null
