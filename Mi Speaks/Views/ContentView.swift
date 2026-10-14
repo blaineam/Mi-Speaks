@@ -2329,7 +2329,7 @@ private struct WideTileLabel: View {
                 }
             }
         }
-        .padding(.horizontal, 6)
+        .padding(.horizontal, horizontal ? 6 : 2)
         .frame(maxWidth: .infinity, minHeight: height, maxHeight: height)
         .glassEffect(.regular.interactive(), in: RoundedRectangle(cornerRadius: 16))
         .contentShape(RoundedRectangle(cornerRadius: 16))
@@ -2531,7 +2531,7 @@ extension ContentView {
                 .accessibilityIdentifier("reader.playPause")
                 .uiTestValue(spek.isPaused ? "paused" : (spek.isSpeaking ? "playing" : "stopped"))
 
-                LazyVGrid(columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8), GridItem(.flexible())], spacing: 8) {
+                HStack(spacing: 6) {
                     if !spek.isSpeaking && !spek.isPaused {
                         if spek.isExporting {
                             VStack(spacing: 4) {

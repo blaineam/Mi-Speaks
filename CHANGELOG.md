@@ -13,7 +13,7 @@ All notable changes to Mi Speaks are documented here.
   scrolls only at large Dynamic Type): a two-column grid of tiles for Library, Import PDF, Scan Text and Edit with a
   separate red Clear Text button; Voice (Select Voice and Playback Speed side by side,
   then a full-width Prepare Full Document button); and Playback
-  (a full-width Play/Pause button, then a 3-column grid of Export, Attach PDF,
+  (a full-width Play/Pause button, then one row of Export, Attach PDF,
   page view, Chapters and Help tiles). The text, sentence list, page view or editor, with the progress
   slider and sentence count under it, fills the rest of the width on the right,
   inside the trailing safe area. Decided from the size the view is given
