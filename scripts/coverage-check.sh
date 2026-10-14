@@ -77,6 +77,7 @@ echo "=== Mi Speaks app-logic coverage gate (min ${MIN_COVERAGE}%) ==="
 # runs land on the same simulator.
 SIM_SELECT_PY='
 import json, re, sys
+# Never the "iPhone Duo" rig simulators (reserved for screenshot capture).
 PREFERRED = ["iPhone 17 Pro Max", "iPhone 17 Pro", "iPhone 17", "iPhone 17e"]
 try:
     devices = json.load(sys.stdin).get("devices", {})
@@ -90,7 +91,7 @@ for runtime, devs in devices.items():
     version = (int(m.group(1)), int(m.group(2)))
     for d in devs:
         name = d.get("name", "")
-        if not d.get("isAvailable") or not name.startswith("iPhone"):
+        if not d.get("isAvailable") or not name.startswith("iPhone") or "Duo" in name:
             continue
         rank = PREFERRED.index(name) if name in PREFERRED else len(PREFERRED)
         key = (version, -rank, d["udid"])
