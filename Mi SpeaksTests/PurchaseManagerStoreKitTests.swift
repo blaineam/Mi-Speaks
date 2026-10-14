@@ -275,18 +275,46 @@ final class PurchaseManagerStoreKitTests: XCTestCase {
         }
     }
 
+    /// Returns once the PurchaseManager's Transaction.updates listener is
+    /// provably subscribed. The listener starts on a background task and
+    /// registers with the StoreKit daemon asynchronously; StoreKit testing
+    /// does not replay a purchase made before that registration, so a test
+    /// that buys "elsewhere" straight after setUp can lose its only delivery
+    /// (Xcode 27.1: 3 of 3 isolated runs, 15 s of nothing). A canary purchase,
+    /// retried until the manager reports it, proves the listener is live
+    /// without assuming how long registration takes; the canary is then
+    /// cleared so the test starts from an empty history.
+    private func waitForTransactionListener(timeout: Duration = .seconds(60)) async throws {
+        let session = try XCTUnwrap(self.session)
+        let clock = ContinuousClock()
+        let deadline = clock.now + timeout
+        var live = false
+        while clock.now < deadline, !live {
+            _ = try await session.buyProduct(identifier: Self.monthly)
+            await waitForPurchaseManager(toHold: [Self.monthly], timeout: .seconds(5))
+            live = purchases.purchasedProductIDs == [Self.monthly]
+            try await offMain { session.clearTransactions() }
+            await waitForStoreKit(toReport: [])
+        }
+        XCTAssertTrue(live, "the Transaction.updates listener never received a canary purchase")
+        entitlements.hasPremium = false
+    }
+
     func testAPurchaseMadeElsewhereArrivesThroughTransactionUpdates() async throws {
         // A purchase the app did not initiate — another device, a promoted
         // in-app purchase, a family-shared Lifetime — only reaches the app
         // through Transaction.updates.
         let session = try XCTUnwrap(self.session)
+        try await waitForTransactionListener()
         _ = try await session.buyProduct(identifier: Self.lifetime)
 
         await waitForPurchaseManager(toHold: [Self.lifetime])
 
         // This used to fail intermittently (2026-10-05, 2026-10-09): the
         // Transaction.updates listener ignored the transaction it was handed
-        // and re-read currentEntitlements, which could still lag it.
+        // and re-read currentEntitlements, which could still lag it. (And
+        // from Xcode 27.1 on, every time, until the test waited for the
+        // listener to subscribe before buying: see waitForTransactionListener.)
         XCTAssertEqual(purchases.purchasedProductIDs, [Self.lifetime])
         XCTAssertTrue(entitlements.hasPremium)
     }
