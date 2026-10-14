@@ -4,7 +4,13 @@ All notable changes to Mi Speaks are documented here.
 
 ## [Unreleased]
 
+## [2.0.6] - 2026-10-14
+
 ### Layout
+
+- **Optimized for iPhone Duo.** On the unfolded inner display Mi Speaks now
+  uses a two-column layout (below), and the App Store listing carries iPhone
+  Duo screenshots in all nine languages.
 
 - **Wide canvases use two columns, reader on the right.** On the iPhone Duo's
   unfolded panel, iPad landscape and a wide Mac window a 360pt left column

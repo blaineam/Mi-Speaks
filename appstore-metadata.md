@@ -53,7 +53,7 @@ Reading aloud is free, with no time limit. Premium, an in-app purchase, adds 28 
 
 ## whats_new
 
-Translation polish. Studio Voices now go by one name throughout the German and Brazilian Portuguese versions of the app, matching the rest of Mi Speaks.
+Optimized for iPhone Duo. On the unfolded inner display, Mi Speaks now shows two columns: your text on the right, and clearly labeled controls grouped on the left, so everything is within reach at once. The same layout is used on an iPad held sideways.
 
 ## marketing_url
 https://wemiller.com/apps/mi-speaks/
