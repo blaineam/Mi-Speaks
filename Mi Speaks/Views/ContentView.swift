@@ -613,7 +613,10 @@ struct ContentView: View {
     /// floating under the icons. At most one of them is ever worth saying, so
     /// this shows the most urgent and nothing else.
     @ViewBuilder
-    private var voiceStatusStrip: some View {
+    private var voiceStatusStrip: some View { voiceStatus(prominentPrepare: false) }
+
+    @ViewBuilder
+    private func voiceStatus(prominentPrepare: Bool) -> some View {
         Group {
             if let problem = spek.speechDataProblem {
                 SpeechDataProblemRow(detail: problem)
@@ -635,7 +638,7 @@ struct ContentView: View {
                 if StudioVoiceSettings.canUse(
                     voice: selectedVoiceName, hasPremium: entitlementManager.hasPremium
                 ), !spek.speech.isEmpty {
-                    offlinePrepareRow
+                    offlinePrepareRow(prominent: prominentPrepare)
                 }
             }
         }
@@ -770,7 +773,7 @@ struct ContentView: View {
     /// makes a commute or a flight work: afterwards the buffer finds every
     /// sentence already done and needs no permission at all.
     @ViewBuilder
-    private var offlinePrepareRow: some View {
+    private func offlinePrepareRow(prominent: Bool = false) -> some View {
         switch preparer.phase {
         case let .preparing(done, total):
             HStack(spacing: 10) {
@@ -806,6 +809,17 @@ struct ContentView: View {
                 Button("Try again") { startPreparing() }
                     .font(.caption.weight(.semibold))
             }
+        case .idle where prominent:
+            Button {
+                startPreparing()
+            } label: {
+                Label("Prepare Full Document", systemImage: "square.and.arrow.down.on.square")
+                    .font(.headline)
+                    .frame(maxWidth: .infinity, minHeight: 44)
+            }
+            .accessibilityIdentifier("reader.prepare")
+            .buttonStyle(.borderedProminent)
+            .controlSize(.large)
         case .idle:
             // A real control rather than a bare tinted label. It sat under the
             // toolbar looking like a stray link; it is an action, so it looks
@@ -1798,17 +1812,17 @@ extension ContentView {
     /// the reader / page view / editor (with its slider) filling the RIGHT.
     private var wideLayout: some View {
         HStack(alignment: .top, spacing: 16) {
-            ScrollView {
-                VStack(spacing: 14) {
-                    logoHeader
-                    betterVoicesBannerIfNeeded
-                    topControlRow
-                    voiceStatusStrip
-                    transportRow
+            GeometryReader { geo in
+                ScrollView {
+                    VStack(spacing: 14) {
+                        logoHeader
+                        betterVoicesBannerIfNeeded
+                        wideControls
+                    }
+                    .frame(maxWidth: .infinity, minHeight: geo.size.height)
                 }
-                .frame(maxWidth: .infinity)
+                .scrollBounceBehavior(.basedOnSize)
             }
-            .scrollBounceBehavior(.basedOnSize)
             .frame(width: 360)
             .frame(maxHeight: .infinity, alignment: .top)
             .accessibilityElement(children: .contain)
@@ -2274,5 +2288,281 @@ extension ContentView {
             // smaller one. .title3 with 8pt padding gives the row back about
             // 90pt of breathing space without shrinking the tap targets below
             // the 44pt minimum.
+    }
+}
+
+// MARK: - Wide layout: labeled control panel
+
+/// A large labeled tile for the wide layout's left column.
+private struct WideTileLabel: View {
+    nonisolated let title: String
+    nonisolated let symbol: String
+    nonisolated let subtitle: String?
+
+    nonisolated init(title: String, symbol: String, subtitle: String? = nil) {
+        self.title = title
+        self.symbol = symbol
+        self.subtitle = subtitle
+    }
+
+    var body: some View {
+        VStack(spacing: 6) {
+            Image(systemName: symbol).font(.title)
+            Text(LocalizedStringKey(title))
+                .font(.subheadline.weight(.semibold))
+                .multilineTextAlignment(.center)
+                .lineLimit(2)
+                .minimumScaleFactor(0.8)
+            if let subtitle, !subtitle.isEmpty {
+                Text(subtitle).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+            }
+        }
+        .frame(maxWidth: .infinity, minHeight: 76)
+        .padding(.vertical, 6)
+        .padding(.horizontal, 4)
+        .glassEffect(.regular.interactive(), in: RoundedRectangle(cornerRadius: 20))
+        .contentShape(RoundedRectangle(cornerRadius: 20))
+    }
+}
+
+extension ContentView {
+    private func wideHeader(_ title: LocalizedStringKey) -> some View {
+        Text(title)
+            .font(.footnote.weight(.semibold))
+            .foregroundStyle(.secondary)
+            .textCase(.uppercase)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityAddTraits(.isHeader)
+    }
+
+    @ViewBuilder private var speedMenuItems: some View {
+        ForEach(spek.availablePlaybackSpeeds, id: \.self) { speed in
+            Button(action: {
+                if !entitlementManager.hasPremium { showPremium = true; return }
+                spek.playbackSpeed = speed
+                spek.turbo = false
+            }) {
+                HStack {
+                    Text("\(speed, specifier: "%g")x")
+                    if spek.playbackSpeed == speed && !spek.turbo { Image(systemName: "checkmark") }
+                    if !entitlementManager.hasPremium && speed != 1.0 {
+                        Image(systemName: "crown.fill").foregroundColor(.orange).font(.caption)
+                    }
+                }
+            }
+        }
+        Divider()
+        Button(action: {
+            if !entitlementManager.hasPremium { showPremium = true; return }
+            spek.turbo.toggle()
+            if spek.turbo { spek.playbackSpeed = 1.0 }
+        }) {
+            HStack {
+                Text("Turbo (1.25x)")
+                if spek.turbo { Image(systemName: "checkmark") }
+                if !entitlementManager.hasPremium {
+                    Image(systemName: "crown.fill").foregroundColor(.orange).font(.caption)
+                }
+            }
+        }
+    }
+
+    private var wideVoiceSubtitle: String? {
+        // Only a readable name; a raw identifier is not worth showing.
+        let name = selectedVoiceName
+        return (name.isEmpty || name.contains(".") || name.contains("|")) ? nil : name
+    }
+
+    @ViewBuilder var wideControls: some View {
+        VStack(spacing: 14) {
+            // Add text
+            VStack(spacing: 10) {
+                LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible())], spacing: 10) {
+                    Button {
+                        if !spek.speech.isEmpty && currentSpeechIsSaved {
+                            speechesManager.update(id: spek.speechId, speech: spek.speech)
+                        }
+                        self.speechesView.toggle()
+                    } label: {
+                        WideTileLabel(title: "Library", symbol: "list.bullet.rectangle.portrait")
+                    }
+                    .accessibilityIdentifier("reader.library")
+
+                    Button { self.openFile.toggle() } label: {
+                        WideTileLabel(title: "Import PDF", symbol: "doc.richtext")
+                    }
+                    .accessibilityIdentifier("reader.importPDF")
+
+                    PhotosPicker(selection: $selectedItems, matching: .images, photoLibrary: .shared()) {
+                        WideTileLabel(title: "Scan Text from Images", symbol: "text.viewfinder")
+                    }
+                    .accessibilityIdentifier("reader.scanText")
+
+                    if !spek.speech.isEmpty {
+                        Button {
+                            withAnimation(.easeInOut(duration: 0.2)) { self.editText.toggle() }
+                            if self.editText {
+                                cursorPosition = spek.playbackPosition
+                                focused = true
+                                speechSelected = false
+                                didStartEditing = true
+                            } else {
+                                spek.setup()
+                                spek.playbackPosition = cursorPosition
+                                spek.currentSentenceIndex = spek.findSentenceIndex(for: cursorPosition)
+                                spek.updateVisibleSentences()
+                                didStartEditing = false
+                            }
+                        } label: {
+                            WideTileLabel(
+                                title: "Edit Mode",
+                                symbol: editText ? "text.alignleft" : "square.and.pencil")
+                        }
+                        .accessibilityAddTraits(editText ? .isSelected : [])
+                        .accessibilityIdentifier("reader.editToggle")
+                        .uiTestValue(editText ? "editing" : "reading")
+                    }
+                }
+                .buttonStyle(.plain)
+                Button(role: .destructive) {
+                    spek.speech = ""
+                    spek.playbackPosition = 0
+                    cursorPosition = 0
+                    editText = true
+                    focused = true
+                    didStartEditing = true
+                    speechSelected = false
+                } label: {
+                    Label("Clear Text", systemImage: "trash")
+                        .font(.subheadline.weight(.semibold))
+                        .frame(maxWidth: .infinity, minHeight: 40)
+                }
+                .buttonStyle(.bordered)
+                .tint(.red)
+                .accessibilityIdentifier("reader.clear")
+            }
+
+            Spacer(minLength: 8)
+
+            // Voice
+            VStack(spacing: 10) {
+                wideHeader("Voice")
+                Button { showVoicePicker = true } label: {
+                    WideTileLabel(title: "Select Voice", symbol: "voiceover", subtitle: wideVoiceSubtitle)
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("reader.voicePicker")
+                if !spek.isSpeaking && !spek.isPaused {
+                    Menu {
+                        speedMenuItems
+                    } label: {
+                        WideTileLabel(
+                            title: "Playback Speed",
+                            symbol: spek.turbo ? "bolt.fill" : "gauge",
+                            subtitle: spek.turbo ? nil
+                                : (spek.playbackSpeed != 1.0 ? String(format: "%gx", spek.playbackSpeed) : nil))
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Playback Speed")
+                    .accessibilityIdentifier("reader.speedMenu")
+                    .uiTestValue(spek.turbo ? "turbo" : String(format: "%gx", spek.playbackSpeed))
+                }
+                voiceStatus(prominentPrepare: true)
+            }
+
+            Spacer(minLength: 8)
+
+            // Playback
+            VStack(spacing: 10) {
+                wideHeader("Playback")
+                Button {
+                    if spek.isSpeaking && !spek.isPaused {
+                        spek.stop()
+                    } else if spek.isPaused {
+                        spek.resume()
+                    } else {
+                        if self.editText { spek.setup() }
+                        self.editText = false
+                        spek.speak(selectedVoiceName)
+                    }
+                } label: {
+                    Label(spek.isSpeaking ? "Pause" : "Play",
+                          systemImage: spek.isSpeaking ? "pause.fill" : "play.fill")
+                        .font(.title2.weight(.semibold))
+                        .frame(maxWidth: .infinity, minHeight: 56)
+                }
+                .buttonStyle(.borderedProminent)
+                .controlSize(.large)
+                .accessibilityIdentifier("reader.playPause")
+                .uiTestValue(spek.isPaused ? "paused" : (spek.isSpeaking ? "playing" : "stopped"))
+
+                LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible())], spacing: 10) {
+                    if !spek.isSpeaking && !spek.isPaused {
+                        if spek.isExporting {
+                            VStack(spacing: 4) {
+                                ProgressView(value: spek.exportProgress)
+                                Text("\(Int(spek.exportProgress * 100))%").font(.caption)
+                            }
+                            .padding(.horizontal, 12)
+                            .frame(maxWidth: .infinity, minHeight: 76)
+                            .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 20))
+                            .contentShape(Rectangle())
+                            .onTapGesture { showCancelExportAlert = true }
+                            .accessibilityElement(children: .combine)
+                            .accessibilityAddTraits(.isButton)
+                            .accessibilityIdentifier("reader.exportProgress")
+                        } else {
+                            Button {
+                                if !entitlementManager.hasPremium { showPremium = true; return }
+                                spek.share(
+                                    selectedVoiceName,
+                                    fileURL: FileManager().temporaryDirectory.appendingPathComponent(
+                                        "Mi-Speaks-" + Date().ISO8601Format().replacingOccurrences(of: ":", with: "-") + ".m4a")
+                                )
+                            } label: {
+                                WideTileLabel(title: "Export to audio", symbol: "square.and.arrow.up")
+                            }
+                            .accessibilityIdentifier("reader.export")
+                        }
+                    }
+                    if pdfStructure == nil, currentSpeechIsSaved, !spek.speech.isEmpty {
+                        Button { attachPDF = true } label: {
+                            WideTileLabel(title: "Attach the original PDF", symbol: "doc.badge.plus")
+                        }
+                        .accessibilityIdentifier("reader.attachPDF")
+                    }
+                    if pdfStructure != nil {
+                        Button { showPageView.toggle() } label: {
+                            if showPageView {
+                                WideTileLabel(title: "Text", symbol: "text.alignleft")
+                            } else {
+                                VStack(spacing: 6) {
+                                    Image(systemName: "doc.richtext.fill").font(.title)
+                                    Text(verbatim: "PDF").font(.subheadline.weight(.semibold))
+                                }
+                                .frame(maxWidth: .infinity, minHeight: 76)
+                                .padding(.vertical, 6)
+                                .glassEffect(.regular.interactive(), in: RoundedRectangle(cornerRadius: 20))
+                                .contentShape(RoundedRectangle(cornerRadius: 20))
+                            }
+                        }
+                        .accessibilityIdentifier("reader.pageViewToggle")
+                        .uiTestValue(showPageView ? "pages" : "text")
+                        if pdfStructure?.chapters.isEmpty == false {
+                            Button { showChapters = true } label: {
+                                WideTileLabel(title: "Chapters", symbol: "list.bullet.indent")
+                            }
+                            .accessibilityIdentifier("reader.chapters")
+                        }
+                    }
+                    Button { self.showHelp.toggle() } label: {
+                        WideTileLabel(title: "Help", symbol: "questionmark.circle")
+                    }
+                    .accessibilityIdentifier("reader.help")
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .frame(maxHeight: .infinity)
     }
 }
