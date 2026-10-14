@@ -1814,10 +1814,10 @@ extension ContentView {
         HStack(alignment: .top, spacing: 16) {
             GeometryReader { geo in
                 ScrollView {
-                    VStack(spacing: 14) {
-                        logoHeader
+                    VStack(spacing: 8) {
+                        wideLogoHeader
                         betterVoicesBannerIfNeeded
-                        wideControls
+                        wideControls(tile: min(max(geo.size.height * 0.082, 46), 72))
                     }
                     .frame(maxWidth: .infinity, minHeight: geo.size.height)
                 }
@@ -2298,30 +2298,48 @@ private struct WideTileLabel: View {
     nonisolated let title: String
     nonisolated let symbol: String
     nonisolated let subtitle: String?
+    nonisolated let height: CGFloat
+    nonisolated let horizontal: Bool
 
-    nonisolated init(title: String, symbol: String, subtitle: String? = nil) {
+    nonisolated init(title: String, symbol: String, subtitle: String? = nil,
+                     height: CGFloat, horizontal: Bool = false) {
         self.title = title
         self.symbol = symbol
         self.subtitle = subtitle
+        self.height = height
+        self.horizontal = horizontal
     }
 
     var body: some View {
-        VStack(spacing: 6) {
-            Image(systemName: symbol).font(.title)
-            Text(LocalizedStringKey(title))
-                .font(.subheadline.weight(.semibold))
-                .multilineTextAlignment(.center)
-                .lineLimit(2)
-                .minimumScaleFactor(0.8)
-            if let subtitle, !subtitle.isEmpty {
-                Text(subtitle).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+        Group {
+            if horizontal {
+                HStack(spacing: 8) {
+                    Image(systemName: symbol).font(.title3)
+                    VStack(alignment: .leading, spacing: 0) {
+                        label.font(.subheadline.weight(.semibold))
+                        if let subtitle, !subtitle.isEmpty {
+                            Text(subtitle).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
+                        }
+                    }
+                }
+            } else {
+                VStack(spacing: 2) {
+                    Image(systemName: symbol).font(.body)
+                    label.font(.caption2.weight(.semibold))
+                }
             }
         }
-        .frame(maxWidth: .infinity, minHeight: 76)
-        .padding(.vertical, 6)
-        .padding(.horizontal, 4)
-        .glassEffect(.regular.interactive(), in: RoundedRectangle(cornerRadius: 20))
-        .contentShape(RoundedRectangle(cornerRadius: 20))
+        .padding(.horizontal, 6)
+        .frame(maxWidth: .infinity, minHeight: height, maxHeight: height)
+        .glassEffect(.regular.interactive(), in: RoundedRectangle(cornerRadius: 16))
+        .contentShape(RoundedRectangle(cornerRadius: 16))
+    }
+
+    private var label: some View {
+        Text(LocalizedStringKey(title))
+            .multilineTextAlignment(horizontal ? .leading : .center)
+            .lineLimit(2)
+            .minimumScaleFactor(0.75)
     }
 }
 
@@ -2373,28 +2391,40 @@ extension ContentView {
         return (name.isEmpty || name.contains(".") || name.contains("|")) ? nil : name
     }
 
-    @ViewBuilder var wideControls: some View {
-        VStack(spacing: 14) {
+    @ViewBuilder private var wideLogoHeader: some View {
+        if !isCompactHeight {
+            HStack(spacing: 8) {
+                Image(uiImage: #imageLiteral(resourceName: "Logo.png")).resizable().scaledToFit()
+                    .frame(maxWidth: 44, maxHeight: 44)
+                Text("Mi Speaks")
+                    .font(.title)
+                    .accessibilityIdentifier("reader.title")
+            }
+        }
+    }
+
+    @ViewBuilder func wideControls(tile: CGFloat) -> some View {
+        VStack(spacing: 8) {
             // Add text
-            VStack(spacing: 10) {
-                LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible())], spacing: 10) {
+            VStack(spacing: 8) {
+                LazyVGrid(columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible())], spacing: 8) {
                     Button {
                         if !spek.speech.isEmpty && currentSpeechIsSaved {
                             speechesManager.update(id: spek.speechId, speech: spek.speech)
                         }
                         self.speechesView.toggle()
                     } label: {
-                        WideTileLabel(title: "Library", symbol: "list.bullet.rectangle.portrait")
+                        WideTileLabel(title: "Library", symbol: "list.bullet.rectangle.portrait", height: tile, horizontal: true)
                     }
                     .accessibilityIdentifier("reader.library")
 
                     Button { self.openFile.toggle() } label: {
-                        WideTileLabel(title: "Import PDF", symbol: "doc.richtext")
+                        WideTileLabel(title: "Import PDF", symbol: "doc.richtext", height: tile, horizontal: true)
                     }
                     .accessibilityIdentifier("reader.importPDF")
 
                     PhotosPicker(selection: $selectedItems, matching: .images, photoLibrary: .shared()) {
-                        WideTileLabel(title: "Scan Text from Images", symbol: "text.viewfinder")
+                        WideTileLabel(title: "Scan Text from Images", symbol: "text.viewfinder", height: tile, horizontal: true)
                     }
                     .accessibilityIdentifier("reader.scanText")
 
@@ -2416,7 +2446,7 @@ extension ContentView {
                         } label: {
                             WideTileLabel(
                                 title: "Edit Mode",
-                                symbol: editText ? "text.alignleft" : "square.and.pencil")
+                                symbol: editText ? "text.alignleft" : "square.and.pencil", height: tile, horizontal: true)
                         }
                         .accessibilityAddTraits(editText ? .isSelected : [])
                         .accessibilityIdentifier("reader.editToggle")
@@ -2434,21 +2464,24 @@ extension ContentView {
                     speechSelected = false
                 } label: {
                     Label("Clear Text", systemImage: "trash")
-                        .font(.subheadline.weight(.semibold))
-                        .frame(maxWidth: .infinity, minHeight: 40)
+                        .font(.footnote.weight(.semibold))
+                        .frame(maxWidth: .infinity, minHeight: 28)
                 }
                 .buttonStyle(.bordered)
+                .controlSize(.small)
                 .tint(.red)
                 .accessibilityIdentifier("reader.clear")
             }
 
-            Spacer(minLength: 8)
+            Spacer(minLength: 4)
 
             // Voice
-            VStack(spacing: 10) {
+            VStack(spacing: 8) {
                 wideHeader("Voice")
+                HStack(spacing: 8) {
                 Button { showVoicePicker = true } label: {
-                    WideTileLabel(title: "Select Voice", symbol: "voiceover", subtitle: wideVoiceSubtitle)
+                    WideTileLabel(title: "Select Voice", symbol: "voiceover", subtitle: wideVoiceSubtitle,
+                                  height: tile, horizontal: true)
                 }
                 .buttonStyle(.plain)
                 .accessibilityIdentifier("reader.voicePicker")
@@ -2460,20 +2493,22 @@ extension ContentView {
                             title: "Playback Speed",
                             symbol: spek.turbo ? "bolt.fill" : "gauge",
                             subtitle: spek.turbo ? nil
-                                : (spek.playbackSpeed != 1.0 ? String(format: "%gx", spek.playbackSpeed) : nil))
+                                : (spek.playbackSpeed != 1.0 ? String(format: "%gx", spek.playbackSpeed) : nil),
+                            height: tile, horizontal: true)
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel("Playback Speed")
                     .accessibilityIdentifier("reader.speedMenu")
                     .uiTestValue(spek.turbo ? "turbo" : String(format: "%gx", spek.playbackSpeed))
                 }
+                }
                 voiceStatus(prominentPrepare: true)
             }
 
-            Spacer(minLength: 8)
+            Spacer(minLength: 4)
 
             // Playback
-            VStack(spacing: 10) {
+            VStack(spacing: 8) {
                 wideHeader("Playback")
                 Button {
                     if spek.isSpeaking && !spek.isPaused {
@@ -2488,15 +2523,15 @@ extension ContentView {
                 } label: {
                     Label(spek.isSpeaking ? "Pause" : "Play",
                           systemImage: spek.isSpeaking ? "pause.fill" : "play.fill")
-                        .font(.title2.weight(.semibold))
-                        .frame(maxWidth: .infinity, minHeight: 56)
+                        .font(.title3.weight(.semibold))
+                        .frame(maxWidth: .infinity, minHeight: 44)
                 }
                 .buttonStyle(.borderedProminent)
                 .controlSize(.large)
                 .accessibilityIdentifier("reader.playPause")
                 .uiTestValue(spek.isPaused ? "paused" : (spek.isSpeaking ? "playing" : "stopped"))
 
-                LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible())], spacing: 10) {
+                LazyVGrid(columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8), GridItem(.flexible())], spacing: 8) {
                     if !spek.isSpeaking && !spek.isPaused {
                         if spek.isExporting {
                             VStack(spacing: 4) {
@@ -2504,8 +2539,8 @@ extension ContentView {
                                 Text("\(Int(spek.exportProgress * 100))%").font(.caption)
                             }
                             .padding(.horizontal, 12)
-                            .frame(maxWidth: .infinity, minHeight: 76)
-                            .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 20))
+                            .frame(maxWidth: .infinity, minHeight: tile, maxHeight: tile)
+                            .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 16))
                             .contentShape(Rectangle())
                             .onTapGesture { showCancelExportAlert = true }
                             .accessibilityElement(children: .combine)
@@ -2520,43 +2555,42 @@ extension ContentView {
                                         "Mi-Speaks-" + Date().ISO8601Format().replacingOccurrences(of: ":", with: "-") + ".m4a")
                                 )
                             } label: {
-                                WideTileLabel(title: "Export to audio", symbol: "square.and.arrow.up")
+                                WideTileLabel(title: "Export to audio", symbol: "square.and.arrow.up", height: tile)
                             }
                             .accessibilityIdentifier("reader.export")
                         }
                     }
                     if pdfStructure == nil, currentSpeechIsSaved, !spek.speech.isEmpty {
                         Button { attachPDF = true } label: {
-                            WideTileLabel(title: "Attach the original PDF", symbol: "doc.badge.plus")
+                            WideTileLabel(title: "Attach the original PDF", symbol: "doc.badge.plus", height: tile)
                         }
                         .accessibilityIdentifier("reader.attachPDF")
                     }
                     if pdfStructure != nil {
                         Button { showPageView.toggle() } label: {
                             if showPageView {
-                                WideTileLabel(title: "Text", symbol: "text.alignleft")
+                                WideTileLabel(title: "Text", symbol: "text.alignleft", height: tile)
                             } else {
-                                VStack(spacing: 6) {
-                                    Image(systemName: "doc.richtext.fill").font(.title)
-                                    Text(verbatim: "PDF").font(.subheadline.weight(.semibold))
+                                VStack(spacing: 2) {
+                                    Image(systemName: "doc.richtext.fill").font(.body)
+                                    Text(verbatim: "PDF").font(.caption2.weight(.semibold))
                                 }
-                                .frame(maxWidth: .infinity, minHeight: 76)
-                                .padding(.vertical, 6)
-                                .glassEffect(.regular.interactive(), in: RoundedRectangle(cornerRadius: 20))
-                                .contentShape(RoundedRectangle(cornerRadius: 20))
+                                .frame(maxWidth: .infinity, minHeight: tile, maxHeight: tile)
+                                .glassEffect(.regular.interactive(), in: RoundedRectangle(cornerRadius: 16))
+                                .contentShape(RoundedRectangle(cornerRadius: 16))
                             }
                         }
                         .accessibilityIdentifier("reader.pageViewToggle")
                         .uiTestValue(showPageView ? "pages" : "text")
                         if pdfStructure?.chapters.isEmpty == false {
                             Button { showChapters = true } label: {
-                                WideTileLabel(title: "Chapters", symbol: "list.bullet.indent")
+                                WideTileLabel(title: "Chapters", symbol: "list.bullet.indent", height: tile)
                             }
                             .accessibilityIdentifier("reader.chapters")
                         }
                     }
                     Button { self.showHelp.toggle() } label: {
-                        WideTileLabel(title: "Help", symbol: "questionmark.circle")
+                        WideTileLabel(title: "Help", symbol: "questionmark.circle", height: tile)
                     }
                     .accessibilityIdentifier("reader.help")
                 }
