@@ -2,6 +2,17 @@
 
 All notable changes to Mi Speaks are documented here.
 
+## [Unreleased]
+
+### Layout
+
+- **Wide canvases use two columns.** On the iPhone Duo's unfolded panel, iPad
+  landscape and a wide Mac window the reader shows the text, sentence list and
+  progress slider on the left and a 380pt control column on the right (library,
+  import, scan, edit, clear, voice status, play, speed, export, voice, help).
+  Decided from the size the view is given (`PlayLayout.isWide`), not the size
+  class. Phone, portrait and Duo-cover layouts are unchanged.
+
 ## [2.0.5] — One name for Studio Voices, and a localized listing
 
 ### Translations

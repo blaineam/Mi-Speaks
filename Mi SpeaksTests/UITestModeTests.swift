@@ -142,3 +142,19 @@ final class UITestModeTests: XCTestCase {
         XCTAssertGreaterThan(summary.bytes, 0)
     }
 }
+
+final class PlayLayoutTests: XCTestCase {
+    func testWideCanvasesAreWide() {
+        XCTAssertTrue(PlayLayout.isWide(CGSize(width: 951, height: 669)))   // Duo inner
+        XCTAssertTrue(PlayLayout.isWide(CGSize(width: 1180, height: 820)))  // iPad landscape
+        XCTAssertTrue(PlayLayout.isWide(CGSize(width: 1000, height: 700)))  // Mac window
+    }
+
+    func testStackedCanvasesStayStacked() {
+        XCTAssertFalse(PlayLayout.isWide(CGSize(width: 466, height: 678)))  // Duo cover
+        XCTAssertFalse(PlayLayout.isWide(CGSize(width: 393, height: 852)))  // iPhone portrait
+        XCTAssertFalse(PlayLayout.isWide(CGSize(width: 820, height: 1180))) // iPad portrait
+        XCTAssertFalse(PlayLayout.isWide(CGSize(width: 800, height: 700)))  // near-square
+        XCTAssertFalse(PlayLayout.isWide(CGSize(width: 852, height: 393)))  // phone on its side: too short
+    }
+}

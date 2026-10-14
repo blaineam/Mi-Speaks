@@ -56,6 +56,16 @@ struct SpeechDataProblemRow: View {
     }
 }
 
+/// How the reader divides its canvas. Decided from the size the view is given
+/// (not the size class: the Duo inner panel, a Mac window and an iPad in Split
+/// View all report `.regular`). Wide canvases get reading on the left and the
+/// controls on the right; everything else keeps the stacked phone layout.
+enum PlayLayout {
+    static func isWide(_ size: CGSize) -> Bool {
+        size.width >= size.height * 1.25 && size.height >= 400 && size.width >= 600
+    }
+}
+
 struct ContentView: View {
     @Environment(\.scenePhase) var scenePhase
     
@@ -126,448 +136,19 @@ struct ContentView: View {
     /// landscape iPhone a sliver of text, and the text drew under the controls.
     private var isCompactHeight: Bool { verticalSizeClass == .compact }
 
+    /// Wide canvases (Duo inner panel, iPad landscape, Mac window) get two
+    /// columns: reading on the left, controls on the right. Decided from the
+    /// size the view is given, not the size class.
     var body: some View {
-        VStack(spacing: isCompactHeight ? 4 : nil) {
-            // The logo header is portrait-only; in landscape a small mark sits
-            // in the control row instead.
-            if !isCompactHeight {
-                HStack {
-                    Image(
-                        uiImage: #imageLiteral(resourceName: "Logo.png")).resizable().scaledToFit()
-                        .frame(maxWidth: 75)
-                    Text("Mi Speaks")
-                        .font(.largeTitle)
-                        .accessibilityIdentifier("reader.title")
-                }
-                .font(.title)
-            }
-            HStack {
-                if isCompactHeight {
-                    Image(uiImage: #imageLiteral(resourceName: "Logo.png"))
-                        .resizable().scaledToFit()
-                        .frame(width: 28, height: 28)
-                        .accessibilityLabel("Mi Speaks")
-                        .accessibilityIdentifier("reader.compactLogo")
-                }
-                Spacer()
-                Button {
-                    // The library is open to everyone — free keeps up to
-                    // FreeTier.savedSpeechLimit speeches. Only flush the
-                    // in-progress text when it is ALREADY a library entry;
-                    // update(id:speech:) adds when the id is unknown, which
-                    // would let a free user past the limit through the back door.
-                    if !spek.speech.isEmpty && currentSpeechIsSaved {
-                        speechesManager.update(id: spek.speechId, speech: spek.speech)
-                    }
-                    self.speechesView.toggle()
-                } label: {
-                    Image(systemName: "list.bullet.rectangle.portrait")
-                }.padding(topRowPadding).glassEffect(.regular, in: .circle)
-                .accessibilityLabel("Library")
-                .accessibilityIdentifier("reader.library")
-                Spacer()
-                Button {
-                    self.openFile.toggle()
-                } label: {
-                    Image(systemName: "doc.richtext")
-                }.padding(topRowPadding).glassEffect(.regular, in: .circle)
-                .accessibilityLabel("Import PDF")
-                .accessibilityIdentifier("reader.importPDF")
-                Spacer()
-                PhotosPicker(
-                    selection: $selectedItems,
-                    matching: .images,
-                    photoLibrary: .shared()
-                ) {
-                    Image(systemName: "text.viewfinder")
-                }.padding(topRowPadding).glassEffect(.regular, in: .circle)
-                .accessibilityLabel("Scan Text from Images")
-                .accessibilityIdentifier("reader.scanText")
-                Spacer()
-                if !spek.speech.isEmpty {
-                    Button(action: {
-                        withAnimation(.easeInOut(duration: 0.2)) {
-                            self.editText.toggle()
-                        }
-                        if self.editText {
-                            // Switching to editor - jump to playback position
-                            cursorPosition = spek.playbackPosition
-                            focused = true
-                            // Mark that we're editing to prevent forced reader mode
-                            speechSelected = false
-                            didStartEditing = true
-                        } else {
-                            // Switching to reader - sync edits and jump to position
-                            spek.setup() // Re-parse sentences with edited text
-                            spek.playbackPosition = cursorPosition // Update playback to cursor
-                            spek.currentSentenceIndex = spek.findSentenceIndex(for: cursorPosition)
-                            spek.updateVisibleSentences()
-                            didStartEditing = false
-                        }
-                    }) {
-                        Image(systemName: editText ? "text.alignleft" : "square.and.pencil")
-                    }.padding(topRowPadding).glassEffect(.regular, in: .circle)
-                    .accessibilityLabel("Edit Mode")
-                    .accessibilityAddTraits(editText ? .isSelected : [])
-                    .accessibilityIdentifier("reader.editToggle")
-                    .uiTestValue(editText ? "editing" : "reading")
-                    Spacer()
-                }
-                Button {
-                    // Clear speech and switch to edit mode
-                    spek.speech = ""
-                    spek.playbackPosition = 0
-                    cursorPosition = 0
-                    editText = true
-                    focused = true
-                    didStartEditing = true
-                    speechSelected = false
-                } label: {
-                    Image(systemName: "trash")
-                }.padding(topRowPadding).glassEffect(.regular, in: .circle)
-                .accessibilityLabel("Clear Text")
-                .accessibilityIdentifier("reader.clear")
-                Spacer()
-            }
-            .font(isCompactHeight ? .title3 : .title)
-            if needsBetterVoice && !didDismissVoiceBanner && !StudioVoiceStore.isModelInstalled {
-                betterVoicesBanner
-            }
-            if showPageView, let pdfStructure, !spek.speech.isEmpty {
-                PDFPageReaderView(
-                    documentURL: PDFStore.documentURL(for: spek.speechId),
-                    structure: pdfStructure,
-                    wordLocation: spek.playbackPosition,
-                    wordLength: spek.currentWordInSentence?.length ?? 0,
-                    jumpToken: pdfJumpToken,
-                    jumpTarget: pdfJumpTarget,
-                    onTapWord: { character in
-                        // Snap to the word under the finger: PDFKit reports the
-                        // exact character, which is mid-word for most taps.
-                        let snapped = PDFTapMapping.startOfWord(
-                            containing: character, in: spek.speech as NSString
-                        )
-                        spek.setPlaybackPosition(character: snapped, voice: selectedVoiceName)
-                    }
-                )
-                .clipShape(RoundedRectangle(cornerRadius: 12))
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .accessibilityIdentifier("reader.pageView")
-            } else if !self.editText && !spek.speech.isEmpty {
-                VStack(spacing: 10) {
-                    GeometryReader { geometry in
-                        ScrollViewReader { proxy in
-                            ScrollView {
-                                VStack(spacing: 12) { // Better performance than LazyVStack for small lists
-                                    ForEach(Array(spek.visibleSentences.enumerated()), id: \.element.id) { index, sentence in
-                                    SentenceView(
-                                        sentence: sentence,
-                                        isCenter: sentence.isActive,
-                                        sentenceIndex: index,
-                                        totalSentences: spek.visibleSentences.count,
-                                        onTap: {
-                                            if !spek.isSpeaking && !spek.isPaused {
-                                                // Set cursor to current playback position when switching to editor
-                                                cursorPosition = spek.playbackPosition
-                                                self.editText = true
-                                            }
-                                        }
-                                    )
-                                    .id(sentence.id)
-                                    .accessibilityIdentifier("reader.sentence.\(index)")
-                                }
-                            }
-                            .padding()
-                            // scrollDisabled, not disabled: the reader drives the
-                            // scrolling, but `.disabled(true)` also swallowed the
-                            // sentences' tap-to-edit (and VoiceOver read every
-                            // sentence as dimmed).
-                            }.scrollDisabled(true).scrollClipDisabled(!isCompactHeight)
-                                .ignoresSafeArea(edges: [.top, .bottom])
-                        .onChange(of: spek.currentSentenceIndex) { _, newIndex in
-                            // Debounce the scroll to prevent multiple updates per frame
-                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) {
-                                if spek.currentSentenceIndex == newIndex,
-                                   let activeSentence = spek.visibleSentences.first(where: { $0.isActive }) {
-                                    withAnimation(.easeInOut(duration: 0.3)) {
-                                        proxy.scrollTo(activeSentence.id, anchor: .center)
-                                    }
-                                }
-                            }
-                        }
-                        .onAppear {
-                            // Adjust visible sentence count based on screen height
-                            let screenHeight = geometry.size.height
-                            if screenHeight < 500 { // Very small phones
-                                spek.visibleSentenceCount = 10
-                            } else if screenHeight < 600 { // Small phones
-                                spek.visibleSentenceCount = 15
-                            } else if screenHeight < 700 { // Standard phones
-                                spek.visibleSentenceCount = 25
-                            } else if screenHeight < 850 { // Large phones (Pro Max)
-                                spek.visibleSentenceCount = 30
-                            } else { // iPads
-                                spek.visibleSentenceCount = 40
-                            }
-                            
-                            // Always ensure current sentence index is set based on playback position
-                            if spek.playbackPosition > 0 {
-                                let correctIndex = spek.findSentenceIndex(for: spek.playbackPosition)
-                                if spek.currentSentenceIndex != correctIndex {
-                                    spek.currentSentenceIndex = correctIndex
-                                }
-                            }
-                            
-                            // Update visible sentences and ensure current position is shown
-                            spek.updateVisibleSentences()
-                            
-                            // Scroll to active sentence with multiple attempts to ensure it works
-                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
-                                if let activeSentence = spek.visibleSentences.first(where: { $0.isActive }) {
-                                    proxy.scrollTo(activeSentence.id, anchor: .top)
-                                    
-                                    // Second attempt to ensure scrolling happens
-                                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
-                                        withAnimation(.easeInOut(duration: 0.2)) {
-                                            proxy.scrollTo(activeSentence.id, anchor: .top)
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-                    
-                    // Media player controls
-                    VStack(spacing: 8) {
-                        Slider(value: Binding(
-                            get: { spek.sliderPosition },
-                            set: { newValue in
-                                spek.sliderPosition = newValue
-                                // Seek on the value itself. An adjustment that is
-                                // not a drag — VoiceOver's swipe up/down, which
-                                // never reports editing — moved the slider and its
-                                // percentage while the reading position stayed put.
-                                if !spek.isSpeaking && !spek.isPaused {
-                                    spek.setPlaybackPosition(percentage: newValue)
-                                }
-                            }
-                        ), in: 0...1) { editing in
-                            if !editing && !spek.isSpeaking {
-                                spek.setPlaybackPosition(percentage: spek.sliderPosition)
-                            }
-                        }
-                        .disabled(spek.isSpeaking || spek.isPaused)
-                        .accessibilityIdentifier("reader.slider")
-                        
-                        HStack {
-                            Text("Sentence \(spek.currentSentenceIndex + 1)")
-                                .font(.caption)
-                                .foregroundColor(.secondary)
-                                .accessibilityIdentifier("reader.sentenceLabel")
-                            Spacer()
-                            Text("\(Int(spek.sliderPosition * 100))%")
-                                .font(.caption)
-                                .foregroundColor(.secondary)
-                                .accessibilityIdentifier("reader.percent")
-                        }
-                    }
-                    .padding(.horizontal)
-                }
-            } else {
-                SpeechEditor(text: $spek.speech, cursorPosition: $cursorPosition, initialPosition: spek.playbackPosition, forceScroll: editText)
-                .id("editor-\(editText)-\(spek.speechId)") // Force view recreation when switching
-                .focused($focused)
-                .font(.title)
-                .frame(maxHeight: .infinity)
-                .onChange(of: cursorPosition) { _, position in
-                    // Only update playback position if not currently playing
-                    // This prevents feedback loops during editing
-                    if !spek.isSpeaking && !spek.isPaused {
-                        spek.playbackPosition = position
-                    }
-                }
-                .onAppear {
-                    // Set cursor to current playback position when editor appears
-                    cursorPosition = spek.playbackPosition
-                    focused = true
+        GeometryReader { geo in
+            Group {
+                if PlayLayout.isWide(geo.size) {
+                    wideLayout
+                } else {
+                    stackedLayout
                 }
             }
-            // Above the transport, so it is in reach in every mode — the page
-            // reader replaces the sentence list AND its slider, and preparing a
-            // document matters most when you are reading one.
-            voiceStatusStrip
-            HStack {
-                Button(action: {
-                    if spek.isSpeaking && !spek.isPaused {
-                        spek.stop()
-                    } else if spek.isPaused {
-                        spek.resume()
-                    } else {
-                        // Ensure any edits are saved before playing
-                        if self.editText {
-                            spek.setup() // Re-parse with edited text
-                        }
-                        self.editText = false
-                        spek.speak(selectedVoiceName)
-                    }
-                }, label: {
-                    Image(systemName: spek.isSpeaking ? "pause" : "play")
-                }).padding(8).glassEffect(.regular, in: .circle)
-                .accessibilityIdentifier("reader.playPause")
-                .uiTestValue(spek.isPaused ? "paused" : (spek.isSpeaking ? "playing" : "stopped"))
-                
-                if !spek.isSpeaking && !spek.isPaused {
-                    Spacer()
-                    Menu {
-                        ForEach(spek.availablePlaybackSpeeds, id: \.self) { speed in
-                            Button(action: {
-                                if !entitlementManager.hasPremium {
-                                    showPremium = true
-                                    return
-                                }
-                                spek.playbackSpeed = speed
-                                spek.turbo = false
-                            }) {
-                                HStack {
-                                    // %g, not %.2g: two significant digits
-                                    // labelled 1.25 "1.2x" and 1.75 "1.8x".
-                                    Text("\(speed, specifier: "%g")x")
-                                    if spek.playbackSpeed == speed && !spek.turbo {
-                                        Image(systemName: "checkmark")
-                                    }
-                                    if !entitlementManager.hasPremium && speed != 1.0 {
-                                        Image(systemName: "crown.fill")
-                                            .foregroundColor(.orange)
-                                            .font(.caption)
-                                    }
-                                }
-                            }
-                        }
-                        Divider()
-                        Button(action: {
-                            if !entitlementManager.hasPremium {
-                                showPremium = true
-                                return
-                            }
-                            spek.turbo.toggle()
-                            if spek.turbo {
-                                spek.playbackSpeed = 1.0
-                            }
-                        }) {
-                            HStack {
-                                Text("Turbo (1.25x)")
-                                if spek.turbo {
-                                    Image(systemName: "checkmark")
-                                }
-                                if !entitlementManager.hasPremium {
-                                    Image(systemName: "crown.fill")
-                                        .foregroundColor(.orange)
-                                        .font(.caption)
-                                }
-                            }
-                        }
-                    } label: {
-                        if spek.turbo {
-                            Image(systemName: "bolt.fill")
-                        } else if spek.playbackSpeed != 1.0 {
-                            Text("\(spek.playbackSpeed, specifier: "%g")x")
-                                .font(.body)
-                        } else {
-                            Image(systemName: "gauge")
-                        }
-                    }.padding(8).glassEffect(.regular, in: .circle)
-                    .accessibilityLabel("Playback Speed")
-                    .accessibilityIdentifier("reader.speedMenu")
-                    .uiTestValue(spek.turbo ? "turbo" : String(format: "%gx", spek.playbackSpeed))
-                    Spacer()
-                    if spek.isExporting {
-                        VStack(spacing: 2) {
-                            ProgressView(value: spek.exportProgress)
-                                .frame(width: 30)
-                            Text("\(Int(spek.exportProgress * 100))%")
-                                .font(.caption2)
-                        }
-                        .contentShape(Rectangle())
-                        .onTapGesture {
-                            showCancelExportAlert = true
-                        }
-                        .accessibilityElement(children: .combine)
-                        .accessibilityAddTraits(.isButton)
-                        .accessibilityIdentifier("reader.exportProgress")
-                    } else {
-                        Button(action: {
-                            if !entitlementManager.hasPremium {
-                                showPremium = true
-                                return
-                            }
-                            spek.share(
-                                selectedVoiceName,
-                                fileURL: FileManager().temporaryDirectory.appendingPathComponent("Mi-Speaks-" + Date().ISO8601Format().replacingOccurrences(of: ":", with: "-") + ".m4a")
-                            )
-                        }, label: {
-                            Image(systemName: "square.and.arrow.up")
-                        }).padding(8).glassEffect(.regular, in: .circle)
-                        .accessibilityLabel("Export to audio")
-                        .accessibilityIdentifier("reader.export")
-                    }
-                    Spacer()
-                    Button(action: {
-                        showVoicePicker = true
-                    }) {
-                        Image(systemName: "voiceover")
-                    }.padding(8).glassEffect(.regular, in: .circle)
-                    .accessibilityLabel("Select Voice")
-                    .accessibilityIdentifier("reader.voicePicker")
-                }
-                Spacer()
-                if pdfStructure == nil, currentSpeechIsSaved, !spek.speech.isEmpty {
-                    // The same slot the page-view button occupies, so the way
-                    // to GET page view is where page view would have been.
-                    Button {
-                        attachPDF = true
-                    } label: {
-                        Image(systemName: "doc.badge.plus")
-                    }
-                    .padding(8).glassEffect(.regular, in: .circle)
-                    .accessibilityLabel("Attach the original PDF")
-                    .accessibilityIdentifier("reader.attachPDF")
-                    Spacer()
-                }
-                if pdfStructure != nil {
-                    Button {
-                        showPageView.toggle()
-                    } label: {
-                        Image(systemName: showPageView ? "text.alignleft" : "doc.richtext.fill")
-                    }.padding(8).glassEffect(.regular, in: .circle)
-                    .accessibilityIdentifier("reader.pageViewToggle")
-                    .uiTestValue(showPageView ? "pages" : "text")
-                    Spacer()
-                    if pdfStructure?.chapters.isEmpty == false {
-                        Button {
-                            showChapters = true
-                        } label: {
-                            Image(systemName: "list.bullet.indent")
-                        }.padding(8).glassEffect(.regular, in: .circle)
-                        .accessibilityIdentifier("reader.chapters")
-                        Spacer()
-                    }
-                }
-                Button {
-                    self.showHelp.toggle()
-                } label: {
-                    Image(systemName: "questionmark.circle")
-                }.padding(8).glassEffect(.regular, in: .circle)
-                .accessibilityLabel("Help")
-                .accessibilityIdentifier("reader.help")
-            }
-            .font(.title3)
-            // Seven controls at .title with 10pt padding came to roughly 340pt
-            // of glyph and padding on a 440pt screen, leaving the spacers
-            // nothing — it read as crammed on the largest iPhone, never mind a
-            // smaller one. .title3 with 8pt padding gives the row back about
-            // 90pt of breathing space without shrinking the tap targets below
-            // the 44pt minimum.
+            .frame(width: geo.size.width, height: geo.size.height)
         }
         .onChange(of: preparer.phase) { _, phase in
             // Prepared now, by whatever route: the offer has been taken up.
@@ -2198,5 +1779,486 @@ struct VoiceQualityGuideContent: View {
             .padding(20)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
+    }
+}
+
+
+extension ContentView {
+    private var stackedLayout: some View {
+        VStack(spacing: isCompactHeight ? 4 : nil) {
+            logoHeader
+            topControlRow
+            readerContent
+            voiceStatusStrip
+            transportRow
+        }
+    }
+
+    private var wideLayout: some View {
+        HStack(alignment: .top, spacing: 16) {
+            VStack(spacing: isCompactHeight ? 4 : nil) {
+                logoHeader
+                readerContent
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            VStack(spacing: 14) {
+                topControlRow
+                Spacer(minLength: 8)
+                voiceStatusStrip
+                transportRow
+            }
+            .frame(width: 380)
+            .frame(maxHeight: .infinity)
+            .accessibilityElement(children: .contain)
+        }
+        .padding(.horizontal, 12)
+    }
+
+    @ViewBuilder private var logoHeader: some View {
+            // The logo header is portrait-only; in landscape a small mark sits
+            // in the control row instead.
+            if !isCompactHeight {
+                HStack {
+                    Image(
+                        uiImage: #imageLiteral(resourceName: "Logo.png")).resizable().scaledToFit()
+                        .frame(maxWidth: 75)
+                    Text("Mi Speaks")
+                        .font(.largeTitle)
+                        .accessibilityIdentifier("reader.title")
+                }
+                .font(.title)
+            }
+    }
+
+    @ViewBuilder private var topControlRow: some View {
+            HStack {
+                if isCompactHeight {
+                    Image(uiImage: #imageLiteral(resourceName: "Logo.png"))
+                        .resizable().scaledToFit()
+                        .frame(width: 28, height: 28)
+                        .accessibilityLabel("Mi Speaks")
+                        .accessibilityIdentifier("reader.compactLogo")
+                }
+                Spacer()
+                Button {
+                    // The library is open to everyone — free keeps up to
+                    // FreeTier.savedSpeechLimit speeches. Only flush the
+                    // in-progress text when it is ALREADY a library entry;
+                    // update(id:speech:) adds when the id is unknown, which
+                    // would let a free user past the limit through the back door.
+                    if !spek.speech.isEmpty && currentSpeechIsSaved {
+                        speechesManager.update(id: spek.speechId, speech: spek.speech)
+                    }
+                    self.speechesView.toggle()
+                } label: {
+                    Image(systemName: "list.bullet.rectangle.portrait")
+                }.padding(topRowPadding).glassEffect(.regular, in: .circle)
+                .accessibilityLabel("Library")
+                .accessibilityIdentifier("reader.library")
+                Spacer()
+                Button {
+                    self.openFile.toggle()
+                } label: {
+                    Image(systemName: "doc.richtext")
+                }.padding(topRowPadding).glassEffect(.regular, in: .circle)
+                .accessibilityLabel("Import PDF")
+                .accessibilityIdentifier("reader.importPDF")
+                Spacer()
+                PhotosPicker(
+                    selection: $selectedItems,
+                    matching: .images,
+                    photoLibrary: .shared()
+                ) {
+                    Image(systemName: "text.viewfinder")
+                }.padding(topRowPadding).glassEffect(.regular, in: .circle)
+                .accessibilityLabel("Scan Text from Images")
+                .accessibilityIdentifier("reader.scanText")
+                Spacer()
+                if !spek.speech.isEmpty {
+                    Button(action: {
+                        withAnimation(.easeInOut(duration: 0.2)) {
+                            self.editText.toggle()
+                        }
+                        if self.editText {
+                            // Switching to editor - jump to playback position
+                            cursorPosition = spek.playbackPosition
+                            focused = true
+                            // Mark that we're editing to prevent forced reader mode
+                            speechSelected = false
+                            didStartEditing = true
+                        } else {
+                            // Switching to reader - sync edits and jump to position
+                            spek.setup() // Re-parse sentences with edited text
+                            spek.playbackPosition = cursorPosition // Update playback to cursor
+                            spek.currentSentenceIndex = spek.findSentenceIndex(for: cursorPosition)
+                            spek.updateVisibleSentences()
+                            didStartEditing = false
+                        }
+                    }) {
+                        Image(systemName: editText ? "text.alignleft" : "square.and.pencil")
+                    }.padding(topRowPadding).glassEffect(.regular, in: .circle)
+                    .accessibilityLabel("Edit Mode")
+                    .accessibilityAddTraits(editText ? .isSelected : [])
+                    .accessibilityIdentifier("reader.editToggle")
+                    .uiTestValue(editText ? "editing" : "reading")
+                    Spacer()
+                }
+                Button {
+                    // Clear speech and switch to edit mode
+                    spek.speech = ""
+                    spek.playbackPosition = 0
+                    cursorPosition = 0
+                    editText = true
+                    focused = true
+                    didStartEditing = true
+                    speechSelected = false
+                } label: {
+                    Image(systemName: "trash")
+                }.padding(topRowPadding).glassEffect(.regular, in: .circle)
+                .accessibilityLabel("Clear Text")
+                .accessibilityIdentifier("reader.clear")
+                Spacer()
+            }
+            .font(isCompactHeight ? .title3 : .title)
+    }
+
+    @ViewBuilder private var readerContent: some View {
+            if needsBetterVoice && !didDismissVoiceBanner && !StudioVoiceStore.isModelInstalled {
+                betterVoicesBanner
+            }
+            if showPageView, let pdfStructure, !spek.speech.isEmpty {
+                PDFPageReaderView(
+                    documentURL: PDFStore.documentURL(for: spek.speechId),
+                    structure: pdfStructure,
+                    wordLocation: spek.playbackPosition,
+                    wordLength: spek.currentWordInSentence?.length ?? 0,
+                    jumpToken: pdfJumpToken,
+                    jumpTarget: pdfJumpTarget,
+                    onTapWord: { character in
+                        // Snap to the word under the finger: PDFKit reports the
+                        // exact character, which is mid-word for most taps.
+                        let snapped = PDFTapMapping.startOfWord(
+                            containing: character, in: spek.speech as NSString
+                        )
+                        spek.setPlaybackPosition(character: snapped, voice: selectedVoiceName)
+                    }
+                )
+                .clipShape(RoundedRectangle(cornerRadius: 12))
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .accessibilityIdentifier("reader.pageView")
+            } else if !self.editText && !spek.speech.isEmpty {
+                VStack(spacing: 10) {
+                    GeometryReader { geometry in
+                        ScrollViewReader { proxy in
+                            ScrollView {
+                                VStack(spacing: 12) { // Better performance than LazyVStack for small lists
+                                    ForEach(Array(spek.visibleSentences.enumerated()), id: \.element.id) { index, sentence in
+                                    SentenceView(
+                                        sentence: sentence,
+                                        isCenter: sentence.isActive,
+                                        sentenceIndex: index,
+                                        totalSentences: spek.visibleSentences.count,
+                                        onTap: {
+                                            if !spek.isSpeaking && !spek.isPaused {
+                                                // Set cursor to current playback position when switching to editor
+                                                cursorPosition = spek.playbackPosition
+                                                self.editText = true
+                                            }
+                                        }
+                                    )
+                                    .id(sentence.id)
+                                    .accessibilityIdentifier("reader.sentence.\(index)")
+                                }
+                            }
+                            .padding()
+                            // scrollDisabled, not disabled: the reader drives the
+                            // scrolling, but `.disabled(true)` also swallowed the
+                            // sentences' tap-to-edit (and VoiceOver read every
+                            // sentence as dimmed).
+                            }.scrollDisabled(true).scrollClipDisabled(!isCompactHeight)
+                                .ignoresSafeArea(edges: [.top, .bottom])
+                        .onChange(of: spek.currentSentenceIndex) { _, newIndex in
+                            // Debounce the scroll to prevent multiple updates per frame
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) {
+                                if spek.currentSentenceIndex == newIndex,
+                                   let activeSentence = spek.visibleSentences.first(where: { $0.isActive }) {
+                                    withAnimation(.easeInOut(duration: 0.3)) {
+                                        proxy.scrollTo(activeSentence.id, anchor: .center)
+                                    }
+                                }
+                            }
+                        }
+                        .onAppear {
+                            // Adjust visible sentence count based on screen height
+                            let screenHeight = geometry.size.height
+                            if screenHeight < 500 { // Very small phones
+                                spek.visibleSentenceCount = 10
+                            } else if screenHeight < 600 { // Small phones
+                                spek.visibleSentenceCount = 15
+                            } else if screenHeight < 700 { // Standard phones
+                                spek.visibleSentenceCount = 25
+                            } else if screenHeight < 850 { // Large phones (Pro Max)
+                                spek.visibleSentenceCount = 30
+                            } else { // iPads
+                                spek.visibleSentenceCount = 40
+                            }
+                            
+                            // Always ensure current sentence index is set based on playback position
+                            if spek.playbackPosition > 0 {
+                                let correctIndex = spek.findSentenceIndex(for: spek.playbackPosition)
+                                if spek.currentSentenceIndex != correctIndex {
+                                    spek.currentSentenceIndex = correctIndex
+                                }
+                            }
+                            
+                            // Update visible sentences and ensure current position is shown
+                            spek.updateVisibleSentences()
+                            
+                            // Scroll to active sentence with multiple attempts to ensure it works
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+                                if let activeSentence = spek.visibleSentences.first(where: { $0.isActive }) {
+                                    proxy.scrollTo(activeSentence.id, anchor: .top)
+                                    
+                                    // Second attempt to ensure scrolling happens
+                                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+                                        withAnimation(.easeInOut(duration: 0.2)) {
+                                            proxy.scrollTo(activeSentence.id, anchor: .top)
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                    
+                    // Media player controls
+                    VStack(spacing: 8) {
+                        Slider(value: Binding(
+                            get: { spek.sliderPosition },
+                            set: { newValue in
+                                spek.sliderPosition = newValue
+                                // Seek on the value itself. An adjustment that is
+                                // not a drag — VoiceOver's swipe up/down, which
+                                // never reports editing — moved the slider and its
+                                // percentage while the reading position stayed put.
+                                if !spek.isSpeaking && !spek.isPaused {
+                                    spek.setPlaybackPosition(percentage: newValue)
+                                }
+                            }
+                        ), in: 0...1) { editing in
+                            if !editing && !spek.isSpeaking {
+                                spek.setPlaybackPosition(percentage: spek.sliderPosition)
+                            }
+                        }
+                        .disabled(spek.isSpeaking || spek.isPaused)
+                        .accessibilityIdentifier("reader.slider")
+                        
+                        HStack {
+                            Text("Sentence \(spek.currentSentenceIndex + 1)")
+                                .font(.caption)
+                                .foregroundColor(.secondary)
+                                .accessibilityIdentifier("reader.sentenceLabel")
+                            Spacer()
+                            Text("\(Int(spek.sliderPosition * 100))%")
+                                .font(.caption)
+                                .foregroundColor(.secondary)
+                                .accessibilityIdentifier("reader.percent")
+                        }
+                    }
+                    .padding(.horizontal)
+                }
+            } else {
+                SpeechEditor(text: $spek.speech, cursorPosition: $cursorPosition, initialPosition: spek.playbackPosition, forceScroll: editText)
+                .id("editor-\(editText)-\(spek.speechId)") // Force view recreation when switching
+                .focused($focused)
+                .font(.title)
+                .frame(maxHeight: .infinity)
+                .onChange(of: cursorPosition) { _, position in
+                    // Only update playback position if not currently playing
+                    // This prevents feedback loops during editing
+                    if !spek.isSpeaking && !spek.isPaused {
+                        spek.playbackPosition = position
+                    }
+                }
+                .onAppear {
+                    // Set cursor to current playback position when editor appears
+                    cursorPosition = spek.playbackPosition
+                    focused = true
+                }
+            }
+    }
+
+    @ViewBuilder private var transportRow: some View {
+            HStack {
+                Button(action: {
+                    if spek.isSpeaking && !spek.isPaused {
+                        spek.stop()
+                    } else if spek.isPaused {
+                        spek.resume()
+                    } else {
+                        // Ensure any edits are saved before playing
+                        if self.editText {
+                            spek.setup() // Re-parse with edited text
+                        }
+                        self.editText = false
+                        spek.speak(selectedVoiceName)
+                    }
+                }, label: {
+                    Image(systemName: spek.isSpeaking ? "pause" : "play")
+                }).padding(8).glassEffect(.regular, in: .circle)
+                .accessibilityIdentifier("reader.playPause")
+                .uiTestValue(spek.isPaused ? "paused" : (spek.isSpeaking ? "playing" : "stopped"))
+                
+                if !spek.isSpeaking && !spek.isPaused {
+                    Spacer()
+                    Menu {
+                        ForEach(spek.availablePlaybackSpeeds, id: \.self) { speed in
+                            Button(action: {
+                                if !entitlementManager.hasPremium {
+                                    showPremium = true
+                                    return
+                                }
+                                spek.playbackSpeed = speed
+                                spek.turbo = false
+                            }) {
+                                HStack {
+                                    // %g, not %.2g: two significant digits
+                                    // labelled 1.25 "1.2x" and 1.75 "1.8x".
+                                    Text("\(speed, specifier: "%g")x")
+                                    if spek.playbackSpeed == speed && !spek.turbo {
+                                        Image(systemName: "checkmark")
+                                    }
+                                    if !entitlementManager.hasPremium && speed != 1.0 {
+                                        Image(systemName: "crown.fill")
+                                            .foregroundColor(.orange)
+                                            .font(.caption)
+                                    }
+                                }
+                            }
+                        }
+                        Divider()
+                        Button(action: {
+                            if !entitlementManager.hasPremium {
+                                showPremium = true
+                                return
+                            }
+                            spek.turbo.toggle()
+                            if spek.turbo {
+                                spek.playbackSpeed = 1.0
+                            }
+                        }) {
+                            HStack {
+                                Text("Turbo (1.25x)")
+                                if spek.turbo {
+                                    Image(systemName: "checkmark")
+                                }
+                                if !entitlementManager.hasPremium {
+                                    Image(systemName: "crown.fill")
+                                        .foregroundColor(.orange)
+                                        .font(.caption)
+                                }
+                            }
+                        }
+                    } label: {
+                        if spek.turbo {
+                            Image(systemName: "bolt.fill")
+                        } else if spek.playbackSpeed != 1.0 {
+                            Text("\(spek.playbackSpeed, specifier: "%g")x")
+                                .font(.body)
+                        } else {
+                            Image(systemName: "gauge")
+                        }
+                    }.padding(8).glassEffect(.regular, in: .circle)
+                    .accessibilityLabel("Playback Speed")
+                    .accessibilityIdentifier("reader.speedMenu")
+                    .uiTestValue(spek.turbo ? "turbo" : String(format: "%gx", spek.playbackSpeed))
+                    Spacer()
+                    if spek.isExporting {
+                        VStack(spacing: 2) {
+                            ProgressView(value: spek.exportProgress)
+                                .frame(width: 30)
+                            Text("\(Int(spek.exportProgress * 100))%")
+                                .font(.caption2)
+                        }
+                        .contentShape(Rectangle())
+                        .onTapGesture {
+                            showCancelExportAlert = true
+                        }
+                        .accessibilityElement(children: .combine)
+                        .accessibilityAddTraits(.isButton)
+                        .accessibilityIdentifier("reader.exportProgress")
+                    } else {
+                        Button(action: {
+                            if !entitlementManager.hasPremium {
+                                showPremium = true
+                                return
+                            }
+                            spek.share(
+                                selectedVoiceName,
+                                fileURL: FileManager().temporaryDirectory.appendingPathComponent("Mi-Speaks-" + Date().ISO8601Format().replacingOccurrences(of: ":", with: "-") + ".m4a")
+                            )
+                        }, label: {
+                            Image(systemName: "square.and.arrow.up")
+                        }).padding(8).glassEffect(.regular, in: .circle)
+                        .accessibilityLabel("Export to audio")
+                        .accessibilityIdentifier("reader.export")
+                    }
+                    Spacer()
+                    Button(action: {
+                        showVoicePicker = true
+                    }) {
+                        Image(systemName: "voiceover")
+                    }.padding(8).glassEffect(.regular, in: .circle)
+                    .accessibilityLabel("Select Voice")
+                    .accessibilityIdentifier("reader.voicePicker")
+                }
+                Spacer()
+                if pdfStructure == nil, currentSpeechIsSaved, !spek.speech.isEmpty {
+                    // The same slot the page-view button occupies, so the way
+                    // to GET page view is where page view would have been.
+                    Button {
+                        attachPDF = true
+                    } label: {
+                        Image(systemName: "doc.badge.plus")
+                    }
+                    .padding(8).glassEffect(.regular, in: .circle)
+                    .accessibilityLabel("Attach the original PDF")
+                    .accessibilityIdentifier("reader.attachPDF")
+                    Spacer()
+                }
+                if pdfStructure != nil {
+                    Button {
+                        showPageView.toggle()
+                    } label: {
+                        Image(systemName: showPageView ? "text.alignleft" : "doc.richtext.fill")
+                    }.padding(8).glassEffect(.regular, in: .circle)
+                    .accessibilityIdentifier("reader.pageViewToggle")
+                    .uiTestValue(showPageView ? "pages" : "text")
+                    Spacer()
+                    if pdfStructure?.chapters.isEmpty == false {
+                        Button {
+                            showChapters = true
+                        } label: {
+                            Image(systemName: "list.bullet.indent")
+                        }.padding(8).glassEffect(.regular, in: .circle)
+                        .accessibilityIdentifier("reader.chapters")
+                        Spacer()
+                    }
+                }
+                Button {
+                    self.showHelp.toggle()
+                } label: {
+                    Image(systemName: "questionmark.circle")
+                }.padding(8).glassEffect(.regular, in: .circle)
+                .accessibilityLabel("Help")
+                .accessibilityIdentifier("reader.help")
+            }
+            .font(.title3)
+            // Seven controls at .title with 10pt padding came to roughly 340pt
+            // of glyph and padding on a 440pt screen, leaving the spacers
+            // nothing — it read as crammed on the largest iPhone, never mind a
+            // smaller one. .title3 with 8pt padding gives the row back about
+            // 90pt of breathing space without shrinking the tap targets below
+            // the 44pt minimum.
     }
 }
