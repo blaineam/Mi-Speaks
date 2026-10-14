@@ -58,8 +58,8 @@ struct SpeechDataProblemRow: View {
 
 /// How the reader divides its canvas. Decided from the size the view is given
 /// (not the size class: the Duo inner panel, a Mac window and an iPad in Split
-/// View all report `.regular`). Wide canvases get reading on the left and the
-/// controls on the right; everything else keeps the stacked phone layout.
+/// View all report `.regular`). Wide canvases get the controls on the left and
+/// the reader on the right; everything else keeps the stacked phone layout.
 enum PlayLayout {
     static func isWide(_ size: CGSize) -> Bool {
         size.width >= size.height * 1.25 && size.height >= 400 && size.width >= 600
@@ -137,7 +137,7 @@ struct ContentView: View {
     private var isCompactHeight: Bool { verticalSizeClass == .compact }
 
     /// Wide canvases (Duo inner panel, iPad landscape, Mac window) get two
-    /// columns: reading on the left, controls on the right. Decided from the
+    /// columns: controls on the left, reading on the right. Decided from the
     /// size the view is given, not the size class.
     var body: some View {
         GeometryReader { geo in
@@ -1794,24 +1794,41 @@ extension ContentView {
         }
     }
 
+    /// Wide canvases: supporting info and every control stacked on the LEFT,
+    /// the reader / page view / editor (with its slider) filling the RIGHT.
     private var wideLayout: some View {
         HStack(alignment: .top, spacing: 16) {
-            VStack(spacing: isCompactHeight ? 4 : nil) {
-                logoHeader
-                readerContent
+            ScrollView {
+                VStack(spacing: 14) {
+                    logoHeader
+                    betterVoicesBannerIfNeeded
+                    topControlRow
+                    voiceStatusStrip
+                    transportRow
+                }
+                .frame(maxWidth: .infinity)
+            }
+            .scrollBounceBehavior(.basedOnSize)
+            .frame(width: 360)
+            .frame(maxHeight: .infinity, alignment: .top)
+            .accessibilityElement(children: .contain)
+            VStack(spacing: 0) {
+                readerBody
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            VStack(spacing: 14) {
-                topControlRow
-                Spacer(minLength: 8)
-                voiceStatusStrip
-                transportRow
-            }
-            .frame(width: 380)
-            .frame(maxHeight: .infinity)
-            .accessibilityElement(children: .contain)
         }
         .padding(.horizontal, 12)
+    }
+
+    @ViewBuilder private var betterVoicesBannerIfNeeded: some View {
+        if needsBetterVoice && !didDismissVoiceBanner && !StudioVoiceStore.isModelInstalled {
+            betterVoicesBanner
+        }
+    }
+
+    @ViewBuilder private var readerContent: some View {
+        betterVoicesBannerIfNeeded
+        readerBody
     }
 
     @ViewBuilder private var logoHeader: some View {
@@ -1922,10 +1939,7 @@ extension ContentView {
             .font(isCompactHeight ? .title3 : .title)
     }
 
-    @ViewBuilder private var readerContent: some View {
-            if needsBetterVoice && !didDismissVoiceBanner && !StudioVoiceStore.isModelInstalled {
-                betterVoicesBanner
-            }
+    @ViewBuilder private var readerBody: some View {
             if showPageView, let pdfStructure, !spek.speech.isEmpty {
                 PDFPageReaderView(
                     documentURL: PDFStore.documentURL(for: spek.speechId),
