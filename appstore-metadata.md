@@ -74,8 +74,9 @@ The app is designed to be a utility tool similar in function to that of Speechif
      Available in the EU as a non-trader (owner call 2026-09-09). Trader status stays
      undeclared because it would publish a home address; the owner accepts that Apple may
      remove the app from the EU rather than withdrawing it pre-emptively.
-     Encryption is exempt (plist NO), so no ANSSI filing applies and France rides with the EU. -->
-exclude:
+     Encryption is exempt (plist NO), so no ANSSI filing applies and France rides with the EU.
+     China stays out (owner call 2026-11-16: removed from mainland distribution). -->
+exclude: china
 new_territories: yes
 
 ## price
