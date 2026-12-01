@@ -17,6 +17,11 @@ library and reading position across devices via iCloud.
   fresh device otherwise presents its worst voice as equal to its best. A
   dismissible banner offers Apple's free Enhanced/Premium downloads while
   the device has nothing better in the user's language
+- Optional ElevenLabs voices (Premium) with the user's own API key: opt-in,
+  generated just ahead of listening, saved on the device for free replay.
+  These need a connection; the text being read is sent to ElevenLabs. Not
+  available for audio export. Free ElevenLabs accounts are limited by
+  ElevenLabs to non-commercial use
 - Sentence-focused reader with live word highlighting
 - Import from text, PDF (PDFKit), images (Vision OCR), and the share sheet
 - Saved speeches library with cross-device iCloud sync — free keeps
@@ -65,6 +70,7 @@ library and reading position across devices via iCloud.
 | `SpeechEngine` / `SystemSpeechEngine` | The seam between "what speaks" and the reader; engines return rendered clips + word timings |
 | `RenderAheadBuffer` | Keeps upcoming sentences rendered to disk ahead of the playhead, and stops dead when rendering is not permitted |
 | `KokoroSpeechEngine` / `StudioVoice` | Kokoro-82M neural voices (Premium, on device, 28 English voices) |
+| `ElevenLabsSpeechEngine` / `ElevenLabsAccount` / `ElevenLabsAudioCache` | ElevenLabs voices (in `ElevenLabsVoices.swift`): permission and key gate, saved audio, and stop-on-failure so the render-ahead buffer never skips text. The API client is MillerKit's `ElevenLabsVoice` |
 | `StudioVoiceInstaller` | On-demand download of the ~310 MB model and the voice packs |
 | `ClipPlayer` | Plays pre-rendered clips and drives the same reader state the live path does |
 | `PDFStructure` / `PDFImporter` | Per-page character ranges + chapters (outline, or detected headings) |

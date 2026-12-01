@@ -103,6 +103,30 @@ internal final class SpeakEasy: NSObject, ObservableObject {
     private var hasWarmedStudio = false
 
     private lazy var studioEngine: SpeechEngine = StudioEngine.shared
+
+    // ElevenLabs voices play through the same clip transport with their own
+    // buffer. Audio costs credits by the character, so it stays only a little
+    // ahead of the listener rather than ten minutes ahead.
+    private var cloudEngine: ElevenLabsSpeechEngine { .shared }
+    private lazy var cloudClipPlayer: ClipPlayer = {
+        let buffer = RenderAheadBuffer(
+            engine: cloudEngine,
+            directory: FileManager.default.temporaryDirectory
+                .appendingPathComponent("cloud-clips", isDirectory: true),
+            configuration: Self.cloudBufferConfiguration
+        )
+        return ClipPlayer(buffer: buffer, callbacks: clipCallbacks())
+    }()
+    /// The passage being heard and at most two after it.
+    nonisolated static var cloudBufferConfiguration: RenderAheadBuffer.Configuration {
+        .init(lookaheadSeconds: 20, maxClipsAhead: 3, retainBehind: 2)
+    }
+    /// Whichever clip player is in use, while `isUsingClips`.
+    private var activeClipPlayer: ClipPlayer?
+
+    /// Why an ElevenLabs voice stopped reading, and the system voice that took
+    /// over, if one did. The reader shows it.
+    @Published var cloudVoiceProblem: String?
     private lazy var clipPlayer: ClipPlayer = {
         let directory = FileManager.default.temporaryDirectory
             .appendingPathComponent("studio-clips", isDirectory: true)
@@ -173,7 +197,7 @@ internal final class SpeakEasy: NSObject, ObservableObject {
     /// re-rendering — a filled buffer cost real compute.
     private func applyClipRate() {
         guard isUsingClips else { return }
-        clipPlayer.set(rate: turbo ? turboConstant : playbackSpeed)
+        activeClipPlayer?.set(rate: turbo ? turboConstant : playbackSpeed)
     }
 
     @Published var playbackSpeed: Float = 1.0 {
@@ -485,6 +509,24 @@ internal final class SpeakEasy: NSObject, ObservableObject {
             // Reset stopping flag when starting playback
             self.isStopping = false
 
+            if CloudVoiceID.isCloud(voice) {
+                if ElevenLabsAccount.shared.canSpeak(
+                    voice: voice,
+                    hasPremium: EntitlementManager.userDefaults.bool(forKey: "hasPremium")
+                ) {
+                    cloudVoiceProblem = nil
+                    cloudEngine.clearFailure()
+                    try startClipPlayback(voice: voice)
+                } else {
+                    // Chosen, but no longer usable: no key, permission or
+                    // Premium. Read on the device and say so.
+                    if !fallBackFromCloudVoice(
+                        voice, reason: String(localized: "This ElevenLabs voice isn't set up. Check it in the voice list.")
+                    ) { throw String(localized: "This ElevenLabs voice isn't set up. Check it in the voice list.") }
+                }
+                return
+            }
+
             // Studio voices take the clip path. Checked here rather than at
             // the call sites so every entry point — reader, intents, command
             // centre — routes the same way.
@@ -593,6 +635,13 @@ internal final class SpeakEasy: NSObject, ObservableObject {
     }
     
     internal func share(_ voice: String, fileURL: URL) {
+        // The exporter speaks with a system voice, and would quietly use one
+        // here: a file in a different voice from the one chosen.
+        if CloudVoiceID.isCloud(voice) {
+            errorDescription = String(localized: "Audio export isn't available with ElevenLabs voices. Choose another voice to export.")
+            isShowingSpeakingErrorAlert = true
+            return
+        }
         // All exports go through the chunked path: it waits for synthesis to
         // finish before sharing, shows the progress UI, and the final merge
         // encodes into the container implied by fileURL's extension (.m4a →
@@ -1043,7 +1092,7 @@ internal final class SpeakEasy: NSObject, ObservableObject {
     private func fallBackToSystemVoice(standingInFor studio: String) -> Bool {
         guard let voice = fallbackVoice(for: studio) else { return false }
         let index = currentSentenceIndex
-        clipPlayer.stop()
+        activeClipPlayer?.stop()
         isUsingClips = false
         isSpeaking = false
         isPaused = false
@@ -1055,6 +1104,28 @@ internal final class SpeakEasy: NSObject, ObservableObject {
         #if STUDIO_TIMING
         StudioTiming.mark("FELL BACK to system voice", "\(voice.name) for \(studio) at unit \(index)")
         #endif
+        speak(voice.name)
+        return true
+    }
+
+    /// Say why the ElevenLabs voice isn't reading, and carry on from the same
+    /// passage in a system voice. False when there is none to carry on in.
+    @discardableResult
+    private func fallBackFromCloudVoice(_ tag: String, reason: String) -> Bool {
+        guard let voice = fallbackVoice(for: tag), !CloudVoiceID.isCloud(voice.name) else {
+            cloudVoiceProblem = reason
+            return false
+        }
+        let index = currentSentenceIndex
+        activeClipPlayer?.stop()
+        isUsingClips = false
+        isSpeaking = false
+        isPaused = false
+        if sentenceRanges.indices.contains(index) {
+            playbackPosition = sentenceRanges[index].location
+        }
+        currentSentenceIndex = index
+        cloudVoiceProblem = String(localized: "\(reason) Reading in \(voice.name) instead.")
         speak(voice.name)
         return true
     }
@@ -1203,7 +1274,7 @@ internal final class SpeakEasy: NSObject, ObservableObject {
 
     internal func pause() {
         if isUsingClips {
-            clipPlayer.pause()
+            activeClipPlayer?.pause()
             return
         }
         self.isPaused = true
@@ -1213,7 +1284,9 @@ internal final class SpeakEasy: NSObject, ObservableObject {
     
     internal func resume() {
         if isUsingClips {
-            clipPlayer.resume()
+            // After a failure, resuming is a new attempt.
+            if let tag = lastUsedVoice, CloudVoiceID.isCloud(tag) { cloudEngine.clearFailure() }
+            activeClipPlayer?.resume()
             return
         }
         self.isPaused = false
@@ -1245,7 +1318,7 @@ internal final class SpeakEasy: NSObject, ObservableObject {
             isSpeaking = false
             isPaused = false
             currentWordInSentence = nil
-            clipPlayer.stop()
+            activeClipPlayer?.stop()
             // Keep the weights loaded: unloading here meant the next Play paid
             // the full load and shader-compile cost again. They are released
             // when the document finishes or the app is put under pressure.
@@ -1333,6 +1406,10 @@ internal final class SpeakEasy: NSObject, ObservableObject {
         lastUsedVoice = voice
         isUsingClips = true
         studioAudioRanOut = false
+        let isCloud = CloudVoiceID.isCloud(voice)
+        let player = isCloud ? cloudClipPlayer : clipPlayer
+        if activeClipPlayer !== player { activeClipPlayer?.stop() }
+        activeClipPlayer = player
         // Seed the foreground mirror from the real application state: on a
         // cold start no notification has arrived yet, and the engine refuses
         // to render while it believes the app is inactive.
@@ -1351,13 +1428,14 @@ internal final class SpeakEasy: NSObject, ObservableObject {
             let offset = absolute - unit.location
             return (offset > 0 && offset < unit.length) ? offset : nil
         }
-        clipPlayer.start(
+        player.start(
             speechID: speechId,
             sentences: allSentences,
             at: currentSentenceIndex,
             voice: voice,
             rate: turbo ? turboConstant : playbackSpeed,
-            preparedKey: PreparedAudioStore.key(
+            // Prepared audio is Studio's; ElevenLabs keeps its own.
+            preparedKey: isCloud ? nil : PreparedAudioStore.key(
                 speechID: speechId, voice: voice, text: speech
             ),
             startingAtCharacter: withinUnit
@@ -1430,6 +1508,12 @@ internal final class SpeakEasy: NSObject, ObservableObject {
             },
             onStalled: { [weak self] in
                 guard let self else { return }
+                if let tag = self.lastUsedVoice, CloudVoiceID.isCloud(tag) {
+                    let reason = self.cloudEngine.lastFailure.map(ElevenLabsSpeechEngine.message(for:))
+                        ?? String(localized: "This ElevenLabs voice isn't set up. Check it in the voice list.")
+                    if !self.fallBackFromCloudVoice(tag, reason: reason) { self.stop() }
+                    return
+                }
                 // Out of Studio audio and unable to make more. With the screen
                 // off, keep listening in a system voice rather than stopping.
                 if !ForegroundState.shared.isActive,

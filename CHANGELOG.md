@@ -4,6 +4,22 @@ All notable changes to Mi Speaks are documented here.
 
 ## [Unreleased]
 
+### ElevenLabs voices (Premium)
+
+- **Read aloud in your own ElevenLabs voices**, with your own API key and
+  credits. The key stays in this device's Keychain. Nothing is sent until you
+  allow it, after being told what is sent. Every other voice still reads on
+  the device. Part of Premium.
+- Words highlight as they are spoken.
+- **Audio is made as you listen**, only a few passages ahead, and saved, so
+  hearing a passage again uses no credits. The reader shows how many
+  characters of the document are not saved yet. Saved audio can be deleted,
+  and the oldest is removed above 1 GB.
+- **A failure never skips text.** If credits run out or ElevenLabs can't be
+  reached, reading carries on from the same passage in a system voice and the
+  reader says why.
+- Audio export isn't available with ElevenLabs voices.
+
 ## [2.0.6] - 2026-10-14
 
 ### Layout

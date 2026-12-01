@@ -154,6 +154,9 @@ final class ClipPlayer {
         buffer.onClipReady = { [weak self] clip in
             Self.onMain { self?.clipBecameReady(clip) }
         }
+        buffer.onRenderingHalted = { [weak self] in
+            Self.onMain { self?.renderingHalted() }
+        }
     }
 
     // MARK: - Transport
@@ -225,7 +228,9 @@ final class ClipPlayer {
         isPaused = false
         callbacks.onStateChanged(true, false)
         if currentClip == nil {
-            // Paused while stalled: try again now.
+            // Paused while stalled: try again now, asking the buffer too in
+            // case what stopped it has been cleared.
+            buffer.engineAvailabilityChanged()
             playCurrent()
         } else {
             output.resume()
@@ -341,6 +346,13 @@ final class ClipPlayer {
 
     private func clipBecameReady(_ clip: RenderedClip) {
         guard isStalled, clip.sentenceIndex == index, isPlaying, !isPaused else { return }
+        playCurrent()
+    }
+
+    /// Only matters to a player that is waiting; one that is playing finds out
+    /// when it reaches the missing clip.
+    private func renderingHalted() {
+        guard isStalled, isPlaying, !isPaused else { return }
         playCurrent()
     }
 

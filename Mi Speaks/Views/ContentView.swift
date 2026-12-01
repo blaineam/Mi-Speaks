@@ -201,6 +201,7 @@ struct ContentView: View {
         .onChange(of: selectedVoiceName) { _, newName in
             // Instant: mid-speech, the current sentence restarts in the new
             // voice (also fires when the Set Voice intent writes defaults).
+            spek.cloudVoiceProblem = nil
             spek.applyVoiceChange(named: newName)
             rememberSystemVoice(newName)
             // Preparation is per voice: a "Ready" for the previous voice would
@@ -633,6 +634,13 @@ struct ContentView: View {
                 Label("Prepared audio ran out. Open Mi Speaks to keep listening.",
                       systemImage: "exclamationmark.triangle.fill")
                     .foregroundStyle(.orange)
+            } else if let problem = spek.cloudVoiceProblem {
+                CloudVoiceProblemRow(message: problem) { spek.cloudVoiceProblem = nil }
+            } else if CloudVoiceID.isCloud(selectedVoiceName) {
+                CloudVoiceUsageRow(
+                    tag: selectedVoiceName, text: spek.speech, isSpeaking: spek.isSpeaking,
+                    sentenceIndex: spek.currentSentenceIndex
+                )
             } else {
                 missingVoiceRow
                 if StudioVoiceSettings.canUse(
@@ -689,7 +697,7 @@ struct ContentView: View {
     /// replaces the only voice setting: it is what listening falls back to
     /// with the screen off.
     private func rememberSystemVoice(_ name: String) {
-        guard !name.isEmpty, !StudioVoice.isStudioVoice(name) else { return }
+        guard !name.isEmpty, !StudioVoice.isStudioVoice(name), !CloudVoiceID.isCloud(name) else { return }
         UserDefaults.standard.set(name, forKey: SystemFallbackVoice.preferredKey)
     }
 
@@ -1413,6 +1421,7 @@ struct VoicePickerView: View {
                 if StudioEngine.isAvailable {
                     studioSection
                 }
+                ElevenLabsVoiceSections(selectedVoice: $selectedVoice) { dismiss() }
                 Section {
                     Toggle("Show All Languages", isOn: $showAllLanguages)
                         .accessibilityIdentifier("voicePicker.showAllLanguages")
@@ -1785,7 +1794,7 @@ struct VoiceQualityGuideContent: View {
                     .padding(.top, 4)
                 }
 
-                Text("Premium voices are 100–300 MB each, so download them on Wi-Fi. Nothing leaves your device either way — Mi Speaks always speaks offline.")
+                Text("Premium voices are 100–300 MB each, so download them on Wi-Fi. Nothing you read leaves your device with these voices — they speak offline.")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
                     .padding(.top, 4)
@@ -1835,7 +1844,8 @@ extension ContentView {
     }
 
     @ViewBuilder private var betterVoicesBannerIfNeeded: some View {
-        if needsBetterVoice && !didDismissVoiceBanner && !StudioVoiceStore.isModelInstalled {
+        if needsBetterVoice && !didDismissVoiceBanner && !StudioVoiceStore.isModelInstalled
+            && !CloudVoiceID.isCloud(selectedVoiceName) {
             betterVoicesBanner
         }
     }
@@ -2388,6 +2398,9 @@ extension ContentView {
     private var wideVoiceSubtitle: String? {
         // Only a readable name; a raw identifier is not worth showing.
         let name = selectedVoiceName
+        if CloudVoiceID.isCloud(name) {
+            return ElevenLabsAccount.shared.name(forTag: name).map { "\($0) · ElevenLabs" } ?? "ElevenLabs"
+        }
         return (name.isEmpty || name.contains(".") || name.contains("|")) ? nil : name
     }
 

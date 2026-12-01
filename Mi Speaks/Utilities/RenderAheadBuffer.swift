@@ -136,6 +136,9 @@ final class RenderAheadBuffer: @unchecked Sendable {
 
     /// Fired on the scheduler's thread whenever a clip becomes available.
     nonisolated(unsafe) var onClipReady: ((RenderedClip) -> Void)?
+    /// Fired when a render is refused and the engine now says it may not run,
+    /// so a player that is waiting learns that nothing is coming.
+    nonisolated(unsafe) var onRenderingHalted: (() -> Void)?
 
     init(
         engine: SpeechEngine,
@@ -406,6 +409,7 @@ final class RenderAheadBuffer: @unchecked Sendable {
         // `engineAvailabilityChanged()`; a cancellation is always followed by
         // the `begin()`/`advance()` that caused it, and those pump.
         if !deniedPermission { pump() }
+        else if !engine.canRenderNow { onRenderingHalted?() }
     }
 
     /// The first sentence at or after the playhead that is missing, still

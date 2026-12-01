@@ -14,6 +14,7 @@
 		0D2F44D52A662553006A5C05 /* PurchaseManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0D2F44D42A662553006A5C05 /* PurchaseManager.swift */; };
 		0D2F44D72A662DB6006A5C05 /* Mi Speaks.storekit in Resources */ = {isa = PBXBuildFile; fileRef = 0D2F44D62A662DB6006A5C05 /* Mi Speaks.storekit */; };
 		0D2F44DC2A663216006A5C05 /* PremiumView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0D2F44DB2A663216006A5C05 /* PremiumView.swift */; };
+		E1E7E000000000000000B002 /* ElevenLabsVoiceViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = E1E7E000000000000000B001 /* ElevenLabsVoiceViews.swift */; };
 		0D4F51422BB5196F00E4B84B /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 0D4F51412BB5196F00E4B84B /* PrivacyInfo.xcprivacy */; };
 		0D4F51432BB5196F00E4B84B /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 0D4F51412BB5196F00E4B84B /* PrivacyInfo.xcprivacy */; };
 		0D52A28B2A63C68F0066A298 /* Logo.png in Resources */ = {isa = PBXBuildFile; fileRef = 0D52A28A2A63C68F0066A298 /* Logo.png */; };
@@ -61,6 +62,7 @@
 		5A0DC0DE0000000000000005 /* WatchStudioSync.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A0DC0DE0000000000000004 /* WatchStudioSync.swift */; };
 		5A0DC0DE0000000000000007 /* WatchStudioReceiver.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A0DC0DE0000000000000006 /* WatchStudioReceiver.swift */; };
 		5A0DC0DE0000000000000009 /* StudioPackTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A0DC0DE0000000000000008 /* StudioPackTests.swift */; };
+		E1E7E000000000000000C002 /* ElevenLabsVoiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E1E7E000000000000000C001 /* ElevenLabsVoiceTests.swift */; };
 		5E11A7D8104E453A8A5AFFB9 /* AppStoreRatingManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = A4C9E5392960438A945C17DF /* AppStoreRatingManager.swift */; };
 		5F4A52239970C81557F9AE30 /* WidgetBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3009DFBB70253D4F3E6CC982 /* WidgetBridge.swift */; };
 		600FCD48A46464D881ADA759 /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 1FBB3F79D8C59F2213C4DCB9 /* Foundation.framework */; };
@@ -117,6 +119,7 @@
 		B11D0033AB10C0DE0033AB10 /* Kokoro in Frameworks */ = {isa = PBXBuildFile; productRef = B11D0031AB10C0DE0031AB10 /* Kokoro */; };
 		B11D0034AB10C0DE0034AB10 /* Misaki in Frameworks */ = {isa = PBXBuildFile; productRef = B11D0032AB10C0DE0032AB10 /* Misaki */; };
 		B11D0041AB10C0DE0041AB10 /* StudioVoice.swift in Sources */ = {isa = PBXBuildFile; fileRef = B11D0040AB10C0DE0040AB10 /* StudioVoice.swift */; };
+		E1E7E000000000000000A002 /* ElevenLabsVoices.swift in Sources */ = {isa = PBXBuildFile; fileRef = E1E7E000000000000000A001 /* ElevenLabsVoices.swift */; };
 		B11D0043AB10C0DE0043AB10 /* KokoroSpeechEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = B11D0042AB10C0DE0042AB10 /* KokoroSpeechEngine.swift */; };
 		B11D0045AB10C0DE0045AB10 /* StudioVoiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B11D0044AB10C0DE0044AB10 /* StudioVoiceTests.swift */; };
 		B11D0048AB10C0DE0048AB10 /* Kokoro in Frameworks */ = {isa = PBXBuildFile; productRef = B11D0046AB10C0DE0046AB10 /* Kokoro */; };
@@ -178,6 +181,7 @@
 		F2B4A479116ECB638EBC996F /* WatchSpeechStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D18F0295A5A92DF2AC77482 /* WatchSpeechStore.swift */; };
 		F5A21B56CB92704663A5816F /* ShareContentTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E74AAD0061653EF8924D22AD /* ShareContentTests.swift */; };
 		F80B598E265E214D0CABE4F0 /* MillerKit in Frameworks */ = {isa = PBXBuildFile; productRef = A78DF890EC908604B3F15DDE /* MillerKit */; };
+		E1E7E000000000000000D002 /* ElevenLabsVoice in Frameworks */ = {isa = PBXBuildFile; productRef = E1E7E000000000000000D001 /* ElevenLabsVoice */; };
 		F978A25C41A5316EE5C0EEB9 /* AppRouter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10DD7EDA0025D32B18D7A5F8 /* AppRouter.swift */; };
 /* End PBXBuildFile section */
 
@@ -288,6 +292,7 @@
 		0D2F44D42A662553006A5C05 /* PurchaseManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PurchaseManager.swift; sourceTree = "<group>"; };
 		0D2F44D62A662DB6006A5C05 /* Mi Speaks.storekit */ = {isa = PBXFileReference; lastKnownFileType = text; path = "Mi Speaks.storekit"; sourceTree = "<group>"; };
 		0D2F44DB2A663216006A5C05 /* PremiumView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PremiumView.swift; sourceTree = "<group>"; };
+		E1E7E000000000000000B001 /* ElevenLabsVoiceViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ElevenLabsVoiceViews.swift; sourceTree = "<group>"; };
 		0D4F51412BB5196F00E4B84B /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		0D52A28A2A63C68F0066A298 /* Logo.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = Logo.png; sourceTree = "<group>"; };
 		0D64F2D02A64509900AC9862 /* SpeakEasy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpeakEasy.swift; sourceTree = "<group>"; };
@@ -332,6 +337,7 @@
 		5A0DC0DE0000000000000004 /* WatchStudioSync.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WatchStudioSync.swift; sourceTree = "<group>"; };
 		5A0DC0DE0000000000000006 /* WatchStudioReceiver.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WatchStudioReceiver.swift; sourceTree = "<group>"; };
 		5A0DC0DE0000000000000008 /* StudioPackTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = StudioPackTests.swift; sourceTree = "<group>"; };
+		E1E7E000000000000000C001 /* ElevenLabsVoiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ElevenLabsVoiceTests.swift; sourceTree = "<group>"; };
 		62016D294878577F39C266AD /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		64AEE68E4B4BBBB327C31DF5 /* StudioVoiceInstallerIntegrityTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = StudioVoiceInstallerIntegrityTests.swift; sourceTree = "<group>"; };
 		67BD030A19E86B88CD6492AD /* ProgressSyncStore.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ProgressSyncStore.swift; sourceTree = "<group>"; };
@@ -378,6 +384,7 @@
 		B11D0024AB10C0DE0024AB10 /* RenderAheadBuffer.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = RenderAheadBuffer.swift; sourceTree = "<group>"; };
 		B11D0026AB10C0DE0026AB10 /* SpeechEngineTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SpeechEngineTests.swift; sourceTree = "<group>"; };
 		B11D0040AB10C0DE0040AB10 /* StudioVoice.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = StudioVoice.swift; sourceTree = "<group>"; };
+		E1E7E000000000000000A001 /* ElevenLabsVoices.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ElevenLabsVoices.swift; sourceTree = "<group>"; };
 		B11D0042AB10C0DE0042AB10 /* KokoroSpeechEngine.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = KokoroSpeechEngine.swift; sourceTree = "<group>"; };
 		B11D0044AB10C0DE0044AB10 /* StudioVoiceTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = StudioVoiceTests.swift; sourceTree = "<group>"; };
 		B11D0050AB10C0DE0050AB10 /* StudioVoiceInstaller.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = StudioVoiceInstaller.swift; sourceTree = "<group>"; };
@@ -485,6 +492,7 @@
 				0DEEA79030599DE3007A88ED /* Misaki in Frameworks */,
 				0DEEA78F30599DE3007A88ED /* Kokoro in Frameworks */,
 				F80B598E265E214D0CABE4F0 /* MillerKit in Frameworks */,
+				E1E7E000000000000000D002 /* ElevenLabsVoice in Frameworks */,
 				B11D0033AB10C0DE0033AB10 /* Kokoro in Frameworks */,
 				B11D0034AB10C0DE0034AB10 /* Misaki in Frameworks */,
 			);
@@ -573,6 +581,7 @@
 				0DC7D7BB2A6355A20065EE97 /* MiSpeaksApp.swift */,
 				0DC7D7BD2A6355A20065EE97 /* ContentView.swift */,
 				0D2F44DB2A663216006A5C05 /* PremiumView.swift */,
+				E1E7E000000000000000B001 /* ElevenLabsVoiceViews.swift */,
 				0DFC24402A6641D8001AECB8 /* HelpView.swift */,
 				B11D0052AB10C0DE0052AB10 /* StudioVoiceLabView.swift */,
 				B11D0084AB10C0DE0084AB10 /* PDFPageReaderView.swift */,
@@ -626,6 +635,7 @@
 				B11D0012AB10C0DE0012AB10 /* PhonemeSupplement.swift */,
 				B11D0020AB10C0DE0020AB10 /* SpeechEngine.swift */,
 				B11D0040AB10C0DE0040AB10 /* StudioVoice.swift */,
+				E1E7E000000000000000A001 /* ElevenLabsVoices.swift */,
 				B11D0042AB10C0DE0042AB10 /* KokoroSpeechEngine.swift */,
 				B11D0050AB10C0DE0050AB10 /* StudioVoiceInstaller.swift */,
 				B11D0060AB10C0DE0060AB10 /* ClipPlayer.swift */,
@@ -795,6 +805,7 @@
 				B11D0088AB10C0DE0088AB10 /* PDFStructureTests.swift */,
 				B11D00A6AB10C0DE00A6AB10 /* PreparedAudioTests.swift */,
 				5A0DC0DE0000000000000008 /* StudioPackTests.swift */,
+				E1E7E000000000000000C001 /* ElevenLabsVoiceTests.swift */,
 				AABBCC111122334400556677 /* SpeakEasyTests.swift */,
 				AABBCC121122334400556677 /* SpeechesManagerTests.swift */,
 				AABBCC131122334400556677 /* ADadtaTests.swift */,
@@ -937,6 +948,7 @@
 				B11D0046AB10C0DE0046AB10 /* Kokoro */,
 				B11D0047AB10C0DE0047AB10 /* Misaki */,
 				A78DF890EC908604B3F15DDE /* MillerKit */,
+				E1E7E000000000000000D001 /* ElevenLabsVoice */,
 				B11D0031AB10C0DE0031AB10 /* Kokoro */,
 				B11D0032AB10C0DE0032AB10 /* Misaki */,
 			);
@@ -1221,6 +1233,7 @@
 				BC40D3372A74297500418728 /* Array+Ext.swift in Sources */,
 				0D9CED902AEE0BF600CF0B06 /* ADadta.swift in Sources */,
 				0D2F44DC2A663216006A5C05 /* PremiumView.swift in Sources */,
+				E1E7E000000000000000B002 /* ElevenLabsVoiceViews.swift in Sources */,
 				0DC7D7BC2A6355A20065EE97 /* MiSpeaksApp.swift in Sources */,
 				5E11A7D8104E453A8A5AFFB9 /* AppStoreRatingManager.swift in Sources */,
 				0E9C02986019436358E16FBF /* SpeechModel.swift in Sources */,
@@ -1244,6 +1257,7 @@
 				B11D0013AB10C0DE0013AB10 /* PhonemeSupplement.swift in Sources */,
 				B11D0021AB10C0DE0021AB10 /* SpeechEngine.swift in Sources */,
 				B11D0041AB10C0DE0041AB10 /* StudioVoice.swift in Sources */,
+				E1E7E000000000000000A002 /* ElevenLabsVoices.swift in Sources */,
 				B11D0043AB10C0DE0043AB10 /* KokoroSpeechEngine.swift in Sources */,
 				B11D0051AB10C0DE0051AB10 /* StudioVoiceInstaller.swift in Sources */,
 				B11D0061AB10C0DE0061AB10 /* ClipPlayer.swift in Sources */,
@@ -1317,6 +1331,7 @@
 				B11D0089AB10C0DE0089AB10 /* PDFStructureTests.swift in Sources */,
 				B11D00A7AB10C0DE00A7AB10 /* PreparedAudioTests.swift in Sources */,
 				5A0DC0DE0000000000000009 /* StudioPackTests.swift in Sources */,
+				E1E7E000000000000000C002 /* ElevenLabsVoiceTests.swift in Sources */,
 				AABBCC001122334400556677 /* SpeakEasyTests.swift in Sources */,
 				AABBCC021122334400556677 /* SpeechesManagerTests.swift in Sources */,
 				AABBCC031122334400556677 /* ADadtaTests.swift in Sources */,
@@ -2105,12 +2120,17 @@
 			repositoryURL = "https://github.com/blaineam/MillerKit";
 			requirement = {
 				kind = upToNextMajorVersion;
-				minimumVersion = 1.1.0;
+				minimumVersion = 1.4.0;
 			};
 		};
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
+		E1E7E000000000000000D001 /* ElevenLabsVoice */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 34FB8F9146B83411F203C207 /* XCRemoteSwiftPackageReference "MillerKit" */;
+			productName = ElevenLabsVoice;
+		};
 		A78DF890EC908604B3F15DDE /* MillerKit */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = 34FB8F9146B83411F203C207 /* XCRemoteSwiftPackageReference "MillerKit" */;

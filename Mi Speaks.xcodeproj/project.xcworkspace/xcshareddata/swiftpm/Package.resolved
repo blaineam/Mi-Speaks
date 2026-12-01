@@ -6,8 +6,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/blaineam/MillerKit",
       "state" : {
-        "revision" : "d21d5744e3cabba1a21bc65be8c8fa0c50e78c1a",
-        "version" : "1.1.0"
+        "revision" : "e00a0414a4392f964e96ec66265a0dc722b03ea8",
+        "version" : "1.4.0"
       }
     },
     {

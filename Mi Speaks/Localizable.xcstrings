@@ -10780,58 +10780,6 @@
         }
       }
     },
-    "Premium voices are 100–300 MB each, so download them on Wi-Fi. Nothing leaves your device either way — Mi Speaks always speaks offline.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Premium-Stimmen sind je 100–300 MB, lade sie also über WLAN. So oder so verlässt nichts dein Gerät – Mi Speaks spricht immer offline."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Las voces premium ocupan entre 100 y 300 MB, así que descárgalas por Wi-Fi. En ningún caso sale nada de tu dispositivo: Mi Speaks siempre habla sin conexión."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Les voix Premium pèsent 100 à 300 Mo chacune : téléchargez-les en Wi-Fi. Dans tous les cas, rien ne quitte votre appareil — Mi Speaks parle toujours hors ligne."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Le voci Premium occupano 100–300 MB ciascuna: scaricale via Wi-Fi. In ogni caso nulla lascia il dispositivo — Mi Speaks parla sempre offline."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Premium の音声は 1 つ 100〜300 MB なので、Wi-Fi でダウンロードしてください。いずれの場合もデータが端末外に出ることはありません。Mi Speaks は常にオフラインで読み上げます。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Premium 음성은 각각 100–300 MB이므로 Wi-Fi에서 다운로드하세요. 어느 쪽이든 기기를 벗어나는 데이터는 없으며, Mi Speaks는 항상 오프라인으로 말합니다."
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Vozes Premium têm 100–300 MB cada, então baixe no Wi-Fi. De todo modo, nada sai do seu dispositivo — o Mi Speaks sempre fala offline."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "高级音色每个 100–300 MB，建议在 Wi-Fi 下下载。无论哪种方式，数据都不会离开设备 — Mi Speaks 始终离线朗读。"
-          }
-        }
-      }
-    },
     "Prepare Full Document": {
       "localizations": {
         "de": {
@@ -23680,6 +23628,1890 @@
           }
         }
       }
+    },
+    "ElevenLabs Voices": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ElevenLabs-Stimmen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voces de ElevenLabs"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voix ElevenLabs"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voci ElevenLabs"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ElevenLabsの音声"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ElevenLabs 음성"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vozes da ElevenLabs"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ElevenLabs 音色"
+          }
+        }
+      }
+    },
+    "Use your own API key": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eigenen API-Schlüssel verwenden"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usa tu propia clave de API"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Utilisez votre propre clé API"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usa la tua chiave API"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自分のAPIキーを使用"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "내 API 키 사용"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use sua própria chave de API"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用你自己的 API 密钥"
+          }
+        }
+      }
+    },
+    "ElevenLabs voices are part of Premium.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ElevenLabs-Stimmen gehören zu Premium."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Las voces de ElevenLabs forman parte de Premium."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les voix ElevenLabs font partie de Premium."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le voci ElevenLabs fanno parte di Premium."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ElevenLabsの音声はPremiumの機能です。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ElevenLabs 음성은 Premium에 포함됩니다."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "As vozes da ElevenLabs fazem parte do Premium."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ElevenLabs 音色属于 Premium 功能。"
+          }
+        }
+      }
+    },
+    "Optional. These voices use your own ElevenLabs account and need a connection. Every other voice in Mi Speaks reads on this device.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Optional. Diese Stimmen nutzen dein eigenes ElevenLabs-Konto und benötigen eine Verbindung. Alle anderen Stimmen in Mi Speaks lesen auf diesem Gerät."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opcional. Estas voces usan tu propia cuenta de ElevenLabs y necesitan conexión. Las demás voces de Mi Speaks leen en este dispositivo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Facultatif. Ces voix utilisent votre propre compte ElevenLabs et nécessitent une connexion. Toutes les autres voix de Mi Speaks lisent sur cet appareil."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Facoltativo. Queste voci usano il tuo account ElevenLabs e richiedono una connessione. Tutte le altre voci di Mi Speaks leggono su questo dispositivo."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "任意の機能です。これらの音声はご自身のElevenLabsアカウントを使い、接続が必要です。Mi Speaksのほかの音声は、このデバイス上で読み上げます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "선택 사항입니다. 이 음성은 본인의 ElevenLabs 계정을 사용하며 인터넷 연결이 필요합니다. Mi Speaks의 다른 모든 음성은 이 기기에서 읽습니다."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opcional. Estas vozes usam sua própria conta da ElevenLabs e precisam de conexão. Todas as outras vozes do Mi Speaks leem neste dispositivo."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "可选功能。这些音色使用你自己的 ElevenLabs 账户，需要联网。Mi Speaks 中的其他音色都在本设备上朗读。"
+          }
+        }
+      }
+    },
+    "Send text to ElevenLabs?": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Text an ElevenLabs senden?"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Enviar texto a ElevenLabs?"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Envoyer du texte à ElevenLabs ?"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inviare il testo a ElevenLabs?"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "テキストをElevenLabsに送信しますか？"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "텍스트를 ElevenLabs로 보낼까요?"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enviar texto à ElevenLabs?"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "要将文本发送给 ElevenLabs 吗？"
+          }
+        }
+      }
+    },
+    "Allow": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erlauben"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Permitir"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Autoriser"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Consenti"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "許可"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "허용"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Permitir"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "允许"
+          }
+        }
+      }
+    },
+    "While an ElevenLabs voice is reading, the text being read, plus a little just ahead of it, is sent to ElevenLabs with your API key and uses your ElevenLabs credits. ElevenLabs' terms and privacy policy apply. Other voices keep your text on this device.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Während eine ElevenLabs-Stimme liest, wird der gelesene Text samt einem kleinen Stück danach mit deinem API-Schlüssel an ElevenLabs gesendet und verbraucht dein ElevenLabs-Guthaben. Es gelten die Nutzungsbedingungen und die Datenschutzrichtlinie von ElevenLabs. Bei anderen Stimmen bleibt dein Text auf diesem Gerät."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mientras lee una voz de ElevenLabs, el texto que se lee, más un poco del que viene a continuación, se envía a ElevenLabs con tu clave de API y consume tus créditos de ElevenLabs. Se aplican los términos y la política de privacidad de ElevenLabs. Con las demás voces, tu texto permanece en este dispositivo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pendant qu’une voix ElevenLabs lit, le texte en cours, ainsi qu’un peu de celui qui suit, est envoyé à ElevenLabs avec votre clé API et consomme vos crédits ElevenLabs. Les conditions et la politique de confidentialité d’ElevenLabs s’appliquent. Avec les autres voix, votre texte reste sur cet appareil."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mentre legge una voce ElevenLabs, il testo in lettura, più un breve tratto successivo, viene inviato a ElevenLabs con la tua chiave API e consuma i tuoi crediti ElevenLabs. Si applicano i termini e l’informativa sulla privacy di ElevenLabs. Con le altre voci il testo resta su questo dispositivo."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ElevenLabsの音声で読み上げている間、読み上げ中のテキストとその少し先の部分があなたのAPIキーを使ってElevenLabsに送信され、ElevenLabsのクレジットを消費します。ElevenLabsの利用規約とプライバシーポリシーが適用されます。ほかの音声では、テキストはこのデバイス内にとどまります。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ElevenLabs 음성이 읽는 동안, 읽는 텍스트와 바로 뒤의 일부가 API 키와 함께 ElevenLabs로 전송되며 ElevenLabs 크레딧이 사용됩니다. ElevenLabs의 약관과 개인정보 처리방침이 적용됩니다. 다른 음성을 사용하면 텍스트는 이 기기에만 남습니다."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enquanto uma voz da ElevenLabs lê, o texto lido, mais um pequeno trecho seguinte, é enviado à ElevenLabs com sua chave de API e consome seus créditos da ElevenLabs. Aplicam-se os termos e a política de privacidade da ElevenLabs. Com as outras vozes, seu texto permanece neste dispositivo."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "当 ElevenLabs 音色朗读时，正在朗读的文本以及其后的一小段会使用你的 API 密钥发送给 ElevenLabs，并消耗你的 ElevenLabs 额度。须遵守 ElevenLabs 的条款和隐私政策。使用其他音色时，你的文本只保留在本设备上。"
+          }
+        }
+      }
+    },
+    "ElevenLabs API key": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ElevenLabs-API-Schlüssel"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clave de API de ElevenLabs"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clé API ElevenLabs"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chiave API ElevenLabs"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ElevenLabs APIキー"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ElevenLabs API 키"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chave de API da ElevenLabs"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ElevenLabs API 密钥"
+          }
+        }
+      }
+    },
+    "Save API Key": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "API-Schlüssel sichern"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guardar clave de API"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enregistrer la clé API"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Salva chiave API"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "APIキーを保存"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "API 키 저장"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Salvar chave de API"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "存储 API 密钥"
+          }
+        }
+      }
+    },
+    "Create a key that can use Text to Speech and read Voices, and give it a credit limit.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erstelle einen Schlüssel, der Text to Speech nutzen und Stimmen (Voices) lesen darf, und lege ein Guthabenlimit fest."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Crea una clave que pueda usar Text to Speech y leer las voces (Voices), y ponle un límite de créditos."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Créez une clé autorisée à utiliser Text to Speech et à lire les voix (Voices), et fixez-lui une limite de crédits."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Crea una chiave che possa usare Text to Speech e leggere le voci (Voices), e imposta un limite di crediti."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Text to Speechの利用と音声（Voices）の読み取りができるキーを作成し、クレジットの上限を設定してください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Text to Speech를 사용하고 음성(Voices)을 읽을 수 있는 키를 만들고 크레딧 한도를 설정하세요."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Crie uma chave que possa usar o Text to Speech e ler as vozes (Voices) e defina um limite de créditos."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请创建一个可使用 Text to Speech 并读取语音（Voices）的密钥，并为其设置额度上限。"
+          }
+        }
+      }
+    },
+    "Get an API key": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "API-Schlüssel erhalten"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Obtener una clave de API"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Obtenir une clé API"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ottieni una chiave API"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "APIキーを取得"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "API 키 받기"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Obter uma chave de API"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "获取 API 密钥"
+          }
+        }
+      }
+    },
+    "Use ElevenLabs voices": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ElevenLabs-Stimmen verwenden"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usar voces de ElevenLabs"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Utiliser les voix ElevenLabs"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usa le voci ElevenLabs"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ElevenLabsの音声を使う"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ElevenLabs 음성 사용"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usar vozes da ElevenLabs"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用 ElevenLabs 音色"
+          }
+        }
+      }
+    },
+    "Model": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modell"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modelo"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modèle"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modello"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "モデル"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "모델"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modelo"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "模型"
+          }
+        }
+      }
+    },
+    "Remove API Key": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "API-Schlüssel entfernen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eliminar clave de API"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Supprimer la clé API"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rimuovi chiave API"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "APIキーを削除"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "API 키 제거"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remover chave de API"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "移除 API 密钥"
+          }
+        }
+      }
+    },
+    "Reload Voices": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stimmen neu laden"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Volver a cargar voces"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recharger les voix"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ricarica voci"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "音声を再読み込み"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "음성 다시 불러오기"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recarregar vozes"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重新载入音色"
+          }
+        }
+      }
+    },
+    "This is how I sound when I read to you.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "So klinge ich, wenn ich dir vorlese."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Así sueno cuando te leo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voici ma voix quand je vous fais la lecture."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ecco come suono quando leggo per te."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "読み上げるときは、このような声になります。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "제가 읽어 드릴 때는 이런 목소리예요."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "É assim que eu soo quando leio para você."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "我为你朗读时就是这个声音。"
+          }
+        }
+      }
+    },
+    "Playing a sample also uses your ElevenLabs credits.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auch das Abspielen einer Hörprobe verbraucht dein ElevenLabs-Guthaben."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reproducir una muestra también consume tus créditos de ElevenLabs."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L’écoute d’un extrait consomme aussi vos crédits ElevenLabs."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anche l’ascolto di un campione consuma i tuoi crediti ElevenLabs."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "サンプルの再生でもElevenLabsのクレジットを消費します。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "샘플을 재생해도 ElevenLabs 크레딧이 사용됩니다."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tocar uma amostra também consome seus créditos da ElevenLabs."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "播放试听也会消耗你的 ElevenLabs 额度。"
+          }
+        }
+      }
+    },
+    "Saved audio": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gesichertes Audio"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Audio guardado"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Audio enregistré"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Audio salvato"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保存した音声"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "저장된 오디오"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Áudio salvo"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已存储的音频"
+          }
+        }
+      }
+    },
+    "Delete Saved Audio": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gesichertes Audio löschen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eliminar audio guardado"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Supprimer l’audio enregistré"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elimina audio salvato"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保存した音声を削除"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "저장된 오디오 삭제"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apagar áudio salvo"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "删除已存储的音频"
+          }
+        }
+      }
+    },
+    "Passages you've heard are saved, so hearing them again uses no credits. The oldest are removed above 1 GB.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gehörte Abschnitte werden gesichert, sodass erneutes Hören kein Guthaben verbraucht. Über 1 GB werden die ältesten entfernt."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los pasajes que has escuchado se guardan, así que volver a oírlos no consume créditos. Por encima de 1 GB se eliminan los más antiguos."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les passages écoutés sont enregistrés : les réécouter ne consomme aucun crédit. Au-delà de 1 Go, les plus anciens sont supprimés."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I passaggi ascoltati vengono salvati, quindi riascoltarli non consuma crediti. Oltre 1 GB vengono rimossi i più vecchi."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一度聴いた部分は保存されるため、もう一度聴いてもクレジットは消費しません。1 GBを超えると古いものから削除されます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "한 번 들은 구절은 저장되므로 다시 들어도 크레딧이 사용되지 않습니다. 1GB를 넘으면 가장 오래된 것부터 삭제됩니다."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Os trechos que você ouviu são salvos, então ouvi-los de novo não consome créditos. Acima de 1 GB, os mais antigos são removidos."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "听过的段落会被存储，再次收听不消耗额度。超过 1 GB 时会移除最早的内容。"
+          }
+        }
+      }
+    },
+    "All of this is saved. Hearing it again uses no ElevenLabs credits.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alles ist gesichert. Erneutes Hören verbraucht kein ElevenLabs-Guthaben."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Todo esto está guardado. Volver a oírlo no consume créditos de ElevenLabs."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tout est enregistré. Le réécouter ne consomme aucun crédit ElevenLabs."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "È tutto salvato. Riascoltarlo non consuma crediti ElevenLabs."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "すべて保存済みです。もう一度聴いてもElevenLabsのクレジットは消費しません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "모두 저장되었습니다. 다시 들어도 ElevenLabs 크레딧이 사용되지 않습니다."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Está tudo salvo. Ouvir de novo não consome créditos da ElevenLabs."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "内容已全部存储。再次收听不消耗 ElevenLabs 额度。"
+          }
+        }
+      }
+    },
+    "ElevenLabs reads as you listen, using your credits. Characters of this document not yet saved: %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ElevenLabs liest beim Zuhören und verbraucht dein Guthaben. Noch nicht gesicherte Zeichen dieses Dokuments: %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ElevenLabs lee mientras escuchas y consume tus créditos. Caracteres de este documento aún sin guardar: %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ElevenLabs lit au fil de l’écoute et consomme vos crédits. Caractères de ce document pas encore enregistrés : %@"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ElevenLabs legge mentre ascolti, usando i tuoi crediti. Caratteri di questo documento non ancora salvati: %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ElevenLabsは聴くのに合わせて読み上げ、クレジットを消費します。この書類の未保存の文字数：%@"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ElevenLabs는 듣는 만큼 읽으며 크레딧을 사용합니다. 이 문서에서 아직 저장되지 않은 글자 수: %@"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A ElevenLabs lê conforme você ouve e usa seus créditos. Caracteres deste documento ainda não salvos: %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ElevenLabs 随收听进度朗读并消耗你的额度。本文档尚未存储的字符数：%@"
+          }
+        }
+      }
+    },
+    "This ElevenLabs voice isn't set up. Check it in the voice list.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese ElevenLabs-Stimme ist nicht eingerichtet. Prüfe sie in der Stimmenliste."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta voz de ElevenLabs no está configurada. Revísala en la lista de voces."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cette voix ElevenLabs n’est pas configurée. Vérifiez-la dans la liste des voix."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Questa voce ElevenLabs non è configurata. Controllala nell’elenco delle voci."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このElevenLabsの音声は設定されていません。音声の一覧で確認してください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 ElevenLabs 음성이 설정되어 있지 않습니다. 음성 목록에서 확인하세요."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta voz da ElevenLabs não está configurada. Verifique na lista de vozes."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此 ElevenLabs 音色尚未设置。请在音色列表中检查。"
+          }
+        }
+      }
+    },
+    "%@ Reading in %@ instead.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ Stattdessen liest %2$@."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ Se lee con %2$@."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ Lecture avec %2$@ à la place."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ La lettura continua con %2$@."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ 代わりに%2$@で読み上げます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ 대신 %2$@(으)로 읽습니다."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ Lendo com %2$@."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ 改用 %2$@ 朗读。"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "%1$@ Reading in %2$@ instead."
+          }
+        }
+      }
+    },
+    "Audio export isn't available with ElevenLabs voices. Choose another voice to export.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Audioexport ist mit ElevenLabs-Stimmen nicht verfügbar. Wähle zum Exportieren eine andere Stimme."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La exportación de audio no está disponible con las voces de ElevenLabs. Elige otra voz para exportar."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L’exportation audio n’est pas disponible avec les voix ElevenLabs. Choisissez une autre voix pour exporter."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L’esportazione audio non è disponibile con le voci ElevenLabs. Scegli un’altra voce per esportare."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ElevenLabsの音声では音声を書き出せません。書き出すには別の音声を選んでください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ElevenLabs 음성은 오디오 내보내기를 지원하지 않습니다. 내보내려면 다른 음성을 선택하세요."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A exportação de áudio não está disponível com vozes da ElevenLabs. Escolha outra voz para exportar."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ElevenLabs 音色不支持导出音频。请选择其他音色后导出。"
+          }
+        }
+      }
+    },
+    "The API key could not be saved to the Keychain.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der API-Schlüssel konnte nicht im Schlüsselbund gesichert werden."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo guardar la clave de API en el llavero."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impossible d’enregistrer la clé API dans le trousseau."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impossibile salvare la chiave API nel portachiavi."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "APIキーをキーチェーンに保存できませんでした。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "API 키를 키체인에 저장할 수 없습니다."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Não foi possível salvar a chave de API nas Chaves."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法将 API 密钥存储到钥匙串。"
+          }
+        }
+      }
+    },
+    "ElevenLabs did not accept this API key.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ElevenLabs hat diesen API-Schlüssel nicht akzeptiert."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ElevenLabs no aceptó esta clave de API."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ElevenLabs a refusé cette clé API."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ElevenLabs non ha accettato questa chiave API."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ElevenLabsはこのAPIキーを受け付けませんでした。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ElevenLabs에서 이 API 키를 거부했습니다."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A ElevenLabs não aceitou esta chave de API."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ElevenLabs 未接受此 API 密钥。"
+          }
+        }
+      }
+    },
+    "This API key does not have permission for that. It needs access to Text to Speech and to read Voices.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieser API-Schlüssel hat dafür keine Berechtigung. Er benötigt Zugriff auf Text to Speech und Lesezugriff auf Voices."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta clave de API no tiene permiso para eso. Necesita acceso a Text to Speech y lectura de Voices."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cette clé API n’a pas l’autorisation nécessaire. Elle doit avoir accès à Text to Speech et à la lecture de Voices."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Questa chiave API non ha l’autorizzazione necessaria. Deve avere accesso a Text to Speech e in lettura a Voices."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このAPIキーにはその権限がありません。Text to SpeechへのアクセスとVoicesの読み取り権限が必要です。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 API 키에는 해당 권한이 없습니다. Text to Speech 사용 권한과 Voices 읽기 권한이 필요합니다."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esta chave de API não tem permissão para isso. Ela precisa de acesso ao Text to Speech e de leitura de Voices."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此 API 密钥无权执行该操作。它需要 Text to Speech 访问权限和 Voices 读取权限。"
+          }
+        }
+      }
+    },
+    "Your ElevenLabs credits, or this key's credit limit, have run out.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dein ElevenLabs-Guthaben oder das Guthabenlimit dieses Schlüssels ist aufgebraucht."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se agotaron tus créditos de ElevenLabs o el límite de créditos de esta clave."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vos crédits ElevenLabs, ou la limite de crédits de cette clé, sont épuisés."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I tuoi crediti ElevenLabs, o il limite di crediti di questa chiave, sono esauriti."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ElevenLabsのクレジット、またはこのキーのクレジット上限を使い切りました。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ElevenLabs 크레딧 또는 이 키의 크레딧 한도가 모두 소진되었습니다."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seus créditos da ElevenLabs, ou o limite de créditos desta chave, acabaram."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你的 ElevenLabs 额度或此密钥的额度上限已用完。"
+          }
+        }
+      }
+    },
+    "ElevenLabs is receiving too many requests. Try again shortly.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ElevenLabs erhält zu viele Anfragen. Versuche es gleich noch einmal."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ElevenLabs está recibiendo demasiadas solicitudes. Vuelve a intentarlo en breve."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ElevenLabs reçoit trop de requêtes. Réessayez dans un instant."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ElevenLabs sta ricevendo troppe richieste. Riprova tra poco."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ElevenLabsへのリクエストが多すぎます。しばらくしてからもう一度お試しください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ElevenLabs에 요청이 너무 많습니다. 잠시 후 다시 시도하세요."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A ElevenLabs está recebendo solicitações demais. Tente novamente em instantes."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ElevenLabs 收到的请求过多。请稍后再试。"
+          }
+        }
+      }
+    },
+    "That ElevenLabs voice is no longer available. Choose another.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese ElevenLabs-Stimme ist nicht mehr verfügbar. Wähle eine andere."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esa voz de ElevenLabs ya no está disponible. Elige otra."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cette voix ElevenLabs n’est plus disponible. Choisissez-en une autre."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quella voce ElevenLabs non è più disponibile. Scegline un’altra."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "そのElevenLabsの音声は利用できなくなりました。別の音声を選んでください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "해당 ElevenLabs 음성은 더 이상 사용할 수 없습니다. 다른 음성을 선택하세요."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Essa voz da ElevenLabs não está mais disponível. Escolha outra."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "该 ElevenLabs 音色已不可用。请选择其他音色。"
+          }
+        }
+      }
+    },
+    "That passage is too long for this ElevenLabs model.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieser Abschnitt ist für dieses ElevenLabs-Modell zu lang."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ese pasaje es demasiado largo para este modelo de ElevenLabs."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ce passage est trop long pour ce modèle ElevenLabs."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il brano è troppo lungo per questo modello ElevenLabs."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この文章はこのElevenLabsモデルには長すぎます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 ElevenLabs 모델에는 글이 너무 깁니다."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esse trecho é longo demais para este modelo da ElevenLabs."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这段文字对此 ElevenLabs 模型来说过长。"
+          }
+        }
+      }
+    },
+    "ElevenLabs sent a response that could not be read.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ElevenLabs hat eine unlesbare Antwort gesendet."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ElevenLabs envió una respuesta que no se pudo leer."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ElevenLabs a envoyé une réponse illisible."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ElevenLabs ha inviato una risposta illeggibile."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ElevenLabsからの応答を読み取れませんでした。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ElevenLabs에서 읽을 수 없는 응답을 보냈습니다."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A ElevenLabs enviou uma resposta que não pôde ser lida."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ElevenLabs 返回了无法读取的响应。"
+          }
+        }
+      }
+    },
+    "Could not reach ElevenLabs: %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ElevenLabs ist nicht erreichbar: %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo conectar con ElevenLabs: %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impossible de joindre ElevenLabs : %@"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impossibile raggiungere ElevenLabs: %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ElevenLabsに接続できませんでした：%@"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ElevenLabs에 연결할 수 없습니다: %@"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Não foi possível acessar a ElevenLabs: %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法连接 ElevenLabs：%@"
+          }
+        }
+      }
+    },
+    "ElevenLabs returned an error (%lld).": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ElevenLabs hat einen Fehler gemeldet (%lld)."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ElevenLabs devolvió un error (%lld)."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ElevenLabs a renvoyé une erreur (%lld)."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ElevenLabs ha restituito un errore (%lld)."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ElevenLabsがエラーを返しました（%lld）。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ElevenLabs에서 오류를 반환했습니다(%lld)."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A ElevenLabs retornou um erro (%lld)."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ElevenLabs 返回了错误（%lld）。"
+          }
+        }
+      }
+    },
+    "Premium voices are 100–300 MB each, so download them on Wi-Fi. Nothing you read leaves your device with these voices — they speak offline.": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Premium-Stimmen sind je 100–300 MB, lade sie also über WLAN. Mit diesen Stimmen verlässt nichts, was du liest, dein Gerät – sie sprechen offline."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Las voces premium ocupan entre 100 y 300 MB, así que descárgalas por Wi-Fi. Con estas voces, nada de lo que lees sale de tu dispositivo: hablan sin conexión."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les voix Premium pèsent 100 à 300 Mo chacune : téléchargez-les en Wi-Fi. Avec ces voix, rien de ce que vous lisez ne quitte votre appareil — elles parlent hors ligne."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le voci Premium occupano 100–300 MB ciascuna: scaricale via Wi-Fi. Con queste voci nulla di ciò che leggi lascia il dispositivo — parlano offline."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Premium の音声は 1 つ 100〜300 MB なので、Wi-Fi でダウンロードしてください。これらの音声では、読む内容がデバイス外に出ることはありません。オフラインで読み上げます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Premium 음성은 각각 100–300 MB이므로 Wi-Fi에서 다운로드하세요. 이 음성을 사용하면 읽는 내용이 기기를 벗어나지 않으며 오프라인으로 말합니다."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vozes Premium têm 100–300 MB cada, então baixe no Wi-Fi. Com essas vozes, nada do que você lê sai do dispositivo — elas falam offline."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "高级音色每个 100–300 MB，建议在 Wi-Fi 下下载。使用这些音色时，你阅读的内容不会离开设备，它们可离线朗读。"
+          }
+        }
+      }
+    },
+    "ElevenLabs": {
+      "shouldTranslate": false
+    },
+    "%@ · ElevenLabs": {
+      "shouldTranslate": false
     }
   },
   "version": "1.0"
