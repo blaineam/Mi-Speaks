@@ -8,13 +8,16 @@
 Mi Speaks
 
 ## subtitle
-Lecture audio, hors ligne
+Lecture audio, même hors ligne
 
 ## description
-Mi Speaks lit à voix haute vos livres, vos articles et vos documents, avec des voix d'un naturel saisissant — générées sur votre appareil, jamais dans le cloud.
+Mi Speaks lit à voix haute vos livres, vos articles et vos documents, avec des voix d'un naturel saisissant — générées sur votre appareil. Les Voix Studio et les voix système n'envoient jamais votre texte dans le cloud.
 
 VOIX STUDIO — PREMIUM
 Vingt-huit voix neuronales, américaines et britanniques, masculines et féminines. Elles fonctionnent entièrement sur votre iPhone : rien de ce que vous lisez n'est envoyé en ligne, et tout marche en mode avion. Mélangez deux voix pour en créer une bien à vous.
+
+VOIX ELEVENLABS — PREMIUM, FACULTATIF
+Vous avez un compte ElevenLabs ? Utilisez vos voix avec votre clé API et vos crédits. Rien n'est envoyé sans votre accord ; ensuite, le texte lu est transmis à ElevenLabs. Connexion requise. Les passages écoutés sont enregistrés : les réécouter ne coûte aucun crédit. Pas d'export audio avec ces voix. L'offre gratuite d'ElevenLabs est réservée à un usage non commercial.
 
 LECTURE SUIVIE
 Chaque mot est surligné au moment où il est prononcé. Importez un PDF et suivez la lecture sur la page elle-même, le mot éclairé là où il se trouve vraiment — non pas une transcription de votre livre, mais votre livre.
@@ -39,6 +42,7 @@ PREMIUM AJOUTE — ACHAT INTÉGRÉ
 * Une bibliothèque illimitée, synchronisée entre iPhone, iPad et Apple Watch
 * Toutes les vitesses de lecture, de 0,5x à 2x, plus Turbo
 * L'export de n'importe quel texte en fichier audio à conserver
+* Vos propres voix ElevenLabs, avec votre clé API (connexion requise)
 
 Premium est un achat intégré facultatif : essai gratuit de 7 jours, puis abonnement mensuel ou annuel à renouvellement automatique. Un achat à vie unique est également proposé si vous préférez ne pas vous abonner.
 
@@ -54,8 +58,7 @@ synthèse vocale,lire à voix haute,lecteur pdf,voix naturelle,livre audio,hors 
 La lecture à voix haute est gratuite, sans limite de durée. Premium, un achat intégré, ajoute 28 voix Studio sur l'appareil — essai gratuit de 7 jours.
 
 ## whats_new
-
-Optimisée pour iPhone Duo. Sur l’écran intérieur déplié, Mi Speaks affiche désormais deux colonnes : votre texte à droite et, à gauche, des commandes regroupées et clairement étiquetées, pour tout avoir sous la main en même temps. La même disposition s’applique sur un iPad tenu à l’horizontale.
+Nouveau : utilisez vos propres voix ElevenLabs (Premium, achat intégré) avec votre clé API et vos crédits. Les mots sont surlignés pendant la lecture, l'audio est créé juste avant l'écoute et les passages entendus sont enregistrés : les réécouter ne coûte rien. Désactivé tant que vous ne l'autorisez pas.
 
 ## marketing_url
 https://wemiller.com/apps/mi-speaks/

@@ -8,13 +8,16 @@
 Mi Speaks
 
 ## subtitle
-Vorlesen, komplett offline
+Vorlesen, auch offline
 
 ## description
-Mi Speaks liest dir Bücher, Artikel und Dokumente in Stimmen vor, die wirklich menschlich klingen — erzeugt auf deinem Gerät, nie in der Cloud.
+Mi Speaks liest dir Bücher, Artikel und Dokumente in Stimmen vor, die wirklich menschlich klingen — erzeugt auf deinem Gerät. Studio-Stimmen und Systemstimmen senden deinen Text nie in die Cloud.
 
 STUDIO-STIMMEN — PREMIUM
 Achtundzwanzig neuronale Stimmen, amerikanisch und britisch, männlich und weiblich. Sie laufen komplett auf deinem iPhone: Nichts, was du liest, wird jemals hochgeladen, und sie funktionieren auch im Flugmodus. Mische zwei Stimmen zu deiner eigenen.
+
+ELEVENLABS-STIMMEN — PREMIUM, OPTIONAL
+Du hast ein ElevenLabs-Konto? Nutze deine Stimmen mit eigenem API-Schlüssel und Guthaben. Erst nach deiner Erlaubnis geht der vorgelesene Text an ElevenLabs. Verbindung nötig. Gehörte Abschnitte werden gesichert und kosten beim Wiederholen nichts. Kein Audioexport mit diesen Stimmen. Der Gratistarif von ElevenLabs ist nur für nicht kommerzielle Nutzung.
 
 MITLESEN
 Jedes Wort wird hervorgehoben, während es gesprochen wird. Importiere ein PDF und folge auf der echten Seite mit — das Wort leuchtet genau dort, wo es steht. Keine Abschrift deines Buches, sondern dein Buch.
@@ -39,6 +42,7 @@ PREMIUM BIETET ZUSÄTZLICH — IN-APP-KAUF
 * Unbegrenzte Bibliothek, synchron auf iPhone, iPad und Apple Watch
 * Jede Geschwindigkeit von 0,5x bis 2x, plus Turbo
 * Export als Audiodatei, die dir bleibt
+* Deine eigenen ElevenLabs-Stimmen mit deinem API-Schlüssel (Verbindung nötig)
 
 Premium ist ein optionaler In-App-Kauf: 7 Tage kostenlos testen, danach ein sich automatisch verlängerndes Monats- oder Jahresabo. Es gibt auch einen einmaligen Lifetime-Kauf, wenn du lieber kein Abo möchtest.
 
@@ -54,8 +58,7 @@ Vorlesen,Text zu Sprache,Sprachausgabe,PDF vorlesen,Hörbuch,Vorleser,Stimme,off
 Vorlesen ist kostenlos, ohne Zeitlimit. Premium, ein In-App-Kauf, bringt 28 Studio-Stimmen auf dem Gerät — 7 Tage gratis testen.
 
 ## whats_new
-
-Optimiert für iPhone Duo. Auf dem aufgeklappten Innendisplay zeigt Mi Speaks jetzt zwei Spalten: rechts dein Text, links übersichtlich gruppierte, klar beschriftete Bedienelemente, sodass alles gleichzeitig griffbereit ist. Dasselbe Layout nutzt auch ein iPad im Querformat.
+Neu: deine eigenen ElevenLabs-Stimmen (Premium, In-App-Kauf), mit deinem ElevenLabs-API-Schlüssel und Guthaben. Wörter werden beim Lesen markiert, Audio entsteht kurz im Voraus, und Gehörtes wird gesichert, sodass Wiederholen nichts kostet. Aus, bis du es erlaubst.
 
 ## marketing_url
 https://wemiller.com/apps/mi-speaks/
