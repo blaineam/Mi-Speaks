@@ -4,6 +4,8 @@ All notable changes to Mi Speaks are documented here.
 
 ## [Unreleased]
 
+## [2.1.0] - 2026-11-30
+
 ### ElevenLabs voices (Premium)
 
 - **Read aloud in your own ElevenLabs voices**, with your own API key and
