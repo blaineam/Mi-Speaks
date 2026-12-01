@@ -306,9 +306,21 @@ final class PurchaseManagerStoreKitTests: XCTestCase {
         // through Transaction.updates.
         let session = try XCTUnwrap(self.session)
         try await waitForTransactionListener()
-        _ = try await session.buyProduct(identifier: Self.lifetime)
 
-        await waitForPurchaseManager(toHold: [Self.lifetime])
+        // StoreKit testing sometimes never hands a purchase to
+        // Transaction.updates (see also the interrupted-purchase test; seen
+        // here 2026-12-01 in two full runs, with the manager still showing the
+        // cleared canary 15 s later). Buy again when that happens. Nothing
+        // here refreshes by hand, so only the listener can ever satisfy this.
+        for attempt in 1...3 {
+            if attempt > 1 {
+                try await offMain { session.clearTransactions() }
+                await waitForStoreKit(toReport: [])
+            }
+            _ = try await session.buyProduct(identifier: Self.lifetime)
+            await waitForPurchaseManager(toHold: [Self.lifetime])
+            if purchases.purchasedProductIDs == [Self.lifetime] { break }
+        }
 
         // This used to fail intermittently (2026-10-05, 2026-10-09): the
         // Transaction.updates listener ignored the transaction it was handed

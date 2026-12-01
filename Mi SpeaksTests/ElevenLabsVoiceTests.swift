@@ -269,6 +269,101 @@ final class ElevenLabsVoiceTests: XCTestCase {
         buffer.stop()
     }
 
+    // MARK: Settings that are kept
+
+    func testTheModelAndVoiceNamesAreRemembered() {
+        XCTAssertEqual(account.model, .flash)
+        account.model = .multilingual
+        account.rememberName("Aria", for: "voice1")
+        let again = ElevenLabsAccount(defaults: defaults, keys: keys)
+        XCTAssertEqual(again.model, .multilingual)
+        XCTAssertEqual(again.name(forTag: tag), "Aria")
+        XCTAssertNil(again.name(forTag: CloudVoiceID.tag(for: "other")))
+        XCTAssertNil(again.name(forTag: "Samantha"))
+        XCTAssertFalse(again.saveKey("   "), "an empty key is not saved")
+    }
+
+    func testTheKeychainStoreKeepsReplacesAndDeletesAKey() throws {
+        // Its own service name, so no real key is ever touched.
+        let store = KeychainAPIKeyStore(service: "test.elevenlabs.\(UUID().uuidString)")
+        defer { store.delete() }
+        XCTAssertNil(store.read())
+        try XCTSkipUnless(store.write("first"), "the keychain needs a signed test host")
+        XCTAssertTrue(store.write("second"))
+        XCTAssertEqual(store.read(), "second")
+        store.delete()
+        XCTAssertNil(store.read())
+    }
+
+    func testEveryFailureHasItsOwnExplanation() {
+        let errors: [ElevenLabsError] = [
+            .invalidKey, .forbidden, .quotaExceeded, .rateLimited, .voiceNotFound,
+            .textTooLong(limit: 5), .emptyText, .invalidResponse, .network("offline"),
+            .server(status: 500, message: nil),
+        ]
+        let messages = errors.map(ElevenLabsSpeechEngine.message(for:))
+        XCTAssertEqual(Set(messages).count, errors.count)
+        XCTAssertFalse(messages.contains(""))
+        XCTAssertEqual(ElevenLabsSpeechEngine.message(for: .missingKey),
+                       ElevenLabsSpeechEngine.message(for: .invalidKey))
+        XCTAssertTrue(ElevenLabsSpeechEngine.message(for: .network("offline")).contains("offline"))
+    }
+
+    func testOnlyPassingTroubleIsRetried() {
+        XCTAssertTrue(ElevenLabsSpeechEngine.isTransient(ElevenLabsError.rateLimited))
+        XCTAssertTrue(ElevenLabsSpeechEngine.isTransient(ElevenLabsError.network("x")))
+        XCTAssertFalse(ElevenLabsSpeechEngine.isTransient(ElevenLabsError.server(status: 400, message: nil)))
+        XCTAssertFalse(ElevenLabsSpeechEngine.isTransient(ElevenLabsError.invalidKey))
+        XCTAssertFalse(ElevenLabsSpeechEngine.isTransient(CancellationError()))
+    }
+
+    func testUnreadableAudioStopsRendering() {
+        allow()
+        let engine = ElevenLabsSpeechEngine(
+            account: account, cache: cache,
+            makeClient: { key in
+                let configuration = URLSessionConfiguration.ephemeral
+                configuration.protocolClasses = [CloudStubProtocol.self]
+                return ElevenLabsClient(apiKey: key, session: URLSession(configuration: configuration))
+            },
+            retryDelays: [], measure: { _ in nil })
+        XCTAssertThrowsError(try render(engine, "Hi."))
+        XCTAssertEqual(engine.lastFailure, .invalidResponse)
+        XCTAssertEqual(cache.totalBytes, 0, "nothing unplayable is saved")
+    }
+
+    // MARK: In the reader
+
+    func testExportIsRefusedRatherThanReadInAnotherVoice() {
+        let reader = SpeakEasy.shared
+        let before = reader.errorDescription
+        defer {
+            reader.isShowingSpeakingErrorAlert = false
+            reader.errorDescription = before
+        }
+        reader.share(tag, fileURL: folder.appendingPathComponent("out.m4a"))
+        XCTAssertTrue(reader.isShowingSpeakingErrorAlert)
+        XCTAssertFalse(reader.isExporting)
+    }
+
+    func testAVoiceThatIsNotSetUpIsExplained() {
+        // The shared account has no permission in a test run, so nothing can be sent.
+        XCTAssertFalse(ElevenLabsAccount.shared.hasConsent)
+        let reader = SpeakEasy.shared
+        let speech = reader.speech
+        defer {
+            reader.stop()
+            reader.cloudVoiceProblem = nil
+            reader.isShowingSpeakingErrorAlert = false
+            reader.speech = speech
+        }
+        reader.speech = "A sentence to read."
+        reader.setup()
+        reader.speak(tag)
+        XCTAssertNotNil(reader.cloudVoiceProblem)
+        XCTAssertEqual(CloudStubProtocol.requestCount, 0)
+    }
+
     // MARK: Highlighting
 
     func testWordTimingsBecomeRangesInTheSentence() {
