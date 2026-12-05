@@ -77,7 +77,12 @@ export default {
       type: 'xcodebuild-test',
       project: 'Mi Speaks.xcodeproj',
       scheme: 'Mi Speaks',
-      destination: 'platform=iOS Simulator,name=iPhone 17 Pro Max,OS=latest',
+      // Dedicated simulator, like `ui`: since the 27.2 runtime landed, `name=iPhone 17 Pro Max,OS=latest`
+      // matches nothing (the stock device only exists on 26.5/27.0), so xcodebuild exited 70 with
+      // "Unable to find a destination" and no .xcresult. Resolve a concrete UDID on the newest runtime.
+      destination: dedicatedSimulator('Mi Speaks UI iPhone 17 Pro Max', 'com.apple.CoreSimulator.SimDeviceType.iPhone-17-Pro-Max')
+        ?? 'platform=iOS Simulator,name=iPhone 17 Pro Max,OS=latest',
+      shutdownSimulator: true,
       extraArgs: ['-only-testing:Mi SpeaksTests', '-parallel-testing-enabled', 'NO'],
       description: 'Mi SpeaksTests — parser, TTS renderer, intents, sync, purchases',
     },
