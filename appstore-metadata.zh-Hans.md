@@ -58,7 +58,7 @@ https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
 朗读功能免费，没有时间限制。高级版（App 内购买）增加 28 款在设备本地运行的录音室级语音，可免费试用 7 天。
 
 ## whats_new
-新功能：使用你自己的 ElevenLabs 音色（Premium，App 内购买），使用你的 API 密钥和额度。朗读时逐词高亮，音频在收听前才生成，听过的段落会存储，重听不消耗额度。在你允许之前保持关闭。
+安全与稳定性：Studio 语音包现在会在下载后进行校验，损坏或不完整的语音会被丢弃而不会被使用；从应用外部交给 Mi Speaks 的文件和任务也会受到更严格的检查。
 
 ## marketing_url
 https://wemiller.com/apps/mi-speaks/

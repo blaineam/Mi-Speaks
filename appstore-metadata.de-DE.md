@@ -58,7 +58,7 @@ Vorlesen,Text zu Sprache,Sprachausgabe,PDF vorlesen,Hörbuch,Vorleser,Stimme,off
 Vorlesen ist kostenlos, ohne Zeitlimit. Premium, ein In-App-Kauf, bringt 28 Studio-Stimmen auf dem Gerät — 7 Tage gratis testen.
 
 ## whats_new
-Neu: deine eigenen ElevenLabs-Stimmen (Premium, In-App-Kauf), mit deinem ElevenLabs-API-Schlüssel und Guthaben. Wörter werden beim Lesen markiert, Audio entsteht kurz im Voraus, und Gehörtes wird gesichert, sodass Wiederholen nichts kostet. Aus, bis du es erlaubst.
+Sicherheit und Stabilität: Studio-Stimmenpakete werden nach dem Download jetzt überprüft, und beschädigte oder unvollständige Stimmen werden verworfen, statt verwendet zu werden. Dateien und Aufträge, die von außerhalb an Mi Speaks übergeben werden, werden strenger geprüft.
 
 ## marketing_url
 https://wemiller.com/apps/mi-speaks/

@@ -58,7 +58,7 @@ sintesi vocale,leggi ad alta voce,lettore pdf,voce naturale,audiolibro,tts,offli
 La lettura ad alta voce è gratis, senza limiti di tempo. Premium, un acquisto in-app, aggiunge 28 voci Studio sul dispositivo: provalo gratis per 7 giorni.
 
 ## whats_new
-Novità: usa le tue voci ElevenLabs (Premium, acquisto in-app) con la tua chiave API e i tuoi crediti. Le parole si evidenziano durante la lettura, l'audio viene creato poco prima dell'ascolto e i passaggi ascoltati vengono salvati: riascoltarli non costa crediti. Disattivato finché non lo consenti.
+Sicurezza e stabilità: i pacchetti di voci Studio vengono ora verificati dopo il download e qualsiasi voce danneggiata o incompleta viene scartata invece di essere usata. I file e i lavori passati a Mi Speaks dall’esterno dell’app vengono controllati con più rigore.
 
 ## marketing_url
 https://wemiller.com/apps/mi-speaks/

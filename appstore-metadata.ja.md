@@ -58,7 +58,7 @@ https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
 読み上げは無料、期間制限なし。App 内課金のプレミアムで、デバイス内で動く28種類のスタジオボイスが加わります。7日間無料。
 
 ## whats_new
-新機能：ご自身のElevenLabsの音声が使えます（Premium、アプリ内課金）。ご自身のAPIキーとクレジットを使います。読み上げ中の単語をハイライトし、音声は聴く直前に生成。聴いた部分は保存されるので、再生にクレジットはかかりません。許可するまではオフです。
+セキュリティと安定性を向上しました。Studio ボイスパックはダウンロード後に検証され、破損または不完全なボイスは使用されずに破棄されます。アプリの外から Mi Speaks に渡されるファイルや作業も、より厳密に確認されます。
 
 ## marketing_url
 https://wemiller.com/apps/mi-speaks/

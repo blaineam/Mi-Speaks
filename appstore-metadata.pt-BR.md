@@ -58,7 +58,7 @@ texto em voz,ler em voz alta,leitor de pdf,voz neural,audiobook,tts,natural,offl
 Ler em voz alta é grátis e sem limite de tempo. O Premium, uma compra no app, adiciona 28 vozes Studio no seu dispositivo. Teste grátis por 7 dias.
 
 ## whats_new
-Novidade: use suas próprias vozes da ElevenLabs (Premium, compra no app) com sua chave de API e seus créditos. As palavras são destacadas durante a leitura, o áudio é criado pouco antes de ser ouvido e os trechos ouvidos são salvos, então repeti-los não gasta créditos. Fica desativado até você permitir.
+Segurança e estabilidade: os pacotes de vozes Studio agora são verificados após o download e qualquer voz danificada ou incompleta é descartada em vez de usada. Arquivos e trabalhos entregues ao Mi Speaks de fora do app são verificados com mais rigor.
 
 ## marketing_url
 https://wemiller.com/apps/mi-speaks/

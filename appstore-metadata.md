@@ -56,7 +56,7 @@ text to speech,read aloud,pdf reader,neural voice,audiobook,tts,natural,offline,
 Reading aloud is free, with no time limit. Premium, an in-app purchase, adds 28 on-device Studio Voices — try it free for 7 days.
 
 ## whats_new
-New: use your own ElevenLabs voices (Premium, in-app purchase), with your ElevenLabs API key and credits. Words highlight as they're read, audio is made just ahead as you listen, and heard passages are saved so replays use no credits. It's off until you allow it.
+Security and stability: Studio voice packs are now verified after download and any damaged or incomplete voice is discarded instead of being used, and files and jobs handed to Mi Speaks from outside the app are checked more strictly.
 
 ## marketing_url
 https://wemiller.com/apps/mi-speaks/

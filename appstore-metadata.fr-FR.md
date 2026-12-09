@@ -58,7 +58,7 @@ synthèse vocale,lire à voix haute,lecteur pdf,voix naturelle,livre audio,hors 
 La lecture à voix haute est gratuite, sans limite de durée. Premium, un achat intégré, ajoute 28 voix Studio sur l'appareil — essai gratuit de 7 jours.
 
 ## whats_new
-Nouveau : utilisez vos propres voix ElevenLabs (Premium, achat intégré) avec votre clé API et vos crédits. Les mots sont surlignés pendant la lecture, l'audio est créé juste avant l'écoute et les passages entendus sont enregistrés : les réécouter ne coûte rien. Désactivé tant que vous ne l'autorisez pas.
+Sécurité et stabilité : les packs de voix Studio sont désormais vérifiés après le téléchargement, et toute voix endommagée ou incomplète est écartée au lieu d’être utilisée. Les fichiers et les tâches transmis à Mi Speaks depuis l’extérieur de l’app sont contrôlés plus strictement.
 
 ## marketing_url
 https://wemiller.com/apps/mi-speaks/

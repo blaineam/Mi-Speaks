@@ -58,7 +58,7 @@ https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
 소리 내어 읽기는 무료이며 기간 제한이 없습니다. 앱 내 구입인 프리미엄은 기기에서 실행되는 스튜디오 음성 28가지를 더합니다. 7일 무료 체험.
 
 ## whats_new
-새 기능: 내 ElevenLabs 음성을 사용할 수 있습니다(Premium, 앱 내 구입). 내 API 키와 크레딧을 사용합니다. 읽는 단어가 강조되고, 오디오는 듣기 직전에 생성되며, 들은 구절은 저장되어 다시 들어도 크레딧이 들지 않습니다. 허용하기 전에는 꺼져 있습니다.
+보안과 안정성을 개선했습니다. Studio 음성 팩은 다운로드 후 검증되며, 손상되었거나 불완전한 음성은 사용되지 않고 폐기됩니다. 앱 밖에서 Mi Speaks로 전달되는 파일과 작업도 더 엄격하게 확인합니다.
 
 ## marketing_url
 https://wemiller.com/apps/mi-speaks/
