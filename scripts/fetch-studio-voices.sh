@@ -27,6 +27,13 @@ VOICES=(
   bm_daniel bm_fable bm_george bm_lewis
 )
 
+# Voice-pack digests come from the one place the app pins them, so the pack that
+# is uploaded to App Store Connect is byte-identical to what the app verifies.
+INSTALLER="$REPO_ROOT/Mi Speaks/Utilities/StudioVoiceInstaller.swift"
+voice_sha() {  # voice-id -> pinned digest (empty if not pinned)
+  awk -v key="\"$1.npy\":" '$1 == key { getline; gsub(/[",]/, ""); print $1; exit }' "$INSTALLER"
+}
+
 mkdir -p "$DEST"
 
 fetch() {  # remote-path  local-name  [expected-sha]
@@ -42,7 +49,7 @@ fetch() {  # remote-path  local-name  [expected-sha]
   fi
 
   echo "  downloading  $name"
-  curl -fSL --retry 3 --retry-delay 2 -o "$out.part" "$BASE/$remote"
+  curl -fSL --proto '=https' --proto-redir '=https' --retry 3 --retry-delay 2 -o "$out.part" "$BASE/$remote"
   if [ -n "$expected" ]; then
     local actual; actual="$(shasum -a 256 "$out.part" | cut -d' ' -f1)"
     if [ "$actual" != "$expected" ]; then
@@ -60,7 +67,9 @@ echo "=== Studio Voices assets -> $DEST"
 fetch "config.json"              "config.json"              "$CONFIG_SHA"
 fetch "kokoro-v1_0.safetensors"  "kokoro-v1_0.safetensors"  "$WEIGHTS_SHA"
 for voice in "${VOICES[@]}"; do
-  fetch "voices/$voice.npy" "$voice.npy"
+  pinned="$(voice_sha "$voice")"
+  if [ -z "$pinned" ]; then echo "no pinned digest for $voice in $INSTALLER" >&2; exit 1; fi
+  fetch "voices/$voice.npy" "$voice.npy" "$pinned"
 done
 
 echo "=== done: $(du -sh "$DEST" | cut -f1) in $(ls -1 "$DEST" | wc -l | tr -d ' ') files"

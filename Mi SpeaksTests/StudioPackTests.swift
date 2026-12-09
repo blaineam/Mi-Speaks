@@ -90,6 +90,60 @@ final class StudioPackTests: XCTestCase {
         XCTAssertTrue(library.held().isEmpty)
     }
 
+    /// A pack whose header (and nothing else) is attacker-chosen: real magic,
+    /// real JSON header layout, hostile numbers.
+    private func hostilePack(
+        clips: [StudioPack.Clip], body: Int = 64, declaredHeaderLength: UInt32? = nil
+    ) throws -> URL {
+        let header = StudioPack.Header(
+            speechID: UUID(), voice: "af_heart", voiceName: "Heart", fingerprint: "x", clips: clips
+        )
+        let json = try JSONEncoder().encode(header)
+        var length = (declaredHeaderLength ?? UInt32(json.count)).littleEndian
+        var data = StudioPack.magic
+        data.append(Data(bytes: &length, count: 4))
+        data.append(json)
+        data.append(Data(repeating: 7, count: body))
+        let url = folder.appendingPathComponent("\(UUID().uuidString).mspk")
+        try data.write(to: url)
+        return url
+    }
+
+    func testAHeaderLengthOverTheCapIsRefusedBeforeItIsRead() throws {
+        let url = try hostilePack(clips: [], declaredHeaderLength: 0xFFFF_FFF0)
+        XCTAssertThrowsError(try StudioPack.readHeader(from: url)) { error in
+            XCTAssertEqual(error as? StudioPack.PackError, .truncated)
+        }
+        let library = StudioPackLibrary(root: folder.appendingPathComponent("lib"))
+        XCTAssertThrowsError(try library.install(packAt: url))
+        XCTAssertTrue(library.held().isEmpty)
+    }
+
+    func testClipsOutsideTheFileBodyAreRefusedWithoutTrapping() throws {
+        let hostile: [(String, StudioPack.Clip)] = [
+            ("negative offset", .init(text: "a", duration: 1, words: [], offset: -1, length: 4)),
+            ("negative length", .init(text: "a", duration: 1, words: [], offset: 0, length: -4)),
+            ("length past the end", .init(text: "a", duration: 1, words: [], offset: 0, length: 65)),
+            ("offset past the end", .init(text: "a", duration: 1, words: [], offset: 65, length: 0)),
+            ("huge length", .init(text: "a", duration: 1, words: [], offset: 0, length: Int.max)),
+            ("overflowing sum", .init(text: "a", duration: 1, words: [], offset: Int.max, length: Int.max)),
+        ]
+        for (name, clip) in hostile {
+            let library = StudioPackLibrary(root: folder.appendingPathComponent("lib-\(UUID().uuidString)"))
+            let url = try hostilePack(clips: [clip])
+            XCTAssertThrowsError(try library.install(packAt: url), name) { error in
+                XCTAssertEqual(error as? StudioPack.PackError, .truncated, name)
+            }
+            XCTAssertTrue(library.held().isEmpty, name)
+        }
+    }
+
+    func testAClipExactlyFillingTheBodyIsStillAccepted() throws {
+        let library = StudioPackLibrary(root: folder.appendingPathComponent("lib"))
+        let url = try hostilePack(clips: [.init(text: "a", duration: 1, words: [], offset: 0, length: 64)])
+        XCTAssertNoThrow(try library.install(packAt: url))
+    }
+
     func testFingerprintIgnoresOrderButNotContent() {
         let a = StudioPack.fingerprint(voice: "af_heart", clips: [("One.", 1), ("Two.", 2)])
         let b = StudioPack.fingerprint(voice: "af_heart", clips: [("Two.", 2), ("One.", 1)])

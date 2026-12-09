@@ -94,6 +94,11 @@ enum AriNarrationBridge {
         }
     }
 
+    /// Ceilings on one request. A six-shot film's narration is a few hundred
+    /// characters; these leave room for a long chapter and nothing more.
+    static let maxJobFileBytes = 2 * 1024 * 1024
+    static let maxJobTextCharacters = 200_000
+
     static func run(jobID: String) async {
         guard isValidJobID(jobID) else { return }
         guard let inbox, let output else { return }
@@ -106,7 +111,12 @@ enum AriNarrationBridge {
         // list, the voices landed at 13:06, and Ari saw none of them.
         publishVoices()
         let request = inbox.appendingPathComponent("\(jobID).json")
-        guard let data = try? Data(contentsOf: request),
+        // The job file is written by another process: bound what is read and
+        // what is rendered so a hostile or runaway request cannot exhaust
+        // memory or keep the neural engine busy for hours.
+        let size = (try? request.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
+        guard size <= maxJobFileBytes,
+              let data = try? Data(contentsOf: request),
               var job = try? JSONDecoder().decode(Job.self, from: data) else { return }
         // The id inside the file is attacker-controllable by anything in the App
         // Group; the validated URL id is the only one used in file names.
@@ -116,6 +126,7 @@ enum AriNarrationBridge {
         let destination = output.appendingPathComponent("\(jobID).caf")
 
         do {
+            guard job.text.count <= maxJobTextCharacters else { throw Failure.tooLong }
             try await render(job, to: destination)
             job.resultFilename = "Ari/out/\(jobID).caf"
         } catch {
@@ -253,6 +264,7 @@ enum AriNarrationBridge {
         case premiumRequired
         case nothingToSay
         case couldNotJoin
+        case tooLong
 
         var errorDescription: String? {
             switch self {
@@ -262,6 +274,8 @@ enum AriNarrationBridge {
                 return String(localized: "There was nothing to read.")
             case .couldNotJoin:
                 return String(localized: "Couldn't assemble the narration.")
+            case .tooLong:
+                return String(localized: "That narration is too long.")
             }
         }
     }

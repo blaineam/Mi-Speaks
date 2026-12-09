@@ -337,9 +337,19 @@ final class StudioVoiceInstaller: ObservableObject {
         try Self.verify(StudioVoiceStore.weightsURL, named: "kokoro-v1_0.safetensors")
         try Self.verify(StudioVoiceStore.configURL, named: "config.json")
         for voice in StudioVoice.all.map(\.id) {
-            try? StudioVoiceSource.copyFromAssetPack(
-                "\(voice).npy", to: StudioVoiceStore.voiceURL(for: voice)
-            )
+            // A copy that fails part-way leaves a short file that would still
+            // count as installed, and a voice pack is parsed as an array, so
+            // each one is checked against its pin and removed on any failure.
+            // One bad voice does not fail the install; it stays "missing" and
+            // `installMissingVoices` fetches it from the mirror.
+            do {
+                try StudioVoiceSource.copyFromAssetPack(
+                    "\(voice).npy", to: StudioVoiceStore.voiceURL(for: voice)
+                )
+                try Self.verify(StudioVoiceStore.voiceURL(for: voice), named: "\(voice).npy")
+            } catch {
+                try? FileManager.default.removeItem(at: StudioVoiceStore.voiceURL(for: voice))
+            }
         }
         await StudioVoiceSource.releaseAssetPack()
         return true

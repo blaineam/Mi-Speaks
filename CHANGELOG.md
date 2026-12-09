@@ -9,6 +9,14 @@ All notable changes to Mi Speaks are documented here.
 - Studio voice packs are now checked against pinned SHA-256 digests when
   downloaded, like the model and config already were.
 - Hardened Ari narration job handling and Apple Watch pack header parsing.
+- Studio voice ids are now only accepted when every blend component is a real
+  catalog voice, so an id from outside the app cannot steer a file path.
+- Apple Watch Studio packs are rejected when a clip's offset or length falls
+  outside the file, instead of crashing or reading a huge buffer.
+- Ari narration requests over 200,000 characters (or a 2 MB job file) are
+  refused.
+- Voice packs copied from the Apple-hosted asset pack are now verified too, and
+  the voice-fetch script checks every pack against the pinned digests.
 
 ## [2.1.0] - 2026-11-30
 

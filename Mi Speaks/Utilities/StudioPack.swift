@@ -168,6 +168,18 @@ enum StudioPack {
         return (header, UInt64(magic.count + 4) + UInt64(length))
     }
 
+    /// Refuse a header whose clips do not lie wholly inside the file body.
+    static func validate(_ header: Header, bodyStart: UInt64, fileEnd: UInt64) throws {
+        guard fileEnd >= bodyStart else { throw PackError.truncated }
+        let bodySize = fileEnd - bodyStart
+        for clip in header.clips {
+            guard clip.offset >= 0, clip.length >= 0,
+                  UInt64(clip.offset) <= bodySize,
+                  UInt64(clip.length) <= bodySize - UInt64(clip.offset)
+            else { throw PackError.truncated }
+        }
+    }
+
     static func readHeader(from url: URL) throws -> Header {
         let handle = try FileHandle(forReadingFrom: url)
         defer { try? handle.close() }
@@ -244,6 +256,11 @@ final class StudioPackLibrary: @unchecked Sendable {
         let handle = try FileHandle(forReadingFrom: url)
         defer { try? handle.close() }
         let (header, bodyStart) = try StudioPack.readHeader(from: handle)
+        // Offsets and lengths come from the file: a negative one traps in the
+        // UInt64 conversion below and a huge one asks the reader for a buffer
+        // of that size. Every clip must lie inside the bytes actually present.
+        let fileEnd = try handle.seekToEnd()
+        try StudioPack.validate(header, bodyStart: bodyStart, fileEnd: fileEnd)
 
         let fm = FileManager.default
         try fm.createDirectory(at: root, withIntermediateDirectories: true)

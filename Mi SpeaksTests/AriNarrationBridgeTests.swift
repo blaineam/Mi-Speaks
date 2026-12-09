@@ -137,6 +137,44 @@ final class AriNarrationBridgeTests: XCTestCase {
         XCTAssertFalse(FileManager.default.fileExists(atPath: jobs.appendingPathComponent("\(garbled).done.json").path))
     }
 
+    func testAnOverlongJobIsAnsweredWithAFailureAndNeverRendered() async throws {
+        setPremium(true)
+        let id = UUID().uuidString
+        try writeJob(id: id, text: String(repeating: "word ", count: AriNarrationBridge.maxJobTextCharacters / 4))
+
+        await AriNarrationBridge.run(jobID: id)
+
+        let done = try answer(for: id)
+        XCTAssertNil(done.resultFilename)
+        XCTAssertEqual(done.failure, AriNarrationBridge.Failure.tooLong.errorDescription)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: out.appendingPathComponent("\(id).caf").path))
+    }
+
+    func testAJobFileOverTheSizeCapIsIgnored() async throws {
+        setPremium(true)
+        let id = UUID().uuidString
+        try Data(repeating: 0x20, count: AriNarrationBridge.maxJobFileBytes + 1)
+            .write(to: jobs.appendingPathComponent("\(id).json"))
+
+        await AriNarrationBridge.run(jobID: id)
+
+        XCTAssertFalse(FileManager.default.fileExists(atPath: jobs.appendingPathComponent("\(id).done.json").path))
+    }
+
+    func testAHostileVoiceIDInAJobFallsBackToTheSystemVoice() async throws {
+        setPremium(true)
+        let synthesizer = MockWritingSynthesizer(buffersPerUtterance: 1)
+        AriNarrationBridge.makeSystemRenderer = { TTSRenderer(makeSynthesizer: { synthesizer }) }
+        let id = UUID().uuidString
+        try writeJob(id: id, voiceID: "af_heart,../../../../escape")
+
+        await AriNarrationBridge.run(jobID: id)
+
+        let done = try answer(for: id)
+        XCTAssertNil(done.failure, done.failure ?? "")
+        XCTAssertEqual(synthesizer.utterances.count, 1, "a voice id outside the catalog must never reach the Studio engine")
+    }
+
     func testTraversalJobIDNeitherReadsNorWritesOutsideTheJobsFolder() async throws {
         setPremium(false)
         // A perfectly valid job sitting one level above Ari/jobs.

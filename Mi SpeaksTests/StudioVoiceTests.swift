@@ -57,6 +57,18 @@ final class StudioVoiceCatalogTests: XCTestCase {
         XCTAssertEqual(StudioVoice.components(of: "af_heart,am_michael").count, 2)
     }
 
+    func testABlendWithAnUnknownComponentIsNotAStudioVoice() {
+        // Voice ids arrive from outside the app (an Ari job file) and each
+        // blend component becomes a file name under the voices folder.
+        XCTAssertFalse(StudioVoice.isStudioVoice("af_heart,../../../tmp/evil"))
+        XCTAssertFalse(StudioVoice.isStudioVoice("../x,af_heart"))
+        XCTAssertFalse(StudioVoice.isStudioVoice("af_heart,"))
+        XCTAssertFalse(StudioVoice.isStudioVoice(","))
+        XCTAssertFalse(StudioVoiceStore.isVoiceInstalled("af_heart,../../../tmp/evil"))
+        XCTAssertFalse(StudioVoiceSettings.canUse(voice: "af_heart,../../x", hasPremium: true))
+        XCTAssertTrue(StudioVoice.isStudioVoice("af_heart, am_michael,bf_emma"))
+    }
+
     func testBlendTakesItsAccentFromTheFirstComponent() {
         // The accent decides which lexicon phonemizes the text, so it cannot
         // be ambiguous.

@@ -89,7 +89,14 @@ extension StudioVoice {
     /// the right engine, since system voices are identified by display name
     /// ("Samantha") and Studio voices by Kokoro id ("af_heart").
     static func isStudioVoice(_ id: String) -> Bool {
-        all.contains { $0.id == id } || id.contains(",")
+        if all.contains(where: { $0.id == id }) { return true }
+        // A blend. Every component must be a catalog voice: the id can arrive
+        // from outside the app (an Ari job file, shared defaults) and each
+        // component is spliced into a file path under the voices folder.
+        guard id.contains(",") else { return false }
+        let parts = id.split(separator: ",", omittingEmptySubsequences: false)
+            .map { $0.trimmingCharacters(in: .whitespaces) }
+        return parts.count >= 2 && parts.allSatisfy { voice(id: $0) != nil }
     }
 
     /// Voices making up a selection, which may be a blend ("af_heart,am_michael").
@@ -162,8 +169,11 @@ enum StudioVoiceStore {
     }
 
     static func isVoiceInstalled(_ id: String) -> Bool {
+        let parts = components(of: id)
+        // Only catalog ids ever name a file: never let an id steer the path.
+        guard !parts.isEmpty, parts.allSatisfy({ StudioVoice.voice(id: $0) != nil }) else { return false }
         if StudioVoiceStub.isActive { return true }
-        return components(of: id).allSatisfy {
+        return parts.allSatisfy {
             let size = (try? voiceURL(for: $0).resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
             return size > 1_000
         }
