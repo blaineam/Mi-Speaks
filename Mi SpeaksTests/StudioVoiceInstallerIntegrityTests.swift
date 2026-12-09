@@ -87,13 +87,26 @@ final class StudioVoiceInstallerIntegrityTests: XCTestCase {
     }
 
     func testFilesWithoutAPinnedHashPassUntouched() throws {
+        let other = try write("unrelated bytes", named: "not-a-pinned-file.bin")
+        XCTAssertNoThrow(try StudioVoiceInstaller.verify(other, named: "not-a-pinned-file.bin"))
+        XCTAssertTrue(FileManager.default.fileExists(atPath: other.path))
+    }
+
+    func testATamperedVoicePackIsRejectedAndDeleted() throws {
         let pack = try write("voice pack bytes", named: "af_heart.npy")
-        XCTAssertNoThrow(try StudioVoiceInstaller.verify(pack, named: "voices/af_heart.npy"))
-        XCTAssertTrue(FileManager.default.fileExists(atPath: pack.path))
+        XCTAssertThrowsError(try StudioVoiceInstaller.verify(pack, named: "voices/af_heart.npy"))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: pack.path))
+    }
+
+    func testEveryStudioVoiceHasAPinnedPack() {
+        for voice in StudioVoice.all {
+            XCTAssertNotNil(StudioVoiceInstaller.expectedHashes["\(voice.id).npy"], voice.id)
+        }
     }
 
     func testExpectedHashesPinTheModelAndConfig() {
-        XCTAssertEqual(Set(StudioVoiceInstaller.expectedHashes.keys), ["kokoro-v1_0.safetensors", "config.json"])
+        XCTAssertTrue(StudioVoiceInstaller.expectedHashes.keys.contains("kokoro-v1_0.safetensors"))
+        XCTAssertTrue(StudioVoiceInstaller.expectedHashes.keys.contains("config.json"))
         for digest in StudioVoiceInstaller.expectedHashes.values {
             XCTAssertEqual(digest.count, 64)
             XCTAssertTrue(digest.allSatisfy { $0.isHexDigit && !$0.isUppercase })

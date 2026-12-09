@@ -4,6 +4,12 @@ All notable changes to Mi Speaks are documented here.
 
 ## [Unreleased]
 
+### Security
+
+- Studio voice packs are now checked against pinned SHA-256 digests when
+  downloaded, like the model and config already were.
+- Hardened Ari narration job handling and Apple Watch pack header parsing.
+
 ## [2.1.0] - 2026-11-30
 
 ### ElevenLabs voices (Premium)

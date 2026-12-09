@@ -38,7 +38,7 @@ DEFINE SCHEMA
         text            STRING,
         GRANT WRITE TO "_creator",
         GRANT CREATE TO "_icloud",
-        GRANT READ TO "_world"
+        GRANT READ TO "_creator"
     );
 SCHEMA
 

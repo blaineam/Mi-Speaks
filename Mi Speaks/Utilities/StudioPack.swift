@@ -158,6 +158,9 @@ enum StudioPack {
         let length = prefix.suffix(4).enumerated().reduce(UInt32(0)) { sum, element in
             sum | (UInt32(element.element) << (8 * UInt32(element.offset)))
         }
+        // The length is read from the file; a corrupt or hostile pack must not
+        // be able to ask for gigabytes of header.
+        guard length <= 16 * 1024 * 1024 else { throw PackError.truncated }
         guard let json = try handle.read(upToCount: Int(length)), json.count == Int(length) else {
             throw PackError.truncated
         }

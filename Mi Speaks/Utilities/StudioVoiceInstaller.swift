@@ -57,13 +57,75 @@ final class StudioVoiceInstaller: ObservableObject {
     /// The model is verified because a corrupted or altered safetensors fails
     /// deep inside MLX with something unhelpful, and because a download from a
     /// third party should not be trusted on filename alone. Voice packs are
-    /// not hashed yet: a wrong pack sounds wrong rather than breaking, and
-    /// pinning 28 more hashes by hand invites a stale list.
+    /// pinned too (`voiceHashes`).
     nonisolated static let expectedHashes: [String: String] = [
         "kokoro-v1_0.safetensors":
             "e910a0d08651e767910c0ba46cee19f40fc28ce1a774c6f2c4c626fe156c87a6",
         "config.json":
             "5abb01e2403b072bf03d04fde160443e209d7a0dad49a423be15196b9b43c17f",
+    ].merging(voiceHashes) { first, _ in first }
+
+    /// SHA-256 of every Studio voice pack (`<id>.npy`), taken from the verified
+    /// cold copy ("Mi Speaks Voice Model") whose weights and config match the
+    /// pins above. A voice pack is parsed as an array, so an altered one is
+    /// untrusted input to the parser, not merely a wrong-sounding voice.
+    nonisolated static let voiceHashes: [String: String] = [
+        "af_alloy.npy":
+            "445ae1abcc61bc598e8d5e77cece67d05f905b10c194972acd22a4fbf0e43468",
+        "af_aoede.npy":
+            "3b7fbd4d3370e6c230bbc255465e5160c58a3765db3d0ceeb79f4c1a657c78ed",
+        "af_bella.npy":
+            "adf92f9d074ce202966ac1aecd25c5f0eb9e8395d8d3ccb519f77ab321c98952",
+        "af_heart.npy":
+            "0212418aafafb1e9878f3300787937aa401ac937cff8c0310ffa32963d96c77b",
+        "af_jessica.npy":
+            "3d32685d7707c120944446f67642d28af08703bfed674ff179e11f04f7e0dae6",
+        "af_kore.npy":
+            "d8b0604fa03e79d6121d93c5e02e05021e20386b8656f95b5d205d6fa1af5be8",
+        "af_nicole.npy":
+            "d0c96b799c867a9c03a210f5385353097b0f6ef12f7ab3d777d3227853b129c4",
+        "af_nova.npy":
+            "a7ec888221fe372f28324d4926d81cff169682bd458c927a42ea725be234dd21",
+        "af_river.npy":
+            "06479b9964156be429103999a3b6f413eebfd469d167ab087456a1935641fc4c",
+        "af_sarah.npy":
+            "04c3eff66b437ea6a91f9d8ab170660c67057834553b8a2177bc6ec025ce6025",
+        "af_sky.npy":
+            "f0ad8d667e3083ace595b46430a99b2204b33d52175558eb057519ae416f2d18",
+        "am_adam.npy":
+            "836a3c058f9397161580bd8c1925fba35c826e8da718da4b82b9fcdeec8ae5a1",
+        "am_echo.npy":
+            "29ef1f5a8b486e238d110df57bcc08b43ddbc9a8aa803e30ecb89d03861e9713",
+        "am_eric.npy":
+            "6498bf201f0fec7c70ed43faece15040618f2c675cb9a1c780cbcc0acfa4ce07",
+        "am_fenrir.npy":
+            "6940b7633234b3bba450d2adc08b2431ce6f7b4b51ad60f588ba197907a005b9",
+        "am_liam.npy":
+            "29e7499291d45e522ee52cbbb1fa8924f846d7433b2abe2e256c85d920bd8e04",
+        "am_michael.npy":
+            "bbb62b3eae08e060f2fcf972d5434144add02bc5f2cc592403f90cab40ae1f4f",
+        "am_onyx.npy":
+            "3f58ca8d3ef6b4b856bf0016b9cef76db459421d91aa0ef7ee436f92569e165e",
+        "am_puck.npy":
+            "836a9be38c297f8cae74c32dcfe142c88b5decbce448949db75494cb002a1628",
+        "am_santa.npy":
+            "3368b44c6760799bc767cc8653fbde824fa0dfa829c43f4c0ec8b8bad0569de0",
+        "bf_alice.npy":
+            "be8e6bde8f2ccce00b8da8615a63ab53480abf4cd3ffc023f33f3a05d2c23755",
+        "bf_emma.npy":
+            "806fe5ac92bfd3b393d063e935b0af4b5f45e08c638765725bb60f8097f0f910",
+        "bf_isabella.npy":
+            "c8fb97c6bb59c159e6bdb3f10df100b0b14cf34205ef478882f6afa554d51caf",
+        "bf_lily.npy":
+            "6a7096cc0c97719e98268e21b09590a114f94730e756d2426b068533faa696e2",
+        "bm_daniel.npy":
+            "e0a4dabcc539c02c68198605fb71fa97a73c574c7813e61cf64e47ec1ba5dd15",
+        "bm_fable.npy":
+            "343e09d7c16f71ea05ab2595c68b9027f49246383b311c455a35f56223e61c7a",
+        "bm_george.npy":
+            "7692b2123ac5c99ffdcb5dfe8ea6e8f3bad7f2ae040ae3bddfc443241b5c5c21",
+        "bm_lewis.npy":
+            "1d8385549ec987e3e353f639393f6fc18d288c1cd644d49b6bc5990ecfeef6f0",
     ]
 
     @Published private(set) var phase: Phase = .notInstalled

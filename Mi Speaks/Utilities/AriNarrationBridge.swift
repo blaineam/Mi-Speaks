@@ -108,6 +108,9 @@ enum AriNarrationBridge {
         let request = inbox.appendingPathComponent("\(jobID).json")
         guard let data = try? Data(contentsOf: request),
               var job = try? JSONDecoder().decode(Job.self, from: data) else { return }
+        // The id inside the file is attacker-controllable by anything in the App
+        // Group; the validated URL id is the only one used in file names.
+        job.id = jobID
 
         try? FileManager.default.createDirectory(at: output, withIntermediateDirectories: true)
         let destination = output.appendingPathComponent("\(jobID).caf")
