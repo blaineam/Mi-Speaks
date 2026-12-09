@@ -130,12 +130,27 @@ echo "  simulator: $SIM_LABEL — $SIM_UDID"
 # failures — same contract as the no-simulator skip, so an archive-only Xcode
 # Cloud workflow stays green.
 SIGN_TEAM="${SIGN_TEAM:-8ZVSPZYSVF}"
+# Opt-in, set ONLY by gate-in-guest (the silent Tart guest holds no signing material and must
+# never receive any): the iOS Simulator does not check provisioning, it only needs the entitlements
+# embedded in the binary, which ad-hoc signing (identity "-") does. The ratchet, test selection and
+# thresholds are unchanged; any entitlement-backed test that fails under it is a real finding to report.
+SIGN_MODE=automatic
 if ! security find-identity -v -p codesigning 2>/dev/null \
         | grep -qE '^ +[0-9]+\) [0-9A-F]{40} '; then
-    echo "  no codesigning identity available → skipping coverage gate (exit 0)."
-    exit 0
+    if [ "${SIGN_ADHOC:-}" = "1" ] && [ -n "${GATE_IN_GUEST:-}" ]; then
+        SIGN_MODE=adhoc
+    else
+        echo "  no codesigning identity available → skipping coverage gate (exit 0)."
+        exit 0
+    fi
 fi
-echo "  signing: automatic, team $SIGN_TEAM"
+if [ "$SIGN_MODE" = adhoc ]; then
+    echo "  signing: AD-HOC in the simulator (guest holds no identity); coverage ratchet runs with ad-hoc signing"
+    SIGN_ARGS=(CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=YES)
+else
+    echo "  signing: automatic, team $SIGN_TEAM"
+    SIGN_ARGS=(DEVELOPMENT_TEAM="$SIGN_TEAM" CODE_SIGN_STYLE=Automatic)
+fi
 
 # NO bare -allowProvisioningUpdates. A simulator build signs from the
 # .entitlements file and the development certificate and needs no profile;
@@ -164,7 +179,7 @@ if ! xcodebuild test \
         -derivedDataPath "$DD" \
         -resultBundlePath "$XCRESULT" \
         ${PROVISIONING_ARGS[@]+"${PROVISIONING_ARGS[@]}"} \
-        DEVELOPMENT_TEAM="$SIGN_TEAM" CODE_SIGN_STYLE=Automatic \
+        "${SIGN_ARGS[@]}" \
         > "$LOG" 2>&1; then
     echo "  UNIT TESTS FAILED — log: $LOG"
     tail -30 "$LOG"
