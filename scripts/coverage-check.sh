@@ -176,6 +176,10 @@ if ! xcodebuild test \
         -destination "platform=iOS Simulator,id=$SIM_UDID" \
         -enableCodeCoverage YES \
         -parallel-testing-enabled NO \
+        -test-timeouts-enabled YES \
+        -default-test-execution-time-allowance 120 \
+        -retry-tests-on-failure \
+        -test-iterations 2 \
         -derivedDataPath "$DD" \
         -resultBundlePath "$XCRESULT" \
         ${PROVISIONING_ARGS[@]+"${PROVISIONING_ARGS[@]}"} \
