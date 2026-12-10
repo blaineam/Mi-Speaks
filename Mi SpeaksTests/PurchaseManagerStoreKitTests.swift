@@ -48,6 +48,11 @@ final class PurchaseManagerStoreKitTests: XCTestCase {
     }
 
     override func tearDown() async throws {
+        // Release the manager (cancelling its Transaction.updates listener)
+        // before the session is reset, so nothing reacts to the reset or
+        // holds the daemon while the next test's session starts.
+        purchases = nil
+        entitlements = nil
         if let session {
             try? await offMain {
                 session.clearTransactions()
@@ -198,6 +203,9 @@ final class PurchaseManagerStoreKitTests: XCTestCase {
         try await buy(Self.monthly)
         XCTAssertTrue(entitlements.hasPremium)
 
+        // Let the daemon finish delivering the purchase before mutating its
+        // subscription; mutating mid-delivery is what stalled the daemon call.
+        await waitForStoreKit(toReport: [Self.monthly])
         let id = try await transactionID(for: Self.monthly)
         let session = try XCTUnwrap(self.session)
         try await offMain {
