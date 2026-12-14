@@ -27,6 +27,15 @@ All notable changes to Mi Speaks are documented here.
   copy (all nine languages) says the trial is on Yearly. Existing subscribers and
   anyone already in a trial are not affected.
 
+### Free trial on the Yearly plan only
+
+- The 7-day free trial now belongs to the **Yearly** plan only; **Monthly** has no
+  trial (owner rule 2026-12-13). The paywall is StoreKit's own subscription view,
+  so it shows the trial badge only where the App Store offers one. The local
+  `Mi Speaks.storekit` fixture and the StoreKit test now match, and the store
+  copy (all nine languages) says the trial is on Yearly. Existing subscribers and
+  anyone already in a trial are not affected.
+
 ## [2.1.0] - 2026-11-30
 
 ### ElevenLabs voices (Premium)
