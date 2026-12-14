@@ -47,7 +47,13 @@ struct MiSpeaksApp: App {
 
     var body: some Scene {
         WindowGroup {
-            ContentView()
+            Group {
+                if ScreenshotMode.scene == .paywall {
+                    MiSpeaksPaywallSheet()
+                } else {
+                    ContentView()
+                }
+            }
                 .environmentObject(entitlementManager)
                 .environmentObject(purchaseManager)
                 .environmentObject(speechesManager)

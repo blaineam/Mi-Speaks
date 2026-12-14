@@ -573,6 +573,8 @@ struct ContentView: View {
                 break   // SpeakEasy.init already loaded the sample copy
             case .voices:
                 showVoicePicker = true
+            case .paywall:
+                break   // shown by MiSpeaksApp in place of the editor
             case .page, .chapters:
                 guard let book = ScreenshotMode.stageBook() else { return }
                 editText = false

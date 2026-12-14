@@ -94,6 +94,13 @@ struct MiSpeaksPaywallSheet: View {
     @EnvironmentObject private var entitlementManager: EntitlementManager
     @Environment(\.dismiss) private var dismiss
 
+    init() {
+        #if CAPTURE_STOREKIT
+        // Capture rig only (never set in a shipping build): serves product prices from a local StoreKit test file.
+        SuiteCaptureStoreKit.start(path: ProcessInfo.processInfo.environment["SUITE_STOREKIT"] ?? "")
+        #endif
+    }
+
     var body: some View {
         SuitePaywallView(model: model, content: MiSpeaksPaywall.content, theme: MiSpeaksPaywall.theme)
             .task {
