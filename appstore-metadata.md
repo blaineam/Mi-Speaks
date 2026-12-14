@@ -42,7 +42,7 @@ PREMIUM ADDS — IN-APP PURCHASE
 * Export anything to an audio file you can keep
 * Your own ElevenLabs voices, with your API key (needs a connection)
 
-Premium is an optional in-app purchase: a 7-day free trial, then a Monthly or Yearly auto-renewing subscription. There is also a one-time Lifetime purchase if you would rather not subscribe.
+Premium is an optional in-app purchase: a Monthly or Yearly auto-renewing subscription, with a 7-day free trial on the Yearly plan. There is also a one-time Lifetime purchase if you would rather not subscribe.
 
 Studio Voices need a one-time download of about 325 MB.
 
@@ -53,7 +53,7 @@ https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
 text to speech,read aloud,pdf reader,neural voice,audiobook,tts,natural,offline,dyslexia,listen
 
 ## promotional_text
-Reading aloud is free, with no time limit. Premium, an in-app purchase, adds 28 on-device Studio Voices — try it free for 7 days.
+Reading aloud is free, with no time limit. Premium, an in-app purchase, adds 28 on-device Studio Voices — try Yearly free for 7 days.
 
 ## whats_new
 Security and stability: Studio voice packs are now verified after download and any damaged or incomplete voice is discarded instead of being used, and files and jobs handed to Mi Speaks from outside the app are checked more strictly.

@@ -7,7 +7,7 @@
 //  Rebuilt on StoreKit's own `SubscriptionStoreView`. The hand-rolled product
 //  list it replaced showed a bare `displayName` + `displayPrice` per product,
 //  which meant:
-//    - the 7-day free trial was invisible (an introductory offer has to be
+//    - the 7-day free trial (Yearly only) was invisible (an introductory offer has to be
 //      read off `product.subscription` and rendered by hand),
 //    - no plan was recommended and no per-month equivalent was shown, so the
 //      yearly plan looked like the expensive one,

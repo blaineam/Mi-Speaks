@@ -140,13 +140,13 @@ final class PurchaseManagerStoreKitTests: XCTestCase {
         let monthly = try XCTUnwrap(purchases.products.first)
         XCTAssertEqual(monthly.type, .autoRenewable)
         XCTAssertEqual(monthly.subscription?.subscriptionPeriod.unit, .month)
-        XCTAssertEqual(monthly.subscription?.introductoryOffer?.paymentMode, .freeTrial,
-                       "the subscriptions advertise a free trial")
-        XCTAssertEqual(monthly.subscription?.introductoryOffer?.period.unit, .week)
+        XCTAssertNil(monthly.subscription?.introductoryOffer,
+                     "owner rule 2026-12-13: free trials belong on yearly plans only, never monthly")
 
         let yearly = purchases.products[1]
         XCTAssertEqual(yearly.subscription?.subscriptionPeriod.unit, .year)
         XCTAssertEqual(yearly.subscription?.introductoryOffer?.paymentMode, .freeTrial)
+        XCTAssertEqual(yearly.subscription?.introductoryOffer?.period.unit, .week)
 
         let lifetime = try XCTUnwrap(purchases.products.last)
         XCTAssertEqual(lifetime.type, .nonConsumable)

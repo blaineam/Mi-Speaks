@@ -86,11 +86,6 @@
           "familyShareable": true,
           "groupNumber": 1,
           "internalID": "6451395536",
-          "introductoryOffer": {
-            "internalID": "74DDB823",
-            "paymentMode": "free",
-            "subscriptionPeriod": "P1W"
-          },
           "localizations": [
             {
               "description": "Unlocks every Premium feature, monthly",

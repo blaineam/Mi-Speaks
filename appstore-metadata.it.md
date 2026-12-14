@@ -44,7 +44,7 @@ CON PREMIUM IN PIÙ — ACQUISTO IN-APP
 * Esporta qualsiasi contenuto in un file audio da conservare
 * Le tue voci ElevenLabs, con la tua chiave API (serve una connessione)
 
-Premium è un acquisto in-app facoltativo: 7 giorni di prova gratuita, poi abbonamento mensile o annuale a rinnovo automatico. È disponibile anche un acquisto a vita una tantum, se preferisci non abbonarti.
+Premium è un acquisto in-app facoltativo: abbonamento mensile o annuale a rinnovo automatico, con 7 giorni di prova gratuita sul piano annuale. È disponibile anche un acquisto a vita una tantum, se preferisci non abbonarti.
 
 Le Voci Studio richiedono un download una tantum di circa 325 MB.
 
@@ -55,7 +55,7 @@ https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
 sintesi vocale,leggi ad alta voce,lettore pdf,voce naturale,audiolibro,tts,offline,dislessia,ascolta
 
 ## promotional_text
-La lettura ad alta voce è gratis, senza limiti di tempo. Premium, un acquisto in-app, aggiunge 28 voci Studio sul dispositivo: provalo gratis per 7 giorni.
+La lettura ad alta voce è gratis, senza limiti di tempo. Premium, un acquisto in-app, aggiunge 28 voci Studio sul dispositivo: prova gratis il piano annuale per 7 giorni.
 
 ## whats_new
 Sicurezza e stabilità: i pacchetti di voci Studio vengono ora verificati dopo il download e qualsiasi voce danneggiata o incompleta viene scartata invece di essere usata. I file e i lavori passati a Mi Speaks dall’esterno dell’app vengono controllati con più rigore.

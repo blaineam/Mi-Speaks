@@ -103,8 +103,9 @@ the ability to read a document at all.
 | Playback speed / Turbo | 1× | 0.5×–2× + Turbo |
 | Audio export | — | ✓ |
 
-Both subscriptions carry a **7-day free trial** (introductory offers, all 175
-priced territories). Lifetime is a non-consumable kept deliberately as the
+The **Yearly** subscription carries a **7-day free trial** (introductory offer,
+all 175 priced territories); Monthly has none (owner rule 2026-12-13: free
+trials belong on yearly plans only). Lifetime is a non-consumable kept deliberately as the
 "I don't want another subscription" option.
 
 Saving progress, the Resume Reading widget feed and launch restore are gated

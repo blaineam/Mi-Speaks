@@ -44,7 +44,7 @@ PREMIUM AJOUTE — ACHAT INTÉGRÉ
 * L'export de n'importe quel texte en fichier audio à conserver
 * Vos propres voix ElevenLabs, avec votre clé API (connexion requise)
 
-Premium est un achat intégré facultatif : essai gratuit de 7 jours, puis abonnement mensuel ou annuel à renouvellement automatique. Un achat à vie unique est également proposé si vous préférez ne pas vous abonner.
+Premium est un achat intégré facultatif : un abonnement mensuel ou annuel à renouvellement automatique, avec 7 jours d'essai gratuit sur l'abonnement annuel. Un achat à vie unique est également proposé si vous préférez ne pas vous abonner.
 
 Les Voix Studio nécessitent un téléchargement unique d'environ 325 Mo.
 
@@ -55,7 +55,7 @@ https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
 synthèse vocale,lire à voix haute,lecteur pdf,voix naturelle,livre audio,hors ligne,dyslexie,écouter
 
 ## promotional_text
-La lecture à voix haute est gratuite, sans limite de durée. Premium, un achat intégré, ajoute 28 voix Studio sur l'appareil — essai gratuit de 7 jours.
+La lecture à voix haute est gratuite, sans limite de durée. Premium, un achat intégré, ajoute 28 voix Studio sur l'appareil — abonnement annuel avec 7 jours d'essai gratuit.
 
 ## whats_new
 Sécurité et stabilité : les packs de voix Studio sont désormais vérifiés après le téléchargement, et toute voix endommagée ou incomplète est écartée au lieu d’être utilisée. Les fichiers et les tâches transmis à Mi Speaks depuis l’extérieur de l’app sont contrôlés plus strictement.

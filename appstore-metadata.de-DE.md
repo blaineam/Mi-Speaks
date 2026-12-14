@@ -44,7 +44,7 @@ PREMIUM BIETET ZUSÄTZLICH — IN-APP-KAUF
 * Export als Audiodatei, die dir bleibt
 * Deine eigenen ElevenLabs-Stimmen mit deinem API-Schlüssel (Verbindung nötig)
 
-Premium ist ein optionaler In-App-Kauf: 7 Tage kostenlos testen, danach ein sich automatisch verlängerndes Monats- oder Jahresabo. Es gibt auch einen einmaligen Lifetime-Kauf, wenn du lieber kein Abo möchtest.
+Premium ist ein optionaler In-App-Kauf: ein sich automatisch verlängerndes Monats- oder Jahresabo, beim Jahresabo mit 7 Tagen kostenlos testen. Es gibt auch einen einmaligen Lifetime-Kauf, wenn du lieber kein Abo möchtest.
 
 Die Studio-Stimmen benötigen einen einmaligen Download von rund 325 MB.
 
@@ -55,7 +55,7 @@ https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
 Vorlesen,Text zu Sprache,Sprachausgabe,PDF vorlesen,Hörbuch,Vorleser,Stimme,offline,Legasthenie
 
 ## promotional_text
-Vorlesen ist kostenlos, ohne Zeitlimit. Premium, ein In-App-Kauf, bringt 28 Studio-Stimmen auf dem Gerät — 7 Tage gratis testen.
+Vorlesen ist kostenlos, ohne Zeitlimit. Premium, ein In-App-Kauf, bringt 28 Studio-Stimmen auf dem Gerät — das Jahresabo 7 Tage gratis testen.
 
 ## whats_new
 Sicherheit und Stabilität: Studio-Stimmenpakete werden nach dem Download jetzt überprüft, und beschädigte oder unvollständige Stimmen werden verworfen, statt verwendet zu werden. Dateien und Aufträge, die von außerhalb an Mi Speaks übergeben werden, werden strenger geprüft.
