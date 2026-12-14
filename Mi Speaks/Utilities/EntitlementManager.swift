@@ -46,7 +46,8 @@ class EntitlementManager: ObservableObject {
                 break
             }
         }
-        let isActive = foundActive
+        // A Miller Suite / Ultimate subscription that covers Mi Speaks also grants Premium (see MiSpeaksSuite).
+        let isActive = foundActive || MiSpeaksSuite.cachedCovers
         self.hasPremium = isActive
     }
 }

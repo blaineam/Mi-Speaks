@@ -236,6 +236,7 @@ struct ContentView: View {
                 Task {
                     await entitlementManager.verifyEntitlements()
                 }
+                Task { await MiSpeaksSuite.shared.refresh() }
 
                 // PDFs shared from another app arrive as files and open like
                 // one picked from Files — page view, highlighting, chapters —

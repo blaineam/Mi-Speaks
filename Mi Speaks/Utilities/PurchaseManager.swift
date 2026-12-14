@@ -118,8 +118,10 @@ class PurchaseManager: NSObject, ObservableObject {
         // staging and switched Premium off mid-capture (the voice picker
         // showed the paywall note). Simulator-only — see
         // ScreenshotMode.grantsPremium.
+        // Premium is the app's own purchase OR a Miller Suite / Ultimate subscription that covers this app.
+        // Neither revokes the other.
         self.entitlementManager.hasPremium =
-            !self.purchasedProductIDs.isEmpty || ScreenshotMode.grantsPremium
+            !self.purchasedProductIDs.isEmpty || ScreenshotMode.grantsPremium || MiSpeaksSuite.cachedCovers
     }
 
     /// Whether a transaction grants its product right now.

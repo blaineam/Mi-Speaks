@@ -55,6 +55,13 @@ struct MiSpeaksApp: App {
                     await purchaseManager.updatePurchasedProducts()
                 }
                 .task {
+                    // Miller Suite: re-derive Premium whenever the Suite answer changes, then read it.
+                    MiSpeaksSuite.shared.reloadPremium = { [purchaseManager] in
+                        await purchaseManager.updatePurchasedProducts()
+                    }
+                    MiSpeaksSuite.shared.start()
+                }
+                .task {
                     #if DEBUG
                     // No App Group publishing and no Watch session in UI tests.
                     if UITestMode.isActive { return }

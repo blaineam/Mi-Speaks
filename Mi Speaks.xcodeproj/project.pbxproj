@@ -183,6 +183,11 @@
 		F80B598E265E214D0CABE4F0 /* MillerKit in Frameworks */ = {isa = PBXBuildFile; productRef = A78DF890EC908604B3F15DDE /* MillerKit */; };
 		E1E7E000000000000000D002 /* ElevenLabsVoice in Frameworks */ = {isa = PBXBuildFile; productRef = E1E7E000000000000000D001 /* ElevenLabsVoice */; };
 		F978A25C41A5316EE5C0EEB9 /* AppRouter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10DD7EDA0025D32B18D7A5F8 /* AppRouter.swift */; };
+		5A17E5000000000000000001 /* MiSpeaksSuite.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A17E500000000000000000B /* MiSpeaksSuite.swift */; };
+		5A17E5000000000000000002 /* MiSpeaksPaywall.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A17E500000000000000000C /* MiSpeaksPaywall.swift */; };
+		5A17E5000000000000000003 /* MillerSuiteRegistry.json in Resources */ = {isa = PBXBuildFile; fileRef = 5A17E500000000000000000D /* MillerSuiteRegistry.json */; };
+		5A17E5000000000000000004 /* AppleRootCA-G3.cer in Resources */ = {isa = PBXBuildFile; fileRef = 5A17E500000000000000000E /* AppleRootCA-G3.cer */; };
+		5A17E5000000000000000005 /* MillerSuite in Frameworks */ = {isa = PBXBuildFile; productRef = 5A17E5000000000000000016 /* MillerSuite */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -473,6 +478,10 @@
 		F955257051E254026B17F586 /* UITestMode.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = UITestMode.swift; sourceTree = "<group>"; };
 		FC93B1E06904086C416EE81C /* Mi Speaks Watch.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "Mi Speaks Watch.app"; sourceTree = BUILT_PRODUCTS_DIR; };
 		FF55B88F76177C5F07B8639B /* TTSRendererTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TTSRendererTests.swift; sourceTree = "<group>"; };
+		5A17E500000000000000000B /* MiSpeaksSuite.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MiSpeaksSuite.swift; sourceTree = "<group>"; };
+		5A17E500000000000000000C /* MiSpeaksPaywall.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MiSpeaksPaywall.swift; sourceTree = "<group>"; };
+		5A17E500000000000000000D /* MillerSuiteRegistry.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = MillerSuiteRegistry.json; sourceTree = "<group>"; };
+		5A17E500000000000000000E /* AppleRootCA-G3.cer */ = {isa = PBXFileReference; lastKnownFileType = file; path = "AppleRootCA-G3.cer"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -489,6 +498,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				5A17E5000000000000000005 /* MillerSuite in Frameworks */,
 				0DEEA79030599DE3007A88ED /* Misaki in Frameworks */,
 				0DEEA78F30599DE3007A88ED /* Kokoro in Frameworks */,
 				F80B598E265E214D0CABE4F0 /* MillerKit in Frameworks */,
@@ -547,6 +557,17 @@
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
+		5A17E500000000000000000F /* Suite */ = {
+			isa = PBXGroup;
+			children = (
+				5A17E500000000000000000B /* MiSpeaksSuite.swift */,
+				5A17E500000000000000000C /* MiSpeaksPaywall.swift */,
+				5A17E500000000000000000D /* MillerSuiteRegistry.json */,
+				5A17E500000000000000000E /* AppleRootCA-G3.cer */,
+			);
+			path = Suite;
+			sourceTree = "<group>";
+		};
 		0CEC10DFD33B199694D3726F /* iOS */ = {
 			isa = PBXGroup;
 			children = (
@@ -703,6 +724,7 @@
 				0D2F44D82A662E64006A5C05 /* Assets */,
 				0D2F44DA2A662F42006A5C05 /* Views */,
 				0DA093C62A64764C0002641F /* Utilities */,
+				5A17E500000000000000000F /* Suite */,
 				0DA093C52A6476410002641F /* Extensions */,
 				0DC7D7C12A6355A50065EE97 /* Preview Content */,
 				683458ED7EA327C8BC4E4B12 /* AppIntents */,
@@ -947,6 +969,7 @@
 			packageProductDependencies = (
 				B11D0046AB10C0DE0046AB10 /* Kokoro */,
 				B11D0047AB10C0DE0047AB10 /* Misaki */,
+				5A17E5000000000000000016 /* MillerSuite */,
 				A78DF890EC908604B3F15DDE /* MillerKit */,
 				E1E7E000000000000000D001 /* ElevenLabsVoice */,
 				B11D0031AB10C0DE0031AB10 /* Kokoro */,
@@ -1111,6 +1134,7 @@
 			packageReferences = (
 				34FB8F9146B83411F203C207 /* XCRemoteSwiftPackageReference "MillerKit" */,
 				B11D0030AB10C0DE0030AB10 /* XCLocalSwiftPackageReference "Kokoro" */,
+				5A17E5000000000000000015 /* XCLocalSwiftPackageReference "/Users/blainemiller/Worktrees/ark-millersuite/MillerSuite" */,
 			);
 			productRefGroup = 0DC7D7B92A6355A20065EE97 /* Products */;
 			projectDirPath = "";
@@ -1142,6 +1166,8 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				5A17E5000000000000000003 /* MillerSuiteRegistry.json in Resources */,
+				5A17E5000000000000000004 /* AppleRootCA-G3.cer in Resources */,
 				0D52A28B2A63C68F0066A298 /* Logo.png in Resources */,
 				169E3152F2045EDABA0B26A5 /* NowPlayingArtwork.png in Resources */,
 				0DC7D7C32A6355A50065EE97 /* Preview Assets.xcassets in Resources */,
@@ -1220,6 +1246,8 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				5A17E5000000000000000001 /* MiSpeaksSuite.swift in Sources */,
+				5A17E5000000000000000002 /* MiSpeaksPaywall.swift in Sources */,
 				AB10000000000000000002 /* AriNarrationBridge.swift in Sources */,
 				0DA093C82A6476660002641F /* UIApplication+Ext.swift in Sources */,
 				0D2F44D52A662553006A5C05 /* PurchaseManager.swift in Sources */,
@@ -2112,6 +2140,10 @@
 			isa = XCLocalSwiftPackageReference;
 			relativePath = Packages/Kokoro;
 		};
+		5A17E5000000000000000015 /* XCLocalSwiftPackageReference "/Users/blainemiller/Worktrees/ark-millersuite/MillerSuite" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = /Users/blainemiller/Worktrees/ark-millersuite/MillerSuite;
+		};
 /* End XCLocalSwiftPackageReference section */
 
 /* Begin XCRemoteSwiftPackageReference section */
@@ -2155,6 +2187,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = B11D0030AB10C0DE0030AB10 /* XCLocalSwiftPackageReference "Kokoro" */;
 			productName = Misaki;
+		};
+		5A17E5000000000000000016 /* MillerSuite */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 5A17E5000000000000000015 /* XCLocalSwiftPackageReference "/Users/blainemiller/Worktrees/ark-millersuite/MillerSuite" */;
+			productName = MillerSuite;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};
