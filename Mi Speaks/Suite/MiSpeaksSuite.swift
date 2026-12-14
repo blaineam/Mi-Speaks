@@ -46,7 +46,7 @@ final class MiSpeaksSuite: ObservableObject {
     /// This is only the Suite half of Premium; the app ORs it with its own purchase.
     @Published private(set) var covers: Bool
 
-    private static let lastKnownKey = "MiSpeaksSuite.lastKnownCovers"
+    nonisolated private static let lastKnownKey = "MiSpeaksSuite.lastKnownCovers"
 
     /// The last answer, readable without creating the model (and without touching CloudKit or the keychain).
     /// PurchaseManager and EntitlementManager OR this in; the model keeps it fresh.
