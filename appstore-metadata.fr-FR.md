@@ -55,7 +55,7 @@ https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
 synthèse vocale,lire à voix haute,lecteur pdf,voix naturelle,livre audio,hors ligne,dyslexie,écouter
 
 ## promotional_text
-La lecture à voix haute est gratuite, sans limite de durée. Premium, un achat intégré, ajoute 28 voix Studio sur l'appareil — abonnement annuel avec 7 jours d'essai gratuit.
+La lecture à voix haute est gratuite, sans limite. Premium, un achat intégré, ajoute 28 voix Studio sur l'appareil — abonnement annuel avec 7 jours d'essai gratuit.
 
 ## whats_new
 Sécurité et stabilité : les packs de voix Studio sont désormais vérifiés après le téléchargement, et toute voix endommagée ou incomplète est écartée au lieu d’être utilisée. Les fichiers et les tâches transmis à Mi Speaks depuis l’extérieur de l’app sont contrôlés plus strictement.
