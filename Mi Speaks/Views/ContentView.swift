@@ -2375,7 +2375,7 @@ extension ContentView {
                     Text("\(speed, specifier: "%g")x")
                     if spek.playbackSpeed == speed && !spek.turbo { Image(systemName: "checkmark") }
                     if !entitlementManager.hasPremium && speed != 1.0 {
-                        Image(systemName: "crown.fill").foregroundColor(.orange).font(.caption)
+                        Image(systemName: "crown.fill").foregroundColor(.purple).font(.caption)
                     }
                 }
             }
@@ -2390,7 +2390,7 @@ extension ContentView {
                 Text("Turbo (1.25x)")
                 if spek.turbo { Image(systemName: "checkmark") }
                 if !entitlementManager.hasPremium {
-                    Image(systemName: "crown.fill").foregroundColor(.orange).font(.caption)
+                    Image(systemName: "crown.fill").foregroundColor(.purple).font(.caption)
                 }
             }
         }

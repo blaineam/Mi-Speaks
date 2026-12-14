@@ -4,6 +4,9 @@ All notable changes to Mi Speaks are documented here.
 
 ## [Unreleased]
 
+### Changed
+- The Premium crown and the watch player icon no longer use orange or yellow.
+
 ### Added
 
 - Miller Suite: a Miller Suite or Ultimate subscription now also unlocks Premium in
