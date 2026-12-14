@@ -2,6 +2,15 @@
 
 All notable changes to Mi Speaks are documented here.
 
+## [Unreleased]
+
+### Added
+
+- Miller Suite: a Miller Suite or Ultimate subscription now also unlocks Premium in
+  Mi Speaks. It adds to your own Premium purchase and never replaces or removes it.
+  A "Miller Suite" row on the Premium screen opens the plans, or shows the status
+  and a manage-subscription link when the Suite provides your Premium.
+
 ## [2.1.1] — 2026-12-09
 
 ### Security
