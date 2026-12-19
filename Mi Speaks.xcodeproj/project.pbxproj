@@ -1134,7 +1134,7 @@
 			packageReferences = (
 				34FB8F9146B83411F203C207 /* XCRemoteSwiftPackageReference "MillerKit" */,
 				B11D0030AB10C0DE0030AB10 /* XCLocalSwiftPackageReference "Kokoro" */,
-				5A17E5000000000000000015 /* XCLocalSwiftPackageReference "/Users/blainemiller/Worktrees/ark-millersuite/MillerSuite" */,
+				5A17E5000000000000000015 /* XCLocalSwiftPackageReference "Packages/MillerSuite" */,
 			);
 			productRefGroup = 0DC7D7B92A6355A20065EE97 /* Products */;
 			projectDirPath = "";
@@ -2140,9 +2140,9 @@
 			isa = XCLocalSwiftPackageReference;
 			relativePath = Packages/Kokoro;
 		};
-		5A17E5000000000000000015 /* XCLocalSwiftPackageReference "/Users/blainemiller/Worktrees/ark-millersuite/MillerSuite" */ = {
+		5A17E5000000000000000015 /* XCLocalSwiftPackageReference "Packages/MillerSuite" */ = {
 			isa = XCLocalSwiftPackageReference;
-			relativePath = /Users/blainemiller/Worktrees/ark-millersuite/MillerSuite;
+			relativePath = Packages/MillerSuite;
 		};
 /* End XCLocalSwiftPackageReference section */
 
@@ -2190,7 +2190,7 @@
 		};
 		5A17E5000000000000000016 /* MillerSuite */ = {
 			isa = XCSwiftPackageProductDependency;
-			package = 5A17E5000000000000000015 /* XCLocalSwiftPackageReference "/Users/blainemiller/Worktrees/ark-millersuite/MillerSuite" */;
+			package = 5A17E5000000000000000015 /* XCLocalSwiftPackageReference "Packages/MillerSuite" */;
 			productName = MillerSuite;
 		};
 /* End XCSwiftPackageProductDependency section */
