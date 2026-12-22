@@ -16,7 +16,9 @@ enum PlansOffer {
     /// Listening long enough to count as use.
     nonisolated static let listen: TimeInterval = 180
 
-    static let center: SuiteOfferCenter = {
+    static let center = makeCenter()
+
+    private static func makeCenter() -> SuiteOfferCenter {
         let center = SuiteOfferCenter(
             policy: SuiteOfferPolicy(appID: "Mi_Speaks", rules: .utility),
             productIDs: ["Mi_Speaks.Premium_Monthly", "Mi_Speaks.Premium_Yearly", "Mi_Speaks.Premium_Lifetime"],
@@ -26,7 +28,7 @@ enum PlansOffer {
         if UITestMode.isActive { center.isEnabled = false }
         #endif
         return center
-    }()
+    }
 
     /// A listen ended, by itself or by the stop button.
     static func listened(for seconds: TimeInterval) {
