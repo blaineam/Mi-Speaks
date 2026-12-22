@@ -53,6 +53,7 @@ struct PremiumView: View {
             thankYou
         } else {
             storefront
+                .onAppear { PlansOffer.center.plansOpened() }
         }
     }
 

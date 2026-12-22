@@ -1694,6 +1694,7 @@ extension SpeakEasy: @preconcurrency AVSpeechSynthesizerDelegate {
 
         // Add to cumulative time
         cumulativeListeningTime += sessionDuration
+        PlansOffer.listened(for: sessionDuration)
 
         print("📊 MiSpeaks: Session duration: \(Int(sessionDuration))s, Cumulative: \(Int(cumulativeListeningTime))s")
 

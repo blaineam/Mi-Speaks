@@ -10,6 +10,9 @@ import SwiftUI
 import MillerKit
 struct HelpView: View {
     @State private var showStorage = false
+    @State private var showPremium = false
+    @EnvironmentObject private var entitlementManager: EntitlementManager
+    @EnvironmentObject private var purchaseManager: PurchaseManager
 #if DEBUG
     @State private var showStudioLab = false
 #endif
@@ -258,6 +261,16 @@ struct HelpView: View {
                     .padding(.vertical, 8)
                     Spacer(minLength: 16)
 #endif
+                    // Premium any time, not only behind a locked feature.
+                    Button {
+                        showPremium = true
+                    } label: {
+                        Label("Premium", systemImage: "crown")
+                            .font(.body)
+                    }
+                    .accessibilityIdentifier("help.premium")
+                    .padding(.vertical, 8)
+                    Spacer(minLength: 16)
                     Button {
                         showStorage = true
                     } label: {
@@ -289,6 +302,9 @@ struct HelpView: View {
         .accessibilityIdentifier("help.scroll")
         .padding()
             .font(.title)
+            .sheet(isPresented: $showPremium) {
+                PremiumView().environmentObject(entitlementManager).environmentObject(purchaseManager)
+            }
             .sheet(isPresented: $showStorage) {
                 NavigationStack {
                     StorageSettingsView()

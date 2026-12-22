@@ -295,6 +295,8 @@ struct ContentView: View {
         .sheet(isPresented: $showPremium, content: {
             PremiumView().environmentObject(self.entitlementManager).environmentObject(self.purchaseManager)
         })
+        .modifier(PlansOfferHost(libraryIsOpen: speechesView, isBusy: spek.isSpeaking || spek.isPaused || spek.isExporting,
+                                 entitlements: entitlementManager, purchases: purchaseManager))
         .sheet(isPresented: $speechesView, content: {
             SpeechesView(
                 spek: spek, speechSelected: $speechSelected, editText: $editText,
@@ -338,7 +340,7 @@ struct ContentView: View {
             }
         }
         .sheet(isPresented: $showHelp, content: {
-            HelpView()
+            HelpView().environmentObject(self.entitlementManager).environmentObject(self.purchaseManager)
         })
         .sheet(isPresented: $showChapters) {
             if let pdfStructure {

@@ -11,6 +11,8 @@
 		0613FF003B25AAC7B29A49C2 /* DocumentUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B053830EB31D2EBCFAF9B4F2 /* DocumentUITests.swift */; };
 		080E1E9310BD7C731F59A455 /* SpeechCloudStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC87F3ABB42864B22FE850B4 /* SpeechCloudStore.swift */; };
 		0D2F44D32A6624FB006A5C05 /* EntitlementManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0D2F44D22A6624FB006A5C05 /* EntitlementManager.swift */; };
+		9703C0B7BA245E9DDDCBE91A /* PlansOffer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6B981505CC9655B9679FE5F8 /* PlansOffer.swift */; };
+		C3955B6CA1D2AB542E588164 /* SuiteOffer.swift in Sources */ = {isa = PBXBuildFile; fileRef = C921C3818C6817084251388F /* SuiteOffer.swift */; };
 		0D2F44D52A662553006A5C05 /* PurchaseManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0D2F44D42A662553006A5C05 /* PurchaseManager.swift */; };
 		0D2F44D72A662DB6006A5C05 /* Mi Speaks.storekit in Resources */ = {isa = PBXBuildFile; fileRef = 0D2F44D62A662DB6006A5C05 /* Mi Speaks.storekit */; };
 		0D2F44DC2A663216006A5C05 /* PremiumView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0D2F44DB2A663216006A5C05 /* PremiumView.swift */; };
@@ -289,6 +291,8 @@
 		09629773FE892C3681EABE38 /* IntentEntitiesTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = IntentEntitiesTests.swift; sourceTree = "<group>"; };
 		0D1E41AC2BB604A3003BAB50 /* Mi-Speaks-Share-Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = "Mi-Speaks-Share-Info.plist"; sourceTree = SOURCE_ROOT; };
 		0D2F44D22A6624FB006A5C05 /* EntitlementManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EntitlementManager.swift; sourceTree = "<group>"; };
+		6B981505CC9655B9679FE5F8 /* PlansOffer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlansOffer.swift; sourceTree = "<group>"; };
+		C921C3818C6817084251388F /* SuiteOffer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SuiteOffer.swift; sourceTree = "<group>"; };
 		0D2F44D42A662553006A5C05 /* PurchaseManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PurchaseManager.swift; sourceTree = "<group>"; };
 		0D2F44D62A662DB6006A5C05 /* Mi Speaks.storekit */ = {isa = PBXFileReference; lastKnownFileType = text; path = "Mi Speaks.storekit"; sourceTree = "<group>"; };
 		0D2F44DB2A663216006A5C05 /* PremiumView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PremiumView.swift; sourceTree = "<group>"; };
@@ -621,6 +625,8 @@
 				0D64F2D02A64509900AC9862 /* SpeakEasy.swift */,
 				0D80B1FC2A65A97200224DB8 /* Preparations.swift */,
 				0D2F44D22A6624FB006A5C05 /* EntitlementManager.swift */,
+				6B981505CC9655B9679FE5F8 /* PlansOffer.swift */,
+				C921C3818C6817084251388F /* SuiteOffer.swift */,
 				0D2F44D42A662553006A5C05 /* PurchaseManager.swift */,
 				BC40D3342A7427AB00418728 /* SpeechesManager.swift */,
 				CC09F0F6E18EBE95DF8AA38F /* SpeechModel.swift */,
@@ -1227,6 +1233,8 @@
 				0DC7D7BE2A6355A20065EE97 /* ContentView.swift in Sources */,
 				0DFC24412A6641D8001AECB8 /* HelpView.swift in Sources */,
 				0D2F44D32A6624FB006A5C05 /* EntitlementManager.swift in Sources */,
+				9703C0B7BA245E9DDDCBE91A /* PlansOffer.swift in Sources */,
+				C3955B6CA1D2AB542E588164 /* SuiteOffer.swift in Sources */,
 				BC40D3332A7426E000418728 /* SpeechesView.swift in Sources */,
 				0D9C13882A65C5280083B541 /* Preparations.swift in Sources */,
 				BC40D3352A7427AB00418728 /* SpeechesManager.swift in Sources */,

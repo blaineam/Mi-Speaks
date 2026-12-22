@@ -2,6 +2,16 @@
 
 All notable changes to Mi Speaks are documented here.
 
+## [Unreleased]
+
+### Added
+
+- Premium can be opened any time from Help, not only from a locked feature.
+- Premium shows itself, rarely: someone who has listened five times for three
+  minutes or more on three different days and has bought nothing sees it once,
+  when nothing is being read. Three times in all, weeks apart, never to anyone
+  who paid.
+
 ## [2.1.1] — 2026-12-09
 
 ### Security
