@@ -38,6 +38,8 @@ enum ScreenshotMode {
         case page
         /// The chapter list over the page view.
         case chapters
+        /// The Miller Suite paywall on its own, for the store review screenshot.
+        case paywall
     }
 
     static var scene: Scene? {

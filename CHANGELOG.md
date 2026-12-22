@@ -2,15 +2,28 @@
 
 All notable changes to Mi Speaks are documented here.
 
-## [Unreleased]
+## [2.1.2] — Unreleased
 
 ### Added
 
+- Miller Suite: a Miller Suite or Ultimate subscription, or the one-time Ultimate
+  Lifetime, now also unlocks Premium in Mi Speaks. It adds to your own Premium
+  purchase (Monthly, Yearly or Lifetime) and never replaces or removes it. The
+  Premium screen's "Miller Suite" row opens the plans, or shows the status and a
+  manage-subscription link when the Suite provides your Premium.
+- The plans screen sells the Ultimate Lifetime as its own one-time card next to
+  Mi Speaks' Premium Lifetime. Prices come from the App Store.
 - Premium can be opened any time from Help, not only from a locked feature.
 - Premium shows itself, rarely: someone who has listened five times for three
   minutes or more on three different days and has bought nothing sees it once,
   when nothing is being read. Three times in all, weeks apart, never to anyone
   who paid.
+
+### Changed
+
+- The Premium crown and the watch player icon no longer use orange or yellow.
+- Everyone who bought Premium keeps it. Mi Speaks was always a free download, so
+  no one gains or loses Premium because of the version they first installed.
 
 ## [2.1.1] — 2026-12-09
 

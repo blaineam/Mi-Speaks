@@ -92,6 +92,7 @@
 		AABBCC021122334400556677 /* SpeechesManagerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AABBCC121122334400556677 /* SpeechesManagerTests.swift */; };
 		AABBCC031122334400556677 /* ADadtaTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AABBCC131122334400556677 /* ADadtaTests.swift */; };
 		AABBCC041122334400556677 /* PreparationsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AABBCC141122334400556677 /* PreparationsTests.swift */; };
+		5A17E5000000000000000F01 /* MiSpeaksEarlierBuyerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A17E5000000000000000F02 /* MiSpeaksEarlierBuyerTests.swift */; };
 		AABBCC051122334400556677 /* EntitlementManagerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AABBCC151122334400556677 /* EntitlementManagerTests.swift */; };
 		AABBCC061122334400556677 /* AppStoreRatingManagerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AABBCC161122334400556677 /* AppStoreRatingManagerTests.swift */; };
 		AABBCC071122334400556677 /* ArrayExtensionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AABBCC171122334400556677 /* ArrayExtensionTests.swift */; };
@@ -185,6 +186,11 @@
 		F80B598E265E214D0CABE4F0 /* MillerKit in Frameworks */ = {isa = PBXBuildFile; productRef = A78DF890EC908604B3F15DDE /* MillerKit */; };
 		E1E7E000000000000000D002 /* ElevenLabsVoice in Frameworks */ = {isa = PBXBuildFile; productRef = E1E7E000000000000000D001 /* ElevenLabsVoice */; };
 		F978A25C41A5316EE5C0EEB9 /* AppRouter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10DD7EDA0025D32B18D7A5F8 /* AppRouter.swift */; };
+		5A17E5000000000000000001 /* MiSpeaksSuite.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A17E500000000000000000B /* MiSpeaksSuite.swift */; };
+		5A17E5000000000000000002 /* MiSpeaksPaywall.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A17E500000000000000000C /* MiSpeaksPaywall.swift */; };
+		5A17E5000000000000000003 /* MillerSuiteRegistry.json in Resources */ = {isa = PBXBuildFile; fileRef = 5A17E500000000000000000D /* MillerSuiteRegistry.json */; };
+		5A17E5000000000000000004 /* AppleRootCA-G3.cer in Resources */ = {isa = PBXBuildFile; fileRef = 5A17E500000000000000000E /* AppleRootCA-G3.cer */; };
+		5A17E5000000000000000005 /* MillerSuite in Frameworks */ = {isa = PBXBuildFile; productRef = 5A17E5000000000000000016 /* MillerSuite */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -369,6 +375,7 @@
 		AABBCC121122334400556677 /* SpeechesManagerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpeechesManagerTests.swift; sourceTree = "<group>"; };
 		AABBCC131122334400556677 /* ADadtaTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ADadtaTests.swift; sourceTree = "<group>"; };
 		AABBCC141122334400556677 /* PreparationsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PreparationsTests.swift; sourceTree = "<group>"; };
+		5A17E5000000000000000F02 /* MiSpeaksEarlierBuyerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MiSpeaksEarlierBuyerTests.swift; sourceTree = "<group>"; };
 		AABBCC151122334400556677 /* EntitlementManagerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EntitlementManagerTests.swift; sourceTree = "<group>"; };
 		AABBCC161122334400556677 /* AppStoreRatingManagerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppStoreRatingManagerTests.swift; sourceTree = "<group>"; };
 		AABBCC171122334400556677 /* ArrayExtensionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArrayExtensionTests.swift; sourceTree = "<group>"; };
@@ -477,6 +484,10 @@
 		F955257051E254026B17F586 /* UITestMode.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = UITestMode.swift; sourceTree = "<group>"; };
 		FC93B1E06904086C416EE81C /* Mi Speaks Watch.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "Mi Speaks Watch.app"; sourceTree = BUILT_PRODUCTS_DIR; };
 		FF55B88F76177C5F07B8639B /* TTSRendererTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TTSRendererTests.swift; sourceTree = "<group>"; };
+		5A17E500000000000000000B /* MiSpeaksSuite.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MiSpeaksSuite.swift; sourceTree = "<group>"; };
+		5A17E500000000000000000C /* MiSpeaksPaywall.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MiSpeaksPaywall.swift; sourceTree = "<group>"; };
+		5A17E500000000000000000D /* MillerSuiteRegistry.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = MillerSuiteRegistry.json; sourceTree = "<group>"; };
+		5A17E500000000000000000E /* AppleRootCA-G3.cer */ = {isa = PBXFileReference; lastKnownFileType = file; path = "AppleRootCA-G3.cer"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -493,6 +504,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				5A17E5000000000000000005 /* MillerSuite in Frameworks */,
 				0DEEA79030599DE3007A88ED /* Misaki in Frameworks */,
 				0DEEA78F30599DE3007A88ED /* Kokoro in Frameworks */,
 				F80B598E265E214D0CABE4F0 /* MillerKit in Frameworks */,
@@ -551,6 +563,17 @@
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
+		5A17E500000000000000000F /* Suite */ = {
+			isa = PBXGroup;
+			children = (
+				5A17E500000000000000000B /* MiSpeaksSuite.swift */,
+				5A17E500000000000000000C /* MiSpeaksPaywall.swift */,
+				5A17E500000000000000000D /* MillerSuiteRegistry.json */,
+				5A17E500000000000000000E /* AppleRootCA-G3.cer */,
+			);
+			path = Suite;
+			sourceTree = "<group>";
+		};
 		0CEC10DFD33B199694D3726F /* iOS */ = {
 			isa = PBXGroup;
 			children = (
@@ -709,6 +732,7 @@
 				0D2F44D82A662E64006A5C05 /* Assets */,
 				0D2F44DA2A662F42006A5C05 /* Views */,
 				0DA093C62A64764C0002641F /* Utilities */,
+				5A17E500000000000000000F /* Suite */,
 				0DA093C52A6476410002641F /* Extensions */,
 				0DC7D7C12A6355A50065EE97 /* Preview Content */,
 				683458ED7EA327C8BC4E4B12 /* AppIntents */,
@@ -816,6 +840,7 @@
 				AABBCC121122334400556677 /* SpeechesManagerTests.swift */,
 				AABBCC131122334400556677 /* ADadtaTests.swift */,
 				AABBCC141122334400556677 /* PreparationsTests.swift */,
+				5A17E5000000000000000F02 /* MiSpeaksEarlierBuyerTests.swift */,
 				AABBCC151122334400556677 /* EntitlementManagerTests.swift */,
 				AABBCC161122334400556677 /* AppStoreRatingManagerTests.swift */,
 				AABBCC171122334400556677 /* ArrayExtensionTests.swift */,
@@ -953,6 +978,7 @@
 			packageProductDependencies = (
 				B11D0046AB10C0DE0046AB10 /* Kokoro */,
 				B11D0047AB10C0DE0047AB10 /* Misaki */,
+				5A17E5000000000000000016 /* MillerSuite */,
 				A78DF890EC908604B3F15DDE /* MillerKit */,
 				E1E7E000000000000000D001 /* ElevenLabsVoice */,
 				B11D0031AB10C0DE0031AB10 /* Kokoro */,
@@ -1117,6 +1143,7 @@
 			packageReferences = (
 				34FB8F9146B83411F203C207 /* XCRemoteSwiftPackageReference "MillerKit" */,
 				B11D0030AB10C0DE0030AB10 /* XCLocalSwiftPackageReference "Kokoro" */,
+				5A17E5000000000000000015 /* XCLocalSwiftPackageReference "Packages/MillerSuite" */,
 			);
 			productRefGroup = 0DC7D7B92A6355A20065EE97 /* Products */;
 			projectDirPath = "";
@@ -1148,6 +1175,8 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				5A17E5000000000000000003 /* MillerSuiteRegistry.json in Resources */,
+				5A17E5000000000000000004 /* AppleRootCA-G3.cer in Resources */,
 				0D52A28B2A63C68F0066A298 /* Logo.png in Resources */,
 				169E3152F2045EDABA0B26A5 /* NowPlayingArtwork.png in Resources */,
 				0DC7D7C32A6355A50065EE97 /* Preview Assets.xcassets in Resources */,
@@ -1226,6 +1255,8 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				5A17E5000000000000000001 /* MiSpeaksSuite.swift in Sources */,
+				5A17E5000000000000000002 /* MiSpeaksPaywall.swift in Sources */,
 				AB10000000000000000002 /* AriNarrationBridge.swift in Sources */,
 				0DA093C82A6476660002641F /* UIApplication+Ext.swift in Sources */,
 				0D2F44D52A662553006A5C05 /* PurchaseManager.swift in Sources */,
@@ -1344,6 +1375,7 @@
 				AABBCC021122334400556677 /* SpeechesManagerTests.swift in Sources */,
 				AABBCC031122334400556677 /* ADadtaTests.swift in Sources */,
 				AABBCC041122334400556677 /* PreparationsTests.swift in Sources */,
+				5A17E5000000000000000F01 /* MiSpeaksEarlierBuyerTests.swift in Sources */,
 				AABBCC051122334400556677 /* EntitlementManagerTests.swift in Sources */,
 				AABBCC061122334400556677 /* AppStoreRatingManagerTests.swift in Sources */,
 				AABBCC071122334400556677 /* ArrayExtensionTests.swift in Sources */,
@@ -1475,7 +1507,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = "Mi Speaks Watch/Mi Speaks Watch.entitlements";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 89;
+				CURRENT_PROJECT_VERSION = 90;
 				DEVELOPMENT_TEAM = 8ZVSPZYSVF;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -1487,7 +1519,7 @@
 					"@executable_path/Frameworks",
 				);
 				LM_SKIP_METADATA_EXTRACTION = YES;
-				MARKETING_VERSION = 2.1.1;
+				MARKETING_VERSION = 2.1.2;
 				PRODUCT_BUNDLE_IDENTIFIER = "com.blaineam.Mi-Speaks.watchkitapp";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = watchos;
@@ -1505,7 +1537,7 @@
 			buildSettings = {
 				CODE_SIGN_ENTITLEMENTS = "Mi Speaks Share/Mi Speaks Share.entitlements";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 89;
+				CURRENT_PROJECT_VERSION = 90;
 				ENABLE_USER_SCRIPT_SANDBOXING = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = "Mi-Speaks-Share-Info.plist";
@@ -1518,7 +1550,7 @@
 					"@executable_path/../../Frameworks",
 				);
 				LM_SKIP_METADATA_EXTRACTION = YES;
-				MARKETING_VERSION = 2.1.1;
+				MARKETING_VERSION = 2.1.2;
 				PRODUCT_BUNDLE_IDENTIFIER = "com.blaineam.Mi-Speaks.Mi-Speaks-Share";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
@@ -1536,7 +1568,7 @@
 			buildSettings = {
 				CODE_SIGN_ENTITLEMENTS = "Mi Speaks Share/Mi Speaks Share.entitlements";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 89;
+				CURRENT_PROJECT_VERSION = 90;
 				ENABLE_USER_SCRIPT_SANDBOXING = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = "Mi-Speaks-Share-Info.plist";
@@ -1549,7 +1581,7 @@
 					"@executable_path/../../Frameworks",
 				);
 				LM_SKIP_METADATA_EXTRACTION = YES;
-				MARKETING_VERSION = 2.1.1;
+				MARKETING_VERSION = 2.1.2;
 				PRODUCT_BUNDLE_IDENTIFIER = "com.blaineam.Mi-Speaks.Mi-Speaks-Share";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
@@ -1596,7 +1628,7 @@
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 89;
+				CURRENT_PROJECT_VERSION = 90;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				DEVELOPMENT_TEAM = 8ZVSPZYSVF;
 				DYLIB_CURRENT_VERSION = 1.2.5;
@@ -1620,7 +1652,7 @@
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
-				MARKETING_VERSION = 2.1.1;
+				MARKETING_VERSION = 2.1.2;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;
@@ -1666,7 +1698,7 @@
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 89;
+				CURRENT_PROJECT_VERSION = 90;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				DEVELOPMENT_TEAM = 8ZVSPZYSVF;
 				DYLIB_CURRENT_VERSION = 1.2.5;
@@ -1684,7 +1716,7 @@
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
-				MARKETING_VERSION = 2.1.1;
+				MARKETING_VERSION = 2.1.2;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				SDKROOT = iphoneos;
@@ -1702,7 +1734,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = "Mi Speaks/Mi Speaks.entitlements";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 89;
+				CURRENT_PROJECT_VERSION = 90;
 				DEVELOPMENT_ASSET_PATHS = "\"Mi Speaks/Preview Content\"";
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -1720,7 +1752,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 2.1.1;
+				MARKETING_VERSION = 2.1.2;
 				PRODUCT_BUNDLE_IDENTIFIER = "com.blaineam.Mi-Speaks";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
@@ -1739,7 +1771,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = "Mi Speaks/Mi Speaks.entitlements";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 89;
+				CURRENT_PROJECT_VERSION = 90;
 				DEVELOPMENT_ASSET_PATHS = "\"Mi Speaks/Preview Content\"";
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -1757,7 +1789,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 2.1.1;
+				MARKETING_VERSION = 2.1.2;
 				PRODUCT_BUNDLE_IDENTIFIER = "com.blaineam.Mi-Speaks";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
@@ -1773,10 +1805,10 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 89;
+				CURRENT_PROJECT_VERSION = 90;
 				DEVELOPMENT_TEAM = 8ZVSPZYSVF;
 				GENERATE_INFOPLIST_FILE = YES;
-				MARKETING_VERSION = 2.1.1;
+				MARKETING_VERSION = 2.1.2;
 				PRODUCT_BUNDLE_IDENTIFIER = "com.blaineam.Mi-Speaks.watchkitapp.UITests";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = watchos;
@@ -1796,7 +1828,7 @@
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_ENTITLEMENTS = "Mi Speaks Widgets/Mi Speaks Widgets.entitlements";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 89;
+				CURRENT_PROJECT_VERSION = 90;
 				DEVELOPMENT_TEAM = 8ZVSPZYSVF;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = "Mi Speaks Widgets/Info.plist";
@@ -1808,7 +1840,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 2.1.1;
+				MARKETING_VERSION = 2.1.2;
 				PRODUCT_BUNDLE_IDENTIFIER = "com.blaineam.Mi-Speaks.Widgets";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
@@ -1827,7 +1859,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = "Mi Speaks Watch/Mi Speaks Watch.entitlements";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 89;
+				CURRENT_PROJECT_VERSION = 90;
 				DEVELOPMENT_TEAM = 8ZVSPZYSVF;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -1839,7 +1871,7 @@
 					"@executable_path/Frameworks",
 				);
 				LM_SKIP_METADATA_EXTRACTION = YES;
-				MARKETING_VERSION = 2.1.1;
+				MARKETING_VERSION = 2.1.2;
 				PRODUCT_BUNDLE_IDENTIFIER = "com.blaineam.Mi-Speaks.watchkitapp";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = watchos;
@@ -1856,11 +1888,11 @@
 			buildSettings = {
 				BUNDLE_LOADER = "$(TEST_HOST)";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 89;
+				CURRENT_PROJECT_VERSION = 90;
 				DEVELOPMENT_TEAM = 8ZVSPZYSVF;
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
-				MARKETING_VERSION = 2.1.1;
+				MARKETING_VERSION = 2.1.2;
 				OTHER_SWIFT_FLAGS = "$(inherited) -Xcc -Wno-error=deprecated-declarations";
 				PRODUCT_BUNDLE_IDENTIFIER = "com.blaineam.Mi-SpeaksTests";
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -1878,11 +1910,11 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 89;
+				CURRENT_PROJECT_VERSION = 90;
 				DEVELOPMENT_TEAM = 8ZVSPZYSVF;
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
-				MARKETING_VERSION = 2.1.1;
+				MARKETING_VERSION = 2.1.2;
 				PRODUCT_BUNDLE_IDENTIFIER = "com.blaineam.Mi-SpeaksUITests";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
@@ -1899,11 +1931,11 @@
 			buildSettings = {
 				BUNDLE_LOADER = "$(TEST_HOST)";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 89;
+				CURRENT_PROJECT_VERSION = 90;
 				DEVELOPMENT_TEAM = 8ZVSPZYSVF;
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
-				MARKETING_VERSION = 2.1.1;
+				MARKETING_VERSION = 2.1.2;
 				OTHER_SWIFT_FLAGS = "$(inherited) -Xcc -Wno-error=deprecated-declarations";
 				PRODUCT_BUNDLE_IDENTIFIER = "com.blaineam.Mi-SpeaksTests";
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -1921,11 +1953,11 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 89;
+				CURRENT_PROJECT_VERSION = 90;
 				DEVELOPMENT_TEAM = 8ZVSPZYSVF;
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
-				MARKETING_VERSION = 2.1.1;
+				MARKETING_VERSION = 2.1.2;
 				PRODUCT_BUNDLE_IDENTIFIER = "com.blaineam.Mi-SpeaksUITests";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
@@ -1964,7 +1996,7 @@
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_ENTITLEMENTS = "Mi Speaks Widgets/Mi Speaks Widgets.entitlements";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 89;
+				CURRENT_PROJECT_VERSION = 90;
 				DEVELOPMENT_TEAM = 8ZVSPZYSVF;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = "Mi Speaks Widgets/Info.plist";
@@ -1976,7 +2008,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 2.1.1;
+				MARKETING_VERSION = 2.1.2;
 				PRODUCT_BUNDLE_IDENTIFIER = "com.blaineam.Mi-Speaks.Widgets";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
@@ -1993,10 +2025,10 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 89;
+				CURRENT_PROJECT_VERSION = 90;
 				DEVELOPMENT_TEAM = 8ZVSPZYSVF;
 				GENERATE_INFOPLIST_FILE = YES;
-				MARKETING_VERSION = 2.1.1;
+				MARKETING_VERSION = 2.1.2;
 				PRODUCT_BUNDLE_IDENTIFIER = "com.blaineam.Mi-Speaks.watchkitapp.UITests";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = watchos;
@@ -2120,6 +2152,10 @@
 			isa = XCLocalSwiftPackageReference;
 			relativePath = Packages/Kokoro;
 		};
+		5A17E5000000000000000015 /* XCLocalSwiftPackageReference "Packages/MillerSuite" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Packages/MillerSuite;
+		};
 /* End XCLocalSwiftPackageReference section */
 
 /* Begin XCRemoteSwiftPackageReference section */
@@ -2163,6 +2199,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = B11D0030AB10C0DE0030AB10 /* XCLocalSwiftPackageReference "Kokoro" */;
 			productName = Misaki;
+		};
+		5A17E5000000000000000016 /* MillerSuite */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 5A17E5000000000000000015 /* XCLocalSwiftPackageReference "Packages/MillerSuite" */;
+			productName = MillerSuite;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

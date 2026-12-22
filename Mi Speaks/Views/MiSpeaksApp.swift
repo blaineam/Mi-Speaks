@@ -47,12 +47,25 @@ struct MiSpeaksApp: App {
 
     var body: some Scene {
         WindowGroup {
-            ContentView()
+            Group {
+                if ScreenshotMode.scene == .paywall {
+                    MiSpeaksPaywallSheet()
+                } else {
+                    ContentView()
+                }
+            }
                 .environmentObject(entitlementManager)
                 .environmentObject(purchaseManager)
                 .environmentObject(speechesManager)
                 .task {
                     await purchaseManager.updatePurchasedProducts()
+                }
+                .task {
+                    // Miller Suite: re-derive Premium whenever the Suite answer changes, then read it.
+                    MiSpeaksSuite.shared.reloadPremium = { [purchaseManager] in
+                        await purchaseManager.updatePurchasedProducts()
+                    }
+                    MiSpeaksSuite.shared.start()
                 }
                 .task {
                     #if DEBUG

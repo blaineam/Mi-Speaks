@@ -236,6 +236,7 @@ struct ContentView: View {
                 Task {
                     await entitlementManager.verifyEntitlements()
                 }
+                Task { await MiSpeaksSuite.shared.refresh() }
 
                 // PDFs shared from another app arrive as files and open like
                 // one picked from Files — page view, highlighting, chapters —
@@ -574,6 +575,8 @@ struct ContentView: View {
                 break   // SpeakEasy.init already loaded the sample copy
             case .voices:
                 showVoicePicker = true
+            case .paywall:
+                break   // shown by MiSpeaksApp in place of the editor
             case .page, .chapters:
                 guard let book = ScreenshotMode.stageBook() else { return }
                 editText = false
@@ -2376,7 +2379,7 @@ extension ContentView {
                     Text("\(speed, specifier: "%g")x")
                     if spek.playbackSpeed == speed && !spek.turbo { Image(systemName: "checkmark") }
                     if !entitlementManager.hasPremium && speed != 1.0 {
-                        Image(systemName: "crown.fill").foregroundColor(.orange).font(.caption)
+                        Image(systemName: "crown.fill").foregroundColor(.purple).font(.caption)
                     }
                 }
             }
@@ -2391,7 +2394,7 @@ extension ContentView {
                 Text("Turbo (1.25x)")
                 if spek.turbo { Image(systemName: "checkmark") }
                 if !entitlementManager.hasPremium {
-                    Image(systemName: "crown.fill").foregroundColor(.orange).font(.caption)
+                    Image(systemName: "crown.fill").foregroundColor(.purple).font(.caption)
                 }
             }
         }

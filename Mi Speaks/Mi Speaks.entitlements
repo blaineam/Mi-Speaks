@@ -5,6 +5,7 @@
 	<key>com.apple.developer.icloud-container-identifiers</key>
 	<array>
 		<string>iCloud.com.blaineam.Mi-Speaks</string>
+		<string>iCloud.com.blainemiller.suite</string>
 	</array>
 	<key>com.apple.developer.icloud-services</key>
 	<array>
@@ -17,6 +18,11 @@
 	</array>
 	<key>com.apple.developer.ubiquity-kvstore-identifier</key>
 	<string>$(TeamIdentifierPrefix)$(CFBundleIdentifier)</string>
+	<key>keychain-access-groups</key>
+	<array>
+		<string>$(AppIdentifierPrefix)com.blaineam.Mi-Speaks</string>
+		<string>$(AppIdentifierPrefix)com.blainemiller.suite.entitlement</string>
+	</array>
 	<key>com.apple.security.application-groups</key>
 	<array>
 		<string>group.com.blaineam.Mi-Speaks</string>

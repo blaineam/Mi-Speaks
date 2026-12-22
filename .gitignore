@@ -18,3 +18,6 @@ Resources/StudioVoices/
 # the app target at all without these assets), and `git add -A` will commit
 # it — an absolute path into someone's home directory — unless it is listed.
 Resources/StudioVoices
+
+# Miller Suite private registry (never commit)
+Mi Speaks/Suite/MillerSuiteRegistry.json

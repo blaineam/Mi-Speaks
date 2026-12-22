@@ -99,7 +99,7 @@ struct WatchPlayerView: View {
                     if let notice = player.voiceNotice {
                         Label(notice, systemImage: "person.wave.2")
                             .font(.caption2)
-                            .foregroundStyle(.yellow)
+                            .foregroundStyle(.purple)
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }
                     ForEach(visibleIndices, id: \.self) { index in

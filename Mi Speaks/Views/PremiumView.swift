@@ -70,6 +70,8 @@ struct PremiumView: View {
             Text("Thank you — every feature of Mi Speaks is unlocked.")
                 .multilineTextAlignment(.center)
                 .foregroundStyle(.secondary)
+            MiSpeaksSuiteRow()
+                .padding(.top, 8)
             Button("Done") { dismiss() }
                 .buttonStyle(.borderedProminent)
                 .accessibilityIdentifier("premium.done")
@@ -141,6 +143,9 @@ struct PremiumView: View {
             .padding(.top, 4)
 
             lifetimeOption
+
+            MiSpeaksSuiteRow()
+                .padding(.top, 8)
         }
         .padding(.horizontal, 4)
         .padding(.bottom, 8)
