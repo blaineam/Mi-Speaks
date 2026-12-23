@@ -53,6 +53,7 @@
 		2C8CC80F6BDF9C389E26D943 /* SpeechCloudStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4CD77DC4AE4C0A1BF189C58E /* SpeechCloudStoreTests.swift */; };
 		35B902CBEF8AD43F0660BE9D /* MiSpeaksAssets.appex in Embed ExtensionKit Extensions */ = {isa = PBXBuildFile; fileRef = CA775D3A9C962DD2B72997AC /* MiSpeaksAssets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		38140E55837B488D1D4CAD02 /* SheetsUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1195303B09FCFE518F0342E9 /* SheetsUITests.swift */; };
+		A1B2C3D4E5F60718293A4B5D /* MiSpeaksReviewShotUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F60718293A4B5C /* MiSpeaksReviewShotUITests.swift */; };
 		3BB22B9C7BC0A71C9374A332 /* WatchPlayerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A4DC3A2B3930BBC89DDA313 /* WatchPlayerView.swift */; };
 		40AF949680C791B1553437D4 /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = A2130EF8E9B394ABAAE14F50 /* Foundation.framework */; };
 		45A86C076175674E6277F216 /* WatchPlayerModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D283C7A1C6E9D4BE95A10509 /* WatchPlayerModelTests.swift */; };
@@ -325,6 +326,7 @@
 		0DFC24402A6641D8001AECB8 /* HelpView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HelpView.swift; sourceTree = "<group>"; };
 		10DD7EDA0025D32B18D7A5F8 /* AppRouter.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AppRouter.swift; sourceTree = "<group>"; };
 		1195303B09FCFE518F0342E9 /* SheetsUITests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SheetsUITests.swift; sourceTree = "<group>"; };
+		A1B2C3D4E5F60718293A4B5C /* MiSpeaksReviewShotUITests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MiSpeaksReviewShotUITests.swift; sourceTree = "<group>"; };
 		1BA4EE1CAD21520EAFFA4F6E /* PDFTapMappingTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PDFTapMappingTests.swift; sourceTree = "<group>"; };
 		1D4DD6507BC7B34971B98974 /* SpeechEntity.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SpeechEntity.swift; sourceTree = "<group>"; };
 		1FBB3F79D8C59F2213C4DCB9 /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = Platforms/WatchOS.platform/Developer/SDKs/WatchOS11.0.sdk/System/Library/Frameworks/Foundation.framework; sourceTree = DEVELOPER_DIR; };
@@ -883,6 +885,7 @@
 				22C6C809CA56576851F15D93 /* ReaderUITests.swift */,
 				B48440AC710C00D3C1A9433A /* LibraryUITests.swift */,
 				1195303B09FCFE518F0342E9 /* SheetsUITests.swift */,
+				A1B2C3D4E5F60718293A4B5C /* MiSpeaksReviewShotUITests.swift */,
 				B053830EB31D2EBCFAF9B4F2 /* DocumentUITests.swift */,
 			);
 			path = "Mi SpeaksUITests";
@@ -1421,6 +1424,7 @@
 				ABB0F4044589E61C0321C570 /* ReaderUITests.swift in Sources */,
 				5268350FDED01312C70114C2 /* LibraryUITests.swift in Sources */,
 				38140E55837B488D1D4CAD02 /* SheetsUITests.swift in Sources */,
+				A1B2C3D4E5F60718293A4B5D /* MiSpeaksReviewShotUITests.swift in Sources */,
 				0613FF003B25AAC7B29A49C2 /* DocumentUITests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
