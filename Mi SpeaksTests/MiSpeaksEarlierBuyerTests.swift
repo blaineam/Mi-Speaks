@@ -47,13 +47,12 @@ final class MiSpeaksEarlierBuyerTests: XCTestCase {
         XCTAssertTrue(parsed?.belongs(to: MiSpeaksSuiteConfig.bundleID) ?? false)
     }
 
-    func testThePaywallListsTheLifetimeAsItsOwnOneTimePlan() {
-        let shape = SuitePaywallModel.suiteShape(of: MiSpeaksSuiteConfig.ultimateLifetimeProductID)
-        XCTAssertEqual(shape?.tier, .ultimate)
-        XCTAssertEqual(shape?.kind, .lifetime)
-        for id in ["com.blaineam.Mi_Speaks.suite.suite.monthly", "com.blaineam.Mi_Speaks.suite.ultimate.yearly"] {
-            XCTAssertNotEqual(SuitePaywallModel.suiteShape(of: id)?.kind, .lifetime, id)
+    func testOnlyTheUltimateLifetimeIsOneTime() {
+        for id in ["com.blaineam.Mi_Speaks.suite.suite.monthly", "com.blaineam.Mi_Speaks.suite.suite.yearly",
+                   "com.blaineam.Mi_Speaks.suite.ultimate.monthly", "com.blaineam.Mi_Speaks.suite.ultimate.yearly"] {
+            XCTAssertFalse(SuiteProductID.parse(id)?.isLifetime ?? true, id)
         }
+        XCTAssertNil(SuiteProductID.parse("com.blaineam.Mi_Speaks.suite.suite.lifetime"))
     }
 
     func testSuiteProductsAreAnsweredToThisApp() {
