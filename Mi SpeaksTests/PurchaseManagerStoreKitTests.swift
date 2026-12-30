@@ -255,6 +255,35 @@ final class PurchaseManagerStoreKitTests: XCTestCase {
         XCTAssertTrue(entitlements.hasPremium)
     }
 
+    func testProbeDeclines() async throws {
+        let session = try XCTUnwrap(self.session)
+        for warm in [false, true] {
+            for round in 1...4 {
+                for id in [Self.monthly, Self.yearly, Self.lifetime] {
+                    try await offMain { session.resetToDefaultState(); session.disableDialogs = true; session.clearTransactions() }
+                    await waitForStoreKit(toReport: [])
+                    if warm { _ = try await session.buyProduct(identifier: id == Self.lifetime ? Self.monthly : Self.lifetime) }
+                    try await offMain { session.askToBuyEnabled = true }
+                    try await buy(id)
+                    let before = await Self.liveEntitlements()
+                    let all = try await offMain { session.allTransactions().map { "\($0.identifier):\($0.productIdentifier.split(separator: "_").last!):\($0.state.rawValue):\($0.pendingAskToBuyConfirmation)" } }
+                    let pending = try await offMain { session.allTransactions().first(where: { $0.pendingAskToBuyConfirmation })?.identifier }
+                    guard let pending else { print("PROBE none pending \(id)"); continue }
+                    try await offMain { try session.declineAskToBuyTransaction(identifier: pending) }
+                    var seen: [String] = []
+                    let start = ContinuousClock.now
+                    while ContinuousClock.now - start < .seconds(2) {
+                        let live = await Self.liveEntitlements().map { String($0.split(separator: "_").last!) }.sorted().joined(separator: "+")
+                        if seen.last.map({ !$0.hasSuffix("[" + live + "]") }) ?? true { seen.append("\(ContinuousClock.now - start)[\(live)]") }
+                        try await Task.sleep(for: .milliseconds(5))
+                    }
+                    let after = try await offMain { session.allTransactions().map { "\($0.identifier):\($0.state.rawValue)" } }
+                    print("PROBE warm=\(warm) \(round) \(id.split(separator: "_").last!) before=\(before.count) all=\(all) declined=\(pending) seen=\(seen) after=\(after)")
+                }
+            }
+        }
+    }
+
     func testAskToBuyDeclinedGrantsNothing() async throws {
         let session = try XCTUnwrap(self.session)
 

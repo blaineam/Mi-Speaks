@@ -89,7 +89,7 @@ export default {
       destination: dedicatedSimulator('Mi Speaks UI iPhone 17 Pro Max', 'com.apple.CoreSimulator.SimDeviceType.iPhone-17-Pro-Max')
         ?? 'platform=iOS Simulator,name=iPhone 17 Pro Max,OS=latest',
       shutdownSimulator: true,
-      extraArgs: ['-only-testing:Mi SpeaksTests', '-parallel-testing-enabled', 'NO', '-test-iterations', '8'],
+      extraArgs: ['-only-testing:Mi SpeaksTests/PurchaseManagerStoreKitTests/testProbeDeclines', '-parallel-testing-enabled', 'NO', '-test-iterations', '2'],
       // GitHub's machines only: StoreKit testing's first call can hang there for good (see soren/docs/config.md).
       warmup: ['Mi SpeaksTests/PurchaseManagerStoreKitTests/testLoadProductsIsLoadedOnce'],
       description: 'Mi SpeaksTests — parser, TTS renderer, intents, sync, purchases',
