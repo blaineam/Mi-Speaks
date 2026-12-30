@@ -107,6 +107,18 @@ class MiSpeaksUITestCase: XCTestCase {
         app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", fragment)).firstMatch
     }
 
+    /// Choose an item of an open menu. The menu is still growing when its items
+    /// first exist, so on a slow machine the tap can land beside the item and
+    /// leave the menu open. Choosing an item closes the menu; while it is still
+    /// there after a tap, tap again. A choice that does nothing still fails in
+    /// the assertion that follows.
+    func choose(_ item: XCUIElement) {
+        for _ in 0..<3 {
+            item.tap()
+            if item.waitForNonExistence(timeout: 3) { return }
+        }
+    }
+
     // MARK: - Waiting
 
     @discardableResult
