@@ -517,6 +517,29 @@ final class PreparedAudioWhileRenderingTests: XCTestCase {
         XCTAssertEqual(PreparedAudioStore.preparedCount(for: key, units: units), units.count)
     }
 
+    /// Starting a document clears the last one's clips in the background. That
+    /// cleanup must never take a clip rendered for the new document.
+    func testClearingTheLastDocumentKeepsTheNewDocumentsClips() throws {
+        for round in 0..<50 {
+            let buffer = RenderAheadBuffer(
+                engine: HeldEngine(), directory: directory,
+                configuration: .init(lookaheadSeconds: 10, maxClipsAhead: 5, retainBehind: 1),
+                scheduler: ImmediateRenderScheduler()
+            )
+            let request = RenderAheadBuffer.Request(
+                speechID: speechID, sentences: units, voice: "af_heart", rate: 1
+            )
+            buffer.begin(request)
+            buffer.begin(request)
+            Thread.sleep(forTimeInterval: 0.01)      // the cleanups get their chance
+
+            let clip = try XCTUnwrap(buffer.clip(at: 0))
+            XCTAssertTrue(FileManager.default.fileExists(atPath: clip.url.path), "round \(round) lost its first clip")
+            let left = try FileManager.default.contentsOfDirectory(atPath: directory.path)
+            XCTAssertLessThanOrEqual(left.filter { !$0.hasPrefix("old-") }.count, units.count)
+        }
+    }
+
     /// Listening is not an opt-in to storage.
     func testUnpreparedDocumentsGainNoPreparationFromListening() {
         let key = PreparedAudioStore.key(speechID: speechID, voice: "af_heart")
