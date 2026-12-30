@@ -197,6 +197,13 @@ if [ "${SOREN_BUILD_FIRST:-}" = "1" ]; then
         sleep 10
     done
     echo "  built first; load $load when the tests start"
+    # StoreKit testing's very first call can hang on such a machine. One test wakes it here, result ignored; the
+    # gate below still runs every test, that one included.
+    xcodebuild test-without-building -project "Mi Speaks.xcodeproj" -scheme "$SCHEME" -derivedDataPath "$DD" \
+        -destination "platform=iOS Simulator,id=$SIM_UDID" -parallel-testing-enabled NO \
+        -only-testing:"$TEST_TARGET/PurchaseManagerStoreKitTests/testLoadProductsIsLoadedOnce" \
+        -test-timeouts-enabled YES -default-test-execution-time-allowance 60 > "$LOG.warmup" 2>&1 \
+        && echo "  warm-up: StoreKit testing answered" || echo "  warm-up: no answer, its service was restarted"
     ACTION=test-without-building
 fi
 
