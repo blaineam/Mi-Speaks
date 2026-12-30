@@ -90,6 +90,8 @@ export default {
         ?? 'platform=iOS Simulator,name=iPhone 17 Pro Max,OS=latest',
       shutdownSimulator: true,
       extraArgs: ['-only-testing:Mi SpeaksTests', '-parallel-testing-enabled', 'NO'],
+      // GitHub's machines only: StoreKit testing's first call can hang there for good (see soren/docs/config.md).
+      warmup: ['Mi SpeaksTests/PurchaseManagerStoreKitTests/testLoadProductsIsLoadedOnce'],
       description: 'Mi SpeaksTests — parser, TTS renderer, intents, sync, purchases',
     },
 
