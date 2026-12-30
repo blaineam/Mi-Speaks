@@ -1,0 +1,107 @@
+{
+ "app": "Mi Speaks",
+ "version": "2.1.3",
+ "problems": [
+  "iphone-duo: no captures"
+ ],
+ "pictures": [
+  {
+   "slot": "APP_IPHONE_67",
+   "locale": "en-US",
+   "picture": "1.png",
+   "state": "changed",
+   "differs": 69.86
+  },
+  {
+   "slot": "APP_IPHONE_67",
+   "locale": "en-US",
+   "picture": "2.png",
+   "state": "same",
+   "differs": 0.04
+  },
+  {
+   "slot": "APP_IPHONE_67",
+   "locale": "en-US",
+   "picture": "3.png",
+   "state": "same",
+   "differs": 0.08
+  },
+  {
+   "slot": "APP_IPHONE_67",
+   "locale": "en-US",
+   "picture": "4.png",
+   "state": "same",
+   "differs": 0.04
+  },
+  {
+   "slot": "APP_IPHONE_67",
+   "locale": "en-US",
+   "picture": "5.png",
+   "state": "same",
+   "differs": 0.12
+  },
+  {
+   "slot": "APP_IPHONE_67",
+   "locale": "en-US",
+   "picture": "6.png",
+   "state": "same",
+   "differs": 0.09
+  },
+  {
+   "slot": "APP_IPAD_PRO_3GEN_129",
+   "locale": "en-US",
+   "picture": "1.png",
+   "state": "same",
+   "differs": 0.07
+  },
+  {
+   "slot": "APP_IPAD_PRO_3GEN_129",
+   "locale": "en-US",
+   "picture": "2.png",
+   "state": "same",
+   "differs": 0.48
+  },
+  {
+   "slot": "APP_IPAD_PRO_3GEN_129",
+   "locale": "en-US",
+   "picture": "3.png",
+   "state": "same",
+   "differs": 0.07
+  },
+  {
+   "slot": "APP_IPAD_PRO_3GEN_129",
+   "locale": "en-US",
+   "picture": "4.png",
+   "state": "same",
+   "differs": 0.41
+  },
+  {
+   "slot": "APP_IPAD_PRO_3GEN_129",
+   "locale": "en-US",
+   "picture": "5.png",
+   "state": "same",
+   "differs": 0.07
+  },
+  {
+   "slot": "APP_IPAD_PRO_3GEN_129",
+   "locale": "en-US",
+   "picture": "6.png",
+   "state": "same",
+   "differs": 0.26
+  },
+  {
+   "slot": "APP_WATCH_SERIES_10",
+   "locale": "en-US",
+   "picture": "1.png",
+   "state": "new",
+   "differs": null
+  },
+  {
+   "slot": "APP_WATCH_SERIES_10",
+   "locale": "en-US",
+   "picture": "2.png",
+   "state": "new",
+   "differs": null
+  }
+ ]
+}
