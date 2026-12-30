@@ -2,9 +2,7 @@
 # No secrets, so a pull request can't reach any. The signed Mac build (suite `mac`) stays with the release build.
 name: qa
 on:
-  push:
-    branches: [main]
-    paths-ignore: ['docs/**', '**/*.md', '.claude/**']
+  # Started by hand for now. A push to main joins once the release work needs fewer of the account's five Mac jobs.
   pull_request:
     paths-ignore: ['docs/**', '**/*.md', '.claude/**']
   workflow_dispatch:
@@ -22,10 +20,10 @@ concurrency:
   cancel-in-progress: true
 jobs:
   qa:
-    uses: blaineam/ark/.github/workflows/apple-qa.yml@a6535d0a35d8f9f117231e903a30448f48dd0b64
+    uses: blaineam/ark/.github/workflows/apple-qa.yml@ac981a1d8f948470b8e4d3afe0110e85b0d68d86
     with:
       app: Mi Speaks
-      ark-ref: a6535d0a35d8f9f117231e903a30448f48dd0b64
+      ark-ref: ac981a1d8f948470b8e4d3afe0110e85b0d68d86
       suites: ${{ inputs.suites || '["unit","coverage","ui","ipad-ui","watch-ui","all-iphone"]' }}
       runner: ${{ inputs.runner || 'xcode-27' }}
       timeout: 180
