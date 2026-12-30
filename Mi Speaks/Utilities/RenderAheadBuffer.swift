@@ -445,15 +445,25 @@ final class RenderAheadBuffer: @unchecked Sendable {
         try? FileManager.default.removeItem(at: url)
     }
 
+    /// Delete every clip on disk now, without touching one rendered later.
+    ///
+    /// The deletion runs in the background, and rendering for the new document
+    /// starts at once. Listing the folder in the background too meant a slow
+    /// device could delete the clip it had just rendered, so the old files are
+    /// renamed first, here, and only renamed files are deleted. Whatever a
+    /// killed app left behind is renamed and deleted by the next purge.
     private func purgeDirectory() {
         let directory = self.directory
+        let manager = FileManager.default
+        guard let contents = try? manager.contentsOfDirectory(
+            at: directory, includingPropertiesForKeys: nil
+        ), !contents.isEmpty else { return }
+        let old = contents.compactMap { file -> URL? in
+            let aside = directory.appendingPathComponent("old-\(UUID().uuidString)")
+            return (try? manager.moveItem(at: file, to: aside)) == nil ? nil : aside
+        }
         DispatchQueue.global(qos: .utility).async {
-            guard let contents = try? FileManager.default.contentsOfDirectory(
-                at: directory, includingPropertiesForKeys: nil
-            ) else { return }
-            for file in contents {
-                try? FileManager.default.removeItem(at: file)
-            }
+            for file in old { try? FileManager.default.removeItem(at: file) }
         }
     }
 }
