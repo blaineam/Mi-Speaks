@@ -3,13 +3,15 @@
 <!-- Pulled from App Store Connect. Edit, then: rocket meta Mi Speaks -->
 
 ## name
-Mi Speaks
+Mi Speaks: Text to Speech
 
 ## subtitle
-Read aloud, even offline
+Listen to PDFs, books & pages
 
 ## description
-Mi Speaks reads your books, articles and documents aloud in voices that sound genuinely human — generated on your device. Studio Voices and system voices never send your text to the cloud.
+Listen to anything you would otherwise have to read. Open a PDF, paste an article or photograph a page, and Mi Speaks reads it aloud while each word lights up.
+
+Reading is free, with no time limit. The voices run on your device, so it works in airplane mode, and system voices and Studio Voices never send your text to the cloud.
 
 STUDIO VOICES — PREMIUM
 Twenty-eight neural voices, American and British, male and female. They run entirely on your iPhone: nothing you read is ever uploaded, and they work in airplane mode. Blend two voices together to make one of your own.
@@ -50,13 +52,13 @@ This uses Apple's Standard Terms of Use (EULA):
 https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
 
 ## keywords
-text to speech,read aloud,pdf reader,neural voice,audiobook,tts,natural,offline,dyslexia,listen
+read,aloud,reader,audiobook,tts,voice,natural,neural,offline,dyslexia,article,document,study,scan
 
 ## promotional_text
-Reading aloud is free, with no time limit. Premium, an in-app purchase, adds 28 on-device Studio Voices — try Yearly free for 7 days.
+Reading aloud is free, with no time limit. Premium, an in-app purchase, adds 28 on-device Studio Voices. Try Yearly free for 7 days.
 
 ## whats_new
-Security and stability: Studio voice packs are now verified after download and any damaged or incomplete voice is discarded instead of being used, and files and jobs handed to Mi Speaks from outside the app are checked more strictly.
+A new plans screen that shows what Premium gives you, with prices and terms always in view. Also fixes for purchases and read-aloud clips.
 
 ## marketing_url
 https://wemiller.com/apps/mi-speaks/

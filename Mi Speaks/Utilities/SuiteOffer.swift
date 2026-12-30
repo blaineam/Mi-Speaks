@@ -7,35 +7,38 @@ import Observation
 // Offering the plans to someone who really uses the app (owner, 2026-12-22): "Like the ask for review it should gauge user
 // engagement and present it if they are using the app enough." This replaces rule 4 of the 2026-12-19 discoverability note
 // ("no pop-ups"); its other rules stand.
-//   1. Earned: days of real use and finished work, never a launch count or a timer.
+//   1. Earned: the first offer follows the first finished result (2026-12-30; it used to wait for three days of use and five
+//      results, by when most people had decided). Later ones need days of real use and finished work. Never a launch count or a timer.
 //   2. Never to someone who paid, and never while it is unclear whether they did.
-//   3. Only at a calm moment the app names, after something was finished in this session, with nothing else on screen.
+//   3. Only at a calm moment the app names, once the result was seen and closed, in the same session, with nothing else on screen.
+//      It never covers the result, and it can be closed at once.
 //   4. Rare: three times in all, further apart each time. The plans stay in Settings for good.
 //   5. Never within a week of the App Store review request, in either direction.
 // `SuiteOfferPolicy` decides and is pure; `SuiteOfferCenter` waits for the calm moment. Both are tested.
 
-/// How much use earns an offer. The defaults are for a utility; `game` counts finished rounds, which come faster.
+/// How much use earns an offer: the first finished thing earns the first, `repeats` the later ones.
+/// The defaults are for a utility; `game` counts finished rounds, which come faster, so its repeats need more of them.
 public struct SuiteOfferRules: Equatable, Sendable {
     /// What has to pass before the next offer once the plans have been on screen.
     public struct Gap: Equatable, Sendable {
         public var days: Int, wins: Int
         public init(days: Int, wins: Int) { self.days = days; self.wins = wins }
     }
-    /// Different calendar days on which something was finished.
+    /// Different calendar days on which something was finished, before the first offer.
     public var daysOfUse: Int
-    /// Things finished in all: an export, a saved edit, a won round.
+    /// Things finished before the first offer: an export, a saved edit, a won round.
     public var wins: Int
     /// One entry for each repeat. When they run out, the app never offers again.
     public var repeats: [Gap]
     /// Quiet days between an offer and a review request.
     public var daysFromReview: Int
 
-    public init(daysOfUse: Int = 3, wins: Int = 5, repeats: [Gap] = [.init(days: 30, wins: 10), .init(days: 90, wins: 10)],
+    public init(daysOfUse: Int = 1, wins: Int = 1, repeats: [Gap] = [.init(days: 30, wins: 10), .init(days: 90, wins: 10)],
                 daysFromReview: Int = 7) {
         self.daysOfUse = max(1, daysOfUse); self.wins = max(1, wins); self.repeats = repeats; self.daysFromReview = max(0, daysFromReview)
     }
     public static let utility = SuiteOfferRules()
-    public static let game = SuiteOfferRules(wins: 10, repeats: [.init(days: 30, wins: 20), .init(days: 90, wins: 20)])
+    public static let game = SuiteOfferRules(repeats: [.init(days: 30, wins: 20), .init(days: 90, wins: 20)])
 }
 
 /// Whether this person already has the paid features.
@@ -127,7 +130,8 @@ public enum SuiteReviewRecord {
     public static func last(_ defaults: UserDefaults = .standard) -> Date? { keys.compactMap { defaults.object(forKey: $0) as? Date }.max() }
 }
 
-/// Holds one app's offer. The app reports finished work and names its calm moments; the center does the rest.
+/// Holds one app's offer, and its review request when it is given a `SuiteReviewAsk`. The app reports finished work and names its calm
+/// moments; the center does the rest.
 @MainActor @Observable
 public final class SuiteOfferCenter {
     /// Bound to the sheet by `.suiteOffer`.
@@ -136,12 +140,15 @@ public final class SuiteOfferCenter {
     @ObservationIgnored public var isEnabled = true
     /// The window the offer belongs in: the one used last. Fixed while the plans are up.
     public private(set) var host: UUID?
+    /// Goes up by one for each review request; `.suiteOffer` passes it on to the App Store.
+    public private(set) var reviewRequests = 0
 
     public let policy: SuiteOfferPolicy
     @ObservationIgnored private let ownership: @MainActor () async -> SuiteOwnership
     @ObservationIgnored private let plansLoad: @MainActor () async -> Bool
     @ObservationIgnored private let isBusy: @MainActor () -> Bool
     @ObservationIgnored private let settle: Duration
+    @ObservationIgnored private let review: SuiteReviewAsk?
     @ObservationIgnored private var finishedThisSession = false
     @ObservationIgnored private var pending: Task<Void, Never>?
 
@@ -150,39 +157,58 @@ public final class SuiteOfferCenter {
     ///   - plansLoad: whether the App Store has something to sell, so an empty sheet is never offered.
     ///   - isBusy: true while the app works or something else is on screen.
     ///   - settle: a beat for the closing screen to finish its animation.
-    public init(policy: SuiteOfferPolicy, settle: Duration = .milliseconds(800),
+    ///   - review: for an app that asks for no App Store review elsewhere.
+    public init(policy: SuiteOfferPolicy, settle: Duration = .milliseconds(800), review: SuiteReviewAsk? = nil,
                 ownership: @escaping @MainActor () async -> SuiteOwnership,
                 plansLoad: @escaping @MainActor () async -> Bool,
                 isBusy: @escaping @MainActor () -> Bool) {
-        self.policy = policy; self.settle = settle; self.ownership = ownership; self.plansLoad = plansLoad; self.isBusy = isBusy
+        self.policy = policy; self.settle = settle; self.review = review; self.ownership = ownership; self.plansLoad = plansLoad; self.isBusy = isBusy
     }
 
     /// A window with `.suiteOffer` came to the front.
-    func claim(_ id: UUID) { if !isPresented, host != id { host = id } }
+    func claim(_ id: UUID) {
+        if isEnabled { review?.recordLaunch() }
+        if !isPresented, host != id { host = id }
+    }
 
     /// Something the app is for was finished.
     public func finishedSomething() {
         guard isEnabled else { return }
         finishedThisSession = true
         policy.recordWin()
+        review?.recordSuccess()
     }
 
     /// The person is between things: back on the first screen, a result closed, a new document not yet started.
     @discardableResult
     public func calmMoment() -> Task<Void, Never>? {
-        guard isEnabled, finishedThisSession, !isPresented, pending == nil, policy.decision(.notPaid) == .show else { return nil }
+        guard isEnabled, finishedThisSession, !isPresented, pending == nil else { return nil }
+        let mayOffer = policy.decision(.notPaid) == .show
+        guard mayOffer || review?.decision == .ask else { return nil }
         let task = Task { [weak self] in
             guard let self else { return }
             defer { self.pending = nil }
-            guard self.policy.decision(await self.ownership()) == .show, await self.plansLoad() else { return }
-            try? await Task.sleep(for: self.settle)
-            // Asked last, because the person may have started something meanwhile.
-            guard !Task.isCancelled, self.isEnabled, !self.isPresented, !self.isBusy(), self.policy.decision(.notPaid) == .show else { return }
-            self.policy.recordOffer()
-            self.isPresented = true
+            let owns = await self.ownership()
+            if mayOffer, self.policy.decision(owns) == .show, await self.plansLoad() {
+                guard await self.isStillCalm(), self.policy.decision(.notPaid) == .show else { return }
+                self.policy.recordOffer()
+                self.isPresented = true
+                return
+            }
+            // Unknown means no App Store record, as in a download from elsewhere: there is no page to review.
+            guard owns != .unknown, let review = self.review, review.decision == .ask, self.policy.mayAskForReview,
+                  await self.isStillCalm() else { return }
+            review.recordAsk()
+            self.reviewRequests += 1
         }
         pending = task
         return task
+    }
+
+    /// Asked last, because the person may have started something meanwhile.
+    private func isStillCalm() async -> Bool {
+        try? await Task.sleep(for: settle)
+        return !Task.isCancelled && isEnabled && !isPresented && !isBusy()
     }
 
     /// The person began something: an offer still on its way is dropped.
@@ -260,10 +286,10 @@ extension SuiteOwnership {
 
 extension SuiteOfferCenter {
     /// The usual wiring: any of `productIDs` on sale, and a clear screen (`screenIsClear` for an app whose panel is always up).
-    public convenience init(policy: SuiteOfferPolicy, productIDs: [String], isBusy: (@MainActor () -> Bool)? = nil,
+    public convenience init(policy: SuiteOfferPolicy, productIDs: [String], review: SuiteReviewAsk? = nil, isBusy: (@MainActor () -> Bool)? = nil,
                             screenIsClear: (@MainActor () -> Bool)? = nil,
                             ownership: @escaping @MainActor () async -> SuiteOwnership) {
-        self.init(policy: policy, ownership: ownership,
+        self.init(policy: policy, review: review, ownership: ownership,
                   plansLoad: { ((try? await Product.products(for: productIDs)) ?? []).isEmpty == false },
                   isBusy: { isBusy?() == true || !(screenIsClear?() ?? SuiteScreen.isClear) })
     }
@@ -282,6 +308,9 @@ private struct SuiteOfferHost<Plans: View>: ViewModifier {
     #if os(macOS)
     @Environment(\.controlActiveState) private var focus
     #endif
+    #if os(iOS) || os(macOS) || os(visionOS)
+    @Environment(\.requestReview) private var requestReview
+    #endif
 
     func body(content: Content) -> some View {
         content
@@ -291,17 +320,97 @@ private struct SuiteOfferHost<Plans: View>: ViewModifier {
             #if os(macOS)
             .onChange(of: focus) { _, now in if now == .key { center.claim(id) } }
             #endif
+            #if os(iOS) || os(macOS) || os(visionOS)
+            .onChange(of: center.reviewRequests) { if center.host == id { requestReview() } }
+            #endif
     }
 }
 
 public extension View {
-    /// Presents the app's own plans sheet when `center` offers it. Apply once, on the root screen of a window; with several windows open,
+    /// Presents the app's own plans sheet when `center` offers it, and Apple's review prompt when it asks for one. Apply once, on the root screen of a window; with several windows open,
     /// only the one used last shows it.
     func suiteOffer<Plans: View>(_ center: SuiteOfferCenter, @ViewBuilder plans: @escaping () -> Plans) -> some View {
         modifier(SuiteOfferHost(center: center, plans: plans))
     }
 }
 #endif
+
+
+// The App Store review request, for an app that keeps no rating manager of its own. Give one to `SuiteOfferCenter` and the center asks at
+// the same calm moments it already knows, so the plans and the request can never land together.
+//   1. Everyone who qualifies is asked the same way, whether or not they paid. No question comes first and nothing is given for it.
+//   2. Only after something was finished in this session and its result was closed. Never at launch, over work, or after an error.
+//   3. Never within a week of the plans, in either direction (`SuiteOfferPolicy`), nor twice for one version.
+// Apple decides whether its prompt appears, at most three times a year, and never says which; what is kept here is that the app asked.
+// The gates and the stored keys are MillerKit's `RatingManager`, so an app can move from one to the other without starting over.
+
+/// How much use comes before a request.
+public struct SuiteReviewRules: Equatable, Sendable {
+    public var launches: Int
+    /// Days since the first launch.
+    public var days: Int
+    /// Things finished in all.
+    public var successes: Int
+    public var daysBetween: Int
+
+    public init(launches: Int = 10, days: Int = 7, successes: Int = 3, daysBetween: Int = 120) {
+        self.launches = max(1, launches); self.days = max(0, days); self.successes = max(1, successes); self.daysBetween = max(1, daysBetween)
+    }
+    public static let utility = SuiteReviewRules()
+    public static let game = SuiteReviewRules(launches: 5, days: 2, successes: 5)
+}
+
+@MainActor
+public final class SuiteReviewAsk {
+    public enum Decision: Equatable, Sendable { case ask, notEnoughUse, askedRecently, askedForThisVersion }
+
+    private enum Key {
+        static let launches = "millerkit.rating.launches", firstLaunch = "millerkit.rating.firstLaunchDate"
+        static let successes = "millerkit.rating.significantActions", lastVersion = "millerkit.rating.lastPromptedVersion"
+        static let lastAsk = "millerkit.rating.lastAttemptDate", asks = "millerkit.rating.attemptCount"
+    }
+
+    public let rules: SuiteReviewRules
+    private let defaults: UserDefaults
+    private let version: String
+    private let now: () -> Date
+    private var launchCounted = false
+
+    public init(rules: SuiteReviewRules = .utility, defaults: UserDefaults = .standard,
+                version: String = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "?",
+                now: @escaping () -> Date = { Date() }) {
+        self.rules = rules; self.defaults = defaults; self.version = version; self.now = now
+    }
+
+    /// Counts this launch once, however many windows open.
+    public func recordLaunch() {
+        guard !launchCounted else { return }
+        launchCounted = true
+        if defaults.object(forKey: Key.firstLaunch) == nil { defaults.set(now(), forKey: Key.firstLaunch) }
+        defaults.set(defaults.integer(forKey: Key.launches) + 1, forKey: Key.launches)
+    }
+
+    public func recordSuccess() { defaults.set(defaults.integer(forKey: Key.successes) + 1, forKey: Key.successes) }
+
+    /// Starts the wait. Called only together with the request itself.
+    public func recordAsk() {
+        defaults.set(now(), forKey: Key.lastAsk)
+        defaults.set(version, forKey: Key.lastVersion)
+        defaults.set(defaults.integer(forKey: Key.asks) + 1, forKey: Key.asks)
+    }
+
+    public var decision: Decision {
+        guard let first = defaults.object(forKey: Key.firstLaunch) as? Date, days(since: first) >= rules.days,
+              defaults.integer(forKey: Key.launches) >= rules.launches,
+              defaults.integer(forKey: Key.successes) >= rules.successes else { return .notEnoughUse }
+        if defaults.string(forKey: Key.lastVersion) == version { return .askedForThisVersion }
+        if let last = defaults.object(forKey: Key.lastAsk) as? Date, days(since: last) < rules.daysBetween { return .askedRecently }
+        return .ask
+    }
+
+    /// Whole days. A clock set back reads as "just now", never as long ago.
+    private func days(since past: Date) -> Int { Int(max(0, now().timeIntervalSince(past)) / 86_400) }
+}
 
 /// Where a nudge's progress is kept.
 public protocol SuiteNudgeStore: AnyObject, Sendable {

@@ -116,7 +116,7 @@ final class PickerAndExportUITests: MiSpeaksUITestCase {
     func testExportIsPremium() throws {
         launch()
         button("reader.export").tap()
-        assertExists(staticText(containing: "Mi Speaks Premium"), timeout: 15, "export opens the paywall for free users")
+        assertExists(paywall, timeout: 15, "export opens the paywall for free users")
     }
 
     /// Export renders the whole document to audio and hands it to the share

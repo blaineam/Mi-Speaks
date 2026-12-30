@@ -32,8 +32,11 @@ final class MiSpeaksEarlierBuyerTests: XCTestCase {
         XCTAssertEqual(MiSpeaksSuiteConfig.firstSuiteVersion, "2.1.2")
         XCTAssertGreaterThan(MiSpeaksSuiteConfig.firstSuiteBuild, 89)
         let info = Bundle.main.infoDictionary
-        XCTAssertEqual(info?["CFBundleShortVersionString"] as? String, MiSpeaksSuiteConfig.firstSuiteVersion)
-        XCTAssertEqual(Int(info?["CFBundleVersion"] as? String ?? ""), MiSpeaksSuiteConfig.firstSuiteBuild)
+        // 2.1.2 (90) was the first Suite release and is on sale; every build since is that one or later.
+        XCTAssertEqual(MiSpeaksSuiteConfig.firstSuiteBuild, 90)
+        let version = info?["CFBundleShortVersionString"] as? String ?? ""
+        XCTAssertNotEqual(version.compare(MiSpeaksSuiteConfig.firstSuiteVersion, options: .numeric), .orderedAscending, version)
+        XCTAssertGreaterThanOrEqual(Int(info?["CFBundleVersion"] as? String ?? "") ?? 0, MiSpeaksSuiteConfig.firstSuiteBuild)
     }
 
     // MARK: Ultimate Lifetime
@@ -59,5 +62,27 @@ final class MiSpeaksEarlierBuyerTests: XCTestCase {
         let ids = ["suite.monthly", "suite.yearly", "ultimate.monthly", "ultimate.yearly", "ultimate.lifetime"]
             .map { "com.blaineam.Mi_Speaks.suite.\($0)" }
         for id in ids { XCTAssertTrue(SuiteProductID.parse(id)?.belongs(to: MiSpeaksSuiteConfig.bundleID) ?? false, id) }
+    }
+}
+
+/// What the plans screen offers and what it holds back.
+final class MiSpeaksShowcaseTests: XCTestCase {
+
+    @MainActor
+    func testTheScreenFeaturesEveryPremiumProduct() {
+        XCTAssertEqual(Set(SuiteShowcaseContent.miSpeaks().featured), Set(MiSpeaksEarlierBuyer.ownProductIDs))
+    }
+
+    func testNobodyIsSoldWhatTheyHave() {
+        // Nothing bought: everything is on offer.
+        for tier: SuiteTier? in [nil, .suite, .ultimate] {
+            XCTAssertFalse(MiSpeaksShowcase.isOwned(tier: tier, hasPremium: false, suiteCovers: false))
+        }
+        // Premium of their own: the bundles stay on offer.
+        XCTAssertTrue(MiSpeaksShowcase.isOwned(tier: nil, hasPremium: true, suiteCovers: false))
+        XCTAssertFalse(MiSpeaksShowcase.isOwned(tier: .suite, hasPremium: true, suiteCovers: false))
+        // A Suite member: only Ultimate is left.
+        XCTAssertTrue(MiSpeaksShowcase.isOwned(tier: .suite, hasPremium: true, suiteCovers: true))
+        XCTAssertFalse(MiSpeaksShowcase.isOwned(tier: .ultimate, hasPremium: true, suiteCovers: true))
     }
 }

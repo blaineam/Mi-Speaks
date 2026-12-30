@@ -3,7 +3,7 @@
 //  Mi Speaks
 //
 //  Shows Premium on its own, rarely, to someone who keeps listening and has bought nothing. The rule is the one the
-//  owner's other apps use (SuiteOffer.swift, a copy): five listens of three minutes or more on three different days,
+//  owner's other apps use (SuiteOffer.swift, a copy): the first listen of three minutes or more earns the first offer,
 //  three offers in all, weeks apart, a quiet week around a review request, and never when the App Store cannot say
 //  whether this person paid. The only moment it may appear is after the library is closed with nothing being read,
 //  or when the app comes back to the front after a listen has ended.

@@ -5,13 +5,15 @@
      source-hashes: name=a11661eee5c8 subtitle=d085bc57ef37 description=9a3377bdf80b keywords=06bf0b8ff9ee promotional_text=ed5db0960b91 whats_new=168c72bbfb27 -->
 
 ## name
-Mi Speaks
+Mi Speaks：文字转语音
 
 ## subtitle
-朗读文字，离线也行
+把 PDF、书籍和文章读给你听
 
 ## description
-Mi Speaks 用听起来如同真人的语音，为你朗读书籍、文章和文档 —— 录音室级语音和系统语音均在设备上生成，绝不会把你的文本上传云端。
+凡是需要用眼睛读的，现在都可以用耳朵听。打开 PDF、粘贴文章，或拍下一页书，Mi Speaks 就会为你朗读，读到哪个词，哪个词就亮起来。
+
+朗读免费，不限时长。语音在你的设备上运行，所以飞行模式下也能用。系统语音和 Studio Voices 绝不会把你的文字发送到云端。
 
 录音室级语音（高级版）
 28 种神经网络语音，涵盖美式与英式、男声与女声，完全在你的 iPhone 上运行：你阅读的内容永不上传，飞行模式下也能照常使用。还可将两种语音融合，调出专属于你的声音。
@@ -52,13 +54,13 @@ ELEVENLABS 音色 —— PREMIUM，可选功能
 https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
 
 ## keywords
-文字转语音,朗读,语音朗读,pdf阅读,有声书,tts,听书,自然人声,离线,阅读器,文档朗读,听文章
+朗读,听书,有声书,阅读器,tts,人声,自然,神经网络,离线,阅读障碍,文档,学习,扫描,大声读,读书,听读,念书,电子书,跟读,拍照,论文,课文,网页,朗诵,念出来,识字,有声读物,播放
 
 ## promotional_text
-朗读功能免费，没有时间限制。高级版（App 内购买）增加 28 款在设备本地运行的录音室级语音，年度订阅可免费试用 7 天。
+朗读免费，不限时长。Premium 为 App 内购买，增加 28 种在设备上运行的 Studio Voices。年度方案可免费试用 7 天。
 
 ## whats_new
-安全与稳定性：Studio 语音包现在会在下载后进行校验，损坏或不完整的语音会被丢弃而不会被使用；从应用外部交给 Mi Speaks 的文件和任务也会受到更严格的检查。
+全新的订阅方案页面，直观展示高级版内容，价格与条款始终可见。同时修复了购买和朗读音频的问题。
 
 ## marketing_url
 https://wemiller.com/apps/mi-speaks/

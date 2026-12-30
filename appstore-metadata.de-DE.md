@@ -5,13 +5,15 @@
      source-hashes: name=a11661eee5c8 subtitle=d085bc57ef37 description=9a3377bdf80b keywords=06bf0b8ff9ee promotional_text=ed5db0960b91 whats_new=168c72bbfb27 -->
 
 ## name
-Mi Speaks
+Mi Speaks: Texte vorlesen
 
 ## subtitle
-Vorlesen, auch offline
+PDFs, Bücher & Seiten anhören
 
 ## description
-Mi Speaks liest dir Bücher, Artikel und Dokumente in Stimmen vor, die wirklich menschlich klingen — erzeugt auf deinem Gerät. Studio-Stimmen und Systemstimmen senden deinen Text nie in die Cloud.
+Hör dir an, was du sonst lesen müsstest. Öffne ein PDF, füge einen Artikel ein oder fotografiere eine Seite. Mi Speaks liest dir den Text vor, und jedes Wort leuchtet dabei auf.
+
+Das Vorlesen ist kostenlos, ohne Zeitlimit. Die Stimmen laufen auf deinem Gerät, also auch im Flugmodus. Systemstimmen und Studio Voices senden deinen Text nie in die Cloud.
 
 STUDIO-STIMMEN — PREMIUM
 Achtundzwanzig neuronale Stimmen, amerikanisch und britisch, männlich und weiblich. Sie laufen komplett auf deinem iPhone: Nichts, was du liest, wird jemals hochgeladen, und sie funktionieren auch im Flugmodus. Mische zwei Stimmen zu deiner eigenen.
@@ -52,13 +54,13 @@ Dies verwendet Apples Standard-Nutzungsbedingungen (EULA):
 https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
 
 ## keywords
-Vorlesen,Text zu Sprache,Sprachausgabe,PDF vorlesen,Hörbuch,Vorleser,Stimme,offline,Legasthenie
+sprachausgabe,hörbuch,tts,text,sprache,stimme,vorleser,artikel,dokument,legasthenie,lernen,offline
 
 ## promotional_text
-Vorlesen ist kostenlos, ohne Zeitlimit. Premium, ein In-App-Kauf, bringt 28 Studio-Stimmen auf dem Gerät — das Jahresabo 7 Tage gratis testen.
+Vorlesen ist kostenlos, ohne Zeitlimit. Premium, ein In-App-Kauf, bringt 28 Studio Voices direkt auf dein Gerät. Das Jahresabo kannst du 7 Tage kostenlos testen.
 
 ## whats_new
-Sicherheit und Stabilität: Studio-Stimmenpakete werden nach dem Download jetzt überprüft, und beschädigte oder unvollständige Stimmen werden verworfen, statt verwendet zu werden. Dateien und Aufträge, die von außerhalb an Mi Speaks übergeben werden, werden strenger geprüft.
+Eine neue Abo-Übersicht zeigt, was Premium bietet, mit Preisen und Bedingungen stets im Blick. Außerdem Fehlerbehebungen bei Käufen und Vorlese-Clips.
 
 ## marketing_url
 https://wemiller.com/apps/mi-speaks/

@@ -83,9 +83,9 @@ final class LibraryUITests: MiSpeaksUITestCase {
         openLibrary()
         assertWait(freeSlots, "label BEGINSWITH %@", "Your free library is full")
         button("library.new").tap()
-        assertExists(staticText(containing: "Mi Speaks Premium"), timeout: 15,
+        assertExists(paywall, timeout: 15,
                      "the paywall opens instead of a fourth speech")
-        dismissSheet()
+        dismissSheet(doneButton: button("SuiteShowcaseClose"))
         assertExists(app.navigationBars["Library"], "back in the library")
         XCTAssertEqual(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'library.row.'")).count, 3,
                        "nothing was added")
@@ -105,7 +105,7 @@ final class LibraryUITests: MiSpeaksUITestCase {
         launch()
         openLibrary()
         freeSlots.tap()
-        assertExists(staticText(containing: "Mi Speaks Premium"), timeout: 15)
+        assertExists(paywall, timeout: 15)
     }
 
     func testContextMenuRemovesPreparedAudio() throws {

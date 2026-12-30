@@ -5,13 +5,15 @@
      source-hashes: name=a11661eee5c8 subtitle=d085bc57ef37 description=9a3377bdf80b keywords=06bf0b8ff9ee promotional_text=ed5db0960b91 whats_new=168c72bbfb27 -->
 
 ## name
-Mi Speaks
+Mi Speaks : Synthèse vocale
 
 ## subtitle
-Lecture audio, même hors ligne
+Écoutez PDF, livres et pages
 
 ## description
-Mi Speaks lit à voix haute vos livres, vos articles et vos documents, avec des voix d'un naturel saisissant — générées sur votre appareil. Les Voix Studio et les voix système n'envoient jamais votre texte dans le cloud.
+Écoutez tout ce que vous auriez dû lire. Ouvrez un PDF, collez un article ou photographiez une page : Mi Speaks lit le texte à voix haute et chaque mot s’illumine au passage.
+
+La lecture est gratuite, sans limite de temps. Les voix fonctionnent sur votre appareil, donc même en mode avion. Les voix système et les Studio Voices n’envoient jamais votre texte dans le cloud.
 
 VOIX STUDIO — PREMIUM
 Vingt-huit voix neuronales, américaines et britanniques, masculines et féminines. Elles fonctionnent entièrement sur votre iPhone : rien de ce que vous lisez n'est envoyé en ligne, et tout marche en mode avion. Mélangez deux voix pour en créer une bien à vous.
@@ -52,13 +54,13 @@ Utilise les Conditions d'utilisation standard d'Apple (CLUF) :
 https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
 
 ## keywords
-synthèse vocale,lire à voix haute,lecteur pdf,voix naturelle,livre audio,hors ligne,dyslexie,écouter
+lire,voix haute,lecture,lecteur,audio,texte,tts,naturelle,neuronale,hors ligne,dyslexie,article,scan
 
 ## promotional_text
-La lecture à voix haute est gratuite, sans limite. Premium, un achat intégré, ajoute 28 voix Studio sur l'appareil — abonnement annuel avec 7 jours d'essai gratuit.
+La lecture à voix haute est gratuite, sans limite de temps. Premium, un achat intégré, ajoute 28 Studio Voices sur l’appareil. Offre annuelle : 7 jours d’essai gratuit.
 
 ## whats_new
-Sécurité et stabilité : les packs de voix Studio sont désormais vérifiés après le téléchargement, et toute voix endommagée ou incomplète est écartée au lieu d’être utilisée. Les fichiers et les tâches transmis à Mi Speaks depuis l’extérieur de l’app sont contrôlés plus strictement.
+Un nouvel écran des offres montre ce qu’apporte Premium, avec les prix et conditions toujours visibles. Corrections également pour les achats et les extraits audio de lecture.
 
 ## marketing_url
 https://wemiller.com/apps/mi-speaks/

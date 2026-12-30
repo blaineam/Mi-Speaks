@@ -102,6 +102,9 @@ class MiSpeaksUITestCase: XCTestCase {
         app.staticTexts[identifier].firstMatch
     }
 
+    /// The headline of the plans screen.
+    var paywall: XCUIElement { app.descendants(matching: .any)["SuiteShowcaseHeadline"].firstMatch }
+
     /// A static text whose label contains `fragment`.
     func staticText(containing fragment: String) -> XCUIElement {
         app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", fragment)).firstMatch

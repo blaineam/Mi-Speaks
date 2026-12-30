@@ -2,7 +2,18 @@
 
 All notable changes to Mi Speaks are documented here.
 
-## [2.1.2] — Unreleased
+## [2.1.3] — Unreleased
+
+### Changed
+
+- A new plans screen. It shows what Premium gives you as pictures, with the
+  price, trial and renewal terms from the App Store always in view, and Miller
+  Suite and Ultimate on the same screen.
+- The first listen of three minutes or more earns the first Premium offer, after
+  it ends. Repeats are as before: weeks apart, three in all, never to anyone who
+  paid.
+
+## [2.1.2] - 2026-12-26
 
 ### Added
 

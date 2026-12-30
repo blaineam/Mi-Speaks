@@ -148,9 +148,9 @@ final class SpeedMenuUITests: MiSpeaksUITestCase {
         assertExists(half, "the speed menu lists its speeds")
         XCTAssertTrue(app.buttons["Turbo (1.25x)"].exists)
         choose(half)
-        assertExists(staticText(containing: "Mi Speaks Premium"), timeout: 15, "a premium speed opens the paywall")
-        dismissSheet()
-        assertGone(staticText(containing: "Mi Speaks Premium"))
+        assertExists(paywall, timeout: 15, "a premium speed opens the paywall")
+        dismissSheet(doneButton: button("SuiteShowcaseClose"))
+        assertGone(paywall)
         XCTAssertEqual(button("reader.speedMenu").value as? String, "1x", "the speed did not change")
     }
 

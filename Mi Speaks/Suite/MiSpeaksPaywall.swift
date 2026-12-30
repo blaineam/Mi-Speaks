@@ -2,114 +2,57 @@
 //  MiSpeaksPaywall.swift
 //  Mi Speaks
 //
-//  Mi Speaks' face of the Miller Suite: the themed paywall sheet and the row
-//  shown in PremiumView. Prices never appear here; StoreKit supplies them.
-//  The features listed are the existing Premium benefits; nothing new is gated.
+//  The plans screen: Premium (monthly, yearly, lifetime), Miller Suite and Ultimate on the shared showcase paywall
+//  (what it shows is in MiSpeaksPaywallContent.swift), and the Miller Suite row for someone who already has Premium.
+//  Prices never appear here; StoreKit supplies them.
 //
 
 import SwiftUI
 import MillerSuite
 
-enum MiSpeaksPaywall {
-    /// Derived from Mi Speaks' look: the pink-magenta AccentColor (#FF49F0, hue about 306 degrees) over deep
-    /// plum surfaces. Every colour sits outside hue 32-68 (no yellow, gold or amber).
-    static let theme = SuiteTheme(
-        background: ["#12071A", "#2A1140"],
-        surface: "#301544",
-        surfaceStroke: "#522A6E",
-        accent: ["#FF49F0", "#A855FF"],
-        textPrimary: "#FBF1FF",
-        textSecondary: "#CDB4DC",
-        onAccent: "#1A0720",
-        cornerRadius: 20,
-        surfaceStyle: .glass,
-        motion: .full,
-        haptics: true,
-        titleDesign: .rounded,
-        bodyDesign: .standard)
-
-    @MainActor
-    static var content: SuitePaywallContent {
-        SuitePaywallContent(
-            appName: "Mi Speaks",
-            headline: String(localized: "Mi Speaks, with Premium switched on"),
-            covers: String(localized: "Included in Ultimate and Miller Suite"),
-            features: [
-                .init(title: String(localized: "Unlimited library"),
-                      detail: String(localized: "Keep every book, article and document, each with its own place marked."),
-                      symbol: "books.vertical.fill"),
-                .init(title: String(localized: "On all your devices"),
-                      detail: String(localized: "Your library and reading position follow you to iPad and Apple Watch."),
-                      symbol: "icloud.fill"),
-                .init(title: String(localized: "Export to audio"),
-                      detail: String(localized: "Turn anything into an audio file you can keep — rendered on device, always offline."),
-                      symbol: "waveform"),
-                .init(title: String(localized: "Every playback speed"),
-                      detail: String(localized: "From 0.5× for dense material up to Turbo when you're skimming."),
-                      symbol: "bolt.fill"),
-            ],
-            hero: AnyViewBox(MiSpeaksPaywallHero()),
-            termsURL: MiSpeaksSuiteConfig.termsURL,
-            privacyURL: MiSpeaksSuiteConfig.privacyURL)
-    }
-}
-
-/// A simple hero: the app mark on a soft magenta glow with sound rings around it.
-struct MiSpeaksPaywallHero: View {
-    var body: some View {
-        GeometryReader { geo in
-            let size = min(geo.size.width, geo.size.height)
-            ZStack {
-                RadialGradient(colors: [Color(red: 1, green: 0.286, blue: 0.941).opacity(0.5),
-                                        Color(red: 0.16, green: 0.07, blue: 0.25).opacity(0)],
-                               center: .center, startRadius: 4, endRadius: size * 0.75)
-                ForEach(0..<3, id: \.self) { ring in
-                    Circle()
-                        .strokeBorder(.white.opacity(0.16 - Double(ring) * 0.04), lineWidth: 1)
-                        .frame(width: size * (0.58 + CGFloat(ring) * 0.16), height: size * (0.58 + CGFloat(ring) * 0.16))
-                }
-                Group {
-                    if let logo = UIImage(named: "Logo.png") {
-                        Image(uiImage: logo).resizable().scaledToFit()
-                    } else {
-                        Image(systemName: "waveform").resizable().scaledToFit().padding(size * 0.08)
-                            .foregroundStyle(.white)
-                    }
-                }
-                .frame(width: size * 0.4, height: size * 0.4)
-                .clipShape(RoundedRectangle(cornerRadius: size * 0.09, style: .continuous))
-                .shadow(color: .black.opacity(0.35), radius: 12, y: 6)
-            }
-            .frame(width: geo.size.width, height: geo.size.height)
-        }
-        .accessibilityHidden(true)
-    }
-}
-
-/// The themed paywall as a sheet. Purchases refresh the Suite answer and Premium, then close it.
+/// The showcase paywall with Mi Speaks' purchases. A purchase or restore re-reads the Suite answer and Premium.
 @MainActor
-struct MiSpeaksPaywallSheet: View {
-    @State private var model = SuitePaywallModel(bundleID: MiSpeaksSuiteConfig.bundleID, family: .utility,
-                                                 lifetimeProductID: MiSpeaksSuiteConfig.lifetimeProductID)
-    @EnvironmentObject private var entitlementManager: EntitlementManager
-    @Environment(\.dismiss) private var dismiss
+struct MiSpeaksShowcase: View {
+    /// Nil closes the screen after a purchase.
+    private let onBought: (@MainActor (String) -> Void)?
+    @State private var store: SuiteModelShowcaseStore
 
-    init() {
+    init(onBought: (@MainActor (String) -> Void)? = nil) {
         #if CAPTURE_STOREKIT
         // Capture rig only (never set in a shipping build): serves product prices from a local StoreKit test file.
         SuiteCaptureStoreKit.start(path: ProcessInfo.processInfo.environment["SUITE_STOREKIT"] ?? "")
         #endif
+        self.onBought = onBought
+        _store = State(initialValue: Self.makeStore())
+    }
+
+    static func makeStore() -> SuiteModelShowcaseStore {
+        let model = SuitePaywallModel(bundleID: MiSpeaksSuiteConfig.bundleID, family: .utility,
+                                      lifetimeProductID: MiSpeaksSuiteConfig.lifetimeProductID,
+                                      ownSubscriptionIDs: MiSpeaksSuiteConfig.ownSubscriptionIDs)
+        model.onPurchased = { await MiSpeaksSuite.shared.purchased() }
+        return SuiteModelShowcaseStore(model: model) { _, tier in
+            isOwned(tier: tier, hasPremium: EntitlementManager.userDefaults.bool(forKey: "hasPremium"),
+                    suiteCovers: MiSpeaksSuite.cachedCovers)
+        }
+    }
+
+    /// Nobody is sold what they have: Premium's own plans once Premium is on, the Suite's once it covers this app.
+    /// Ultimate stays on offer to a Suite member.
+    nonisolated static func isOwned(tier: SuiteTier?, hasPremium: Bool, suiteCovers: Bool) -> Bool {
+        guard let tier else { return hasPremium }
+        return tier == .suite && suiteCovers
     }
 
     var body: some View {
-        SuitePaywallView(model: model, content: MiSpeaksPaywall.content, theme: MiSpeaksPaywall.theme)
-            .task {
-                model.onPurchased = {
-                    await MiSpeaksSuite.shared.purchased()
-                    if entitlementManager.hasPremium { dismiss() }
-                }
-            }
+        SuiteShowcaseView(store: store, content: .miSpeaks(), style: .miSpeaks, onBought: onBought)
     }
+}
+
+/// The paywall as a sheet of its own.
+@MainActor
+struct MiSpeaksPaywallSheet: View {
+    var body: some View { MiSpeaksShowcase() }
 }
 
 /// The "Miller Suite" row in PremiumView: opens the paywall, or shows the status and a manage link

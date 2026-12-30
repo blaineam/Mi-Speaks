@@ -5,13 +5,15 @@
      source-hashes: name=a11661eee5c8 subtitle=d085bc57ef37 description=9a3377bdf80b keywords=06bf0b8ff9ee promotional_text=ed5db0960b91 whats_new=168c72bbfb27 -->
 
 ## name
-Mi Speaks
+Mi Speaks: Sintesi Vocale
 
 ## subtitle
-Lettura vocale, anche offline
+Ascolta PDF, libri e pagine
 
 ## description
-Mi Speaks legge ad alta voce libri, articoli e documenti con voci dal suono autenticamente umano, generate sul tuo dispositivo. Le Voci Studio e quelle di sistema non inviano mai il tuo testo al cloud.
+Ascolta tutto quello che altrimenti dovresti leggere. Apri un PDF, incolla un articolo o fotografa una pagina: Mi Speaks legge ad alta voce mentre ogni parola si illumina.
+
+La lettura è gratis, senza limiti di tempo. Le voci funzionano sul tuo dispositivo, quindi anche in modalità aereo, e le voci di sistema e le Studio Voices non inviano mai il tuo testo al cloud.
 
 VOCI STUDIO — PREMIUM
 Ventotto voci neurali, americane e britanniche, maschili e femminili. Funzionano interamente sul tuo iPhone: nulla di ciò che leggi viene mai caricato online e tutto funziona anche in modalità aereo. Combina due voci per crearne una tutta tua.
@@ -52,13 +54,13 @@ Utilizza i Termini di utilizzo standard di Apple (EULA):
 https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
 
 ## keywords
-sintesi vocale,leggi ad alta voce,lettore pdf,voce naturale,audiolibro,tts,offline,dislessia,ascolta
+leggi,alta voce,lettore,audiolibro,tts,lettura,naturale,neurale,offline,dislessia,articoli,studio
 
 ## promotional_text
-La lettura ad alta voce è gratis, senza limiti di tempo. Premium, un acquisto in-app, aggiunge 28 voci Studio sul dispositivo: prova gratis il piano annuale per 7 giorni.
+La lettura ad alta voce è gratis, senza limiti di tempo. Premium, acquisto in-app, aggiunge 28 Studio Voices sul dispositivo. Prova l'annuale gratis per 7 giorni.
 
 ## whats_new
-Sicurezza e stabilità: i pacchetti di voci Studio vengono ora verificati dopo il download e qualsiasi voce danneggiata o incompleta viene scartata invece di essere usata. I file e i lavori passati a Mi Speaks dall’esterno dell’app vengono controllati con più rigore.
+Una nuova schermata dei piani mostra cosa offre Premium, con prezzi e condizioni sempre in vista. Inoltre correzioni per gli acquisti e le clip di lettura.
 
 ## marketing_url
 https://wemiller.com/apps/mi-speaks/
