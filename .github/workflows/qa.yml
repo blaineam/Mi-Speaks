@@ -27,3 +27,4 @@ jobs:
       suites: ${{ inputs.suites || '["unit","coverage","ui","ipad-ui","watch-ui","all-iphone"]' }}
       runner: ${{ inputs.runner || 'xcode-27' }}
       timeout: 180
+      max-parallel: 1   # one of the account's five Mac jobs, so other apps' builds aren't held up
