@@ -72,7 +72,7 @@ final class PDFBookUITests: MiSpeaksUITestCase {
         book.press(forDuration: 1.2)
         let remove = app.buttons["Remove PDF"]
         assertExists(remove)
-        remove.tap()
+        choose(remove)
         assertExists(staticText(containing: "Remove the PDF?"))
         app.buttons["Remove"].tap()
         assertWait(book, "NOT (label CONTAINS %@)", "PDF", "the PDF is gone; the text is kept")

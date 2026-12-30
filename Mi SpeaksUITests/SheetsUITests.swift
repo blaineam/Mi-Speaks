@@ -160,12 +160,12 @@ final class VoicePickerUITests: MiSpeaksUITestCase {
         // The row's own switch: a tap on the row centre lands on its label,
         // which does not flip a List toggle on iOS 27.
         let knob = toggle.switches.firstMatch
-        knob.tap()
+        flip(knob, of: toggle, to: "1")
         assertGone(footer, "the locale note goes")
         assertWait(toggle, "value == '1'")
         // The list is lazy, so its row count says nothing; the captions do.
         assertWait(voiceRows.firstMatch, "label MATCHES %@", ".*[a-z]{2,3}-[A-Z]{2}.*", "every row names its language")
-        knob.tap()
+        flip(knob, of: toggle, to: "0")
         assertExists(footer)
     }
 
