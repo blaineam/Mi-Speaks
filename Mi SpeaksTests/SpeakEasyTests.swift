@@ -23,6 +23,29 @@ final class SpeakEasyTests: XCTestCase {
         speakEasy = nil
     }
 
+    // MARK: - Listening time
+
+    /// A long read is one listen, however many sentences the synthesizer splits it into.
+    func testListenClockTimesOneListenAcrossRepeatedStarts() {
+        var clock = ListenClock()
+        let start = Date(timeIntervalSince1970: 1_000)
+        XCTAssertNil(clock.update(speaking: true, at: start))
+        XCTAssertNil(clock.update(speaking: true, at: start.addingTimeInterval(8)))
+        XCTAssertNil(clock.update(speaking: true, at: start.addingTimeInterval(170)))
+        XCTAssertEqual(clock.update(speaking: false, at: start.addingTimeInterval(200)), 200)
+    }
+
+    func testListenClockReportsAListenOnceAndStartsAfresh() {
+        var clock = ListenClock()
+        let start = Date(timeIntervalSince1970: 1_000)
+        XCTAssertNil(clock.update(speaking: false, at: start))
+        _ = clock.update(speaking: true, at: start)
+        XCTAssertEqual(clock.update(speaking: false, at: start.addingTimeInterval(5)), 5)
+        XCTAssertNil(clock.update(speaking: false, at: start.addingTimeInterval(500)))
+        _ = clock.update(speaking: true, at: start.addingTimeInterval(600))
+        XCTAssertEqual(clock.update(speaking: false, at: start.addingTimeInterval(601)), 1)
+    }
+
     // MARK: - SentenceSegment Tests
 
     func testSentenceSegmentEquality() {

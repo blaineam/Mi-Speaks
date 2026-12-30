@@ -59,13 +59,24 @@ internal final class SpeakEasy: NSObject, ObservableObject {
             UserDefaults.standard.set(newValue, forKey: "MiSpeaks_CumulativeListeningTime")
         }
     }
-    private var hasTriggeredRatingForListening: Bool {
-        get {
-            return UserDefaults.standard.bool(forKey: "MiSpeaks_HasTriggeredRatingForListening")
+    /// One listen, from the first word until reading stops or pauses, whichever voice reads it.
+    private var listen = ListenClock()
+
+    /// Counts a real listen, paid or free, then asks everyone for a review the same way: only once reading has
+    /// ended with the app on screen, never on a pause and never near the plans offer.
+    private func listeningChanged() {
+        #if !targetEnvironment(appExtension)
+        guard let seconds = listen.update(speaking: isSpeaking), seconds >= PlansOffer.listen else { return }
+        AppStoreRatingManager.shared.incrementSignificantActionCount()
+        PlansOffer.listened(for: seconds)
+        // The engines set isSpeaking and isPaused one after the other, so look again once both are settled.
+        Task { @MainActor [weak self] in
+            guard let self, !self.isSpeaking, !self.isPaused,
+                  UIApplication.shared.applicationState == .active,
+                  PlansOffer.center.policy.mayAskForReview else { return }
+            AppStoreRatingManager.shared.requestReviewIfAppropriate()
         }
-        set {
-            UserDefaults.standard.set(newValue, forKey: "MiSpeaks_HasTriggeredRatingForListening")
-        }
+        #endif
     }
     
     // Sentence-based lazy loading
@@ -165,7 +176,7 @@ internal final class SpeakEasy: NSObject, ObservableObject {
     @Published private(set) var cachedVoiceNames: [String] = []
     // Cache default voice to avoid creating new instances repeatedly
     private var defaultVoice: AVSpeechSynthesisVoice?
-    @Published var isSpeaking: Bool = false
+    @Published var isSpeaking: Bool = false { didSet { listeningChanged() } }
     @Published var isPaused: Bool = false
     @Published var isStopping: Bool = false
     @Published var isShowingSpeakingErrorAlert: Bool = false
@@ -1694,20 +1705,8 @@ extension SpeakEasy: @preconcurrency AVSpeechSynthesizerDelegate {
 
         // Add to cumulative time
         cumulativeListeningTime += sessionDuration
-        PlansOffer.listened(for: sessionDuration)
 
         print("📊 MiSpeaks: Session duration: \(Int(sessionDuration))s, Cumulative: \(Int(cumulativeListeningTime))s")
-
-        // Check if we should trigger rating (premium users who've listened 5+ minutes)
-        if !hasTriggeredRatingForListening && cumulativeListeningTime >= 300 {
-            // Check if user has premium
-            if EntitlementManager.userDefaults.bool(forKey: "hasPremium") {
-                AppStoreRatingManager.shared.incrementSignificantActionCount()
-                AppStoreRatingManager.shared.requestReviewIfAppropriate()
-                hasTriggeredRatingForListening = true
-                print("⭐️ MiSpeaks: Triggered rating for 5+ minutes of premium listening")
-            }
-        }
         #endif
     }
     

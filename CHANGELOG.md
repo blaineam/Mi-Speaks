@@ -25,6 +25,14 @@ All notable changes to Mi Speaks are documented here.
 - Everyone who bought Premium keeps it. Mi Speaks was always a free download, so
   no one gains or loses Premium because of the version they first installed.
 
+### Fixed
+
+- The App Store review request can now appear. It needed three finished listens
+  but only ever counted one, and only for Premium users. Everyone who keeps
+  listening is now asked the same way, after reading ends.
+- The Premium offer counts a whole listen. It measured each spoken sentence on
+  its own, and Studio voices not at all, so it could not appear.
+
 ## [2.1.1] — 2026-12-09
 
 ### Security

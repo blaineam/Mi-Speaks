@@ -36,6 +36,23 @@ enum PlansOffer {
     }
 }
 
+/// Times one listen from start to end. Reading is spoken sentence by sentence, so the synthesizer's own start and
+/// finish calls describe a sentence of a few seconds, and Studio voices never make them; the speaking state is the
+/// one thing every voice drives.
+struct ListenClock {
+    private var startedAt: Date?
+
+    /// The length of the listen that just ended, or nil while one is starting, under way or not happening.
+    mutating func update(speaking: Bool, at now: Date = Date()) -> TimeInterval? {
+        if speaking {
+            if startedAt == nil { startedAt = now }
+            return nil
+        }
+        defer { startedAt = nil }
+        return startedAt.map { now.timeIntervalSince($0) }
+    }
+}
+
 /// On the reader: names the calm moments and shows Premium when it is offered.
 struct PlansOfferHost: ViewModifier {
     let libraryIsOpen: Bool
