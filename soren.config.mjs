@@ -35,13 +35,16 @@ function dedicatedSimulator(name, deviceType, platform = 'iOS') {
       const hit = devs.find((d) => d.name === name && d.isAvailable);
       if (hit) return `platform=${platform} Simulator,id=${hit.udid}`;
     }
-    const runtime = list('runtimes').runtimes
+    // Newest runtime first, then the next one: some runtimes serve a single device model only (27.2 comes in two, one just
+    // for the newest iPhone), and creating any other device on those fails.
+    const runtimes = list('runtimes').runtimes
       .filter((r) => r.platform === platform && r.isAvailable)
-      .sort((x, y) => x.version.localeCompare(y.version, undefined, { numeric: true }))
-      .pop();
-    if (runtime) {
-      const udid = execFileSync('xcrun', ['simctl', 'create', name, deviceType, runtime.identifier], { encoding: 'utf8' }).trim();
-      return `platform=${platform} Simulator,id=${udid}`;
+      .sort((x, y) => y.version.localeCompare(x.version, undefined, { numeric: true }));
+    for (const runtime of runtimes) {
+      try {
+        const udid = execFileSync('xcrun', ['simctl', 'create', name, deviceType, runtime.identifier], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+        return `platform=${platform} Simulator,id=${udid}`;
+      } catch { /* this runtime can't host the device: try the next */ }
     }
   } catch { /* no simctl on this host — fall through */ }
   return null;
