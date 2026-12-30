@@ -257,30 +257,33 @@ final class PurchaseManagerStoreKitTests: XCTestCase {
 
     func testAskToBuyDeclinedGrantsNothing() async throws {
         let session = try XCTUnwrap(self.session)
-        try await offMain { session.askToBuyEnabled = true }
 
-        try await buy(Self.yearly)
-        let pending = try await offMain {
-            session.allTransactions().first(where: { $0.pendingAskToBuyConfirmation })?.identifier
+        // StoreKit testing sometimes contradicts itself here: the session
+        // records the declined purchase as failed while currentEntitlements
+        // lists it as owned for good (GitHub's Macs, 2026-12-30: every other
+        // one of 8 runs in a row). No app could tell that from a purchase, so
+        // only then ask again; anything else is judged at the first attempt.
+        for attempt in 1...3 {
+            try await offMain { session.askToBuyEnabled = true }
+            try await buy(Self.yearly)
+            let pending = try await offMain {
+                session.allTransactions().first(where: { $0.pendingAskToBuyConfirmation })?.identifier
+            }
+            let pendingID = try XCTUnwrap(pending, "StoreKit recorded no pending Ask to Buy transaction")
+            try await offMain { try session.declineAskToBuyTransaction(identifier: pendingID) }
+            await waitForStoreKit(toReport: [], timeout: .seconds(5))
+
+            let recordedAsFailed = try await offMain {
+                session.allTransactions().allSatisfy { $0.state == .failed }
+            }
+            XCTAssertTrue(recordedAsFailed, "the session recorded the decline")
+            let live = await Self.liveEntitlements()
+            if live.isEmpty || attempt == 3 { break }
+            try await offMain { session.clearTransactions() }
+            await waitForStoreKit(toReport: [])
         }
-        let pendingID = try XCTUnwrap(pending, "StoreKit recorded no pending Ask to Buy transaction")
-        try await offMain { try session.declineAskToBuyTransaction(identifier: pendingID) }
-        // As after an approval: for a moment StoreKit testing can still list
-        // the declined product as owned (GitHub's Macs, 2026-12-30).
-        await waitForStoreKit(toReport: [])
         await purchases.updatePurchasedProducts()
 
-        if !purchases.purchasedProductIDs.isEmpty {
-            for await r in Transaction.currentEntitlements {
-                if case .verified(let x) = r { print("PROBE entitled id=\(x.id) orig=\(x.originalID) \(x.productID) bought=\(x.purchaseDate) exp=\(String(describing: x.expirationDate)) reason=\(x.reason) rev=\(String(describing: x.revocationDate))") }
-            }
-            for x in session.allTransactions() { print("PROBE session id=\(x.identifier) \(x.productIdentifier) state=\(x.state.rawValue) pendingAsk=\(x.pendingAskToBuyConfirmation) hasIssue=\(x.hasPurchaseIssue) bought=\(x.purchaseDate) cancel=\(String(describing: x.cancelDate)) exp=\(String(describing: x.expirationDate))") }
-            print("PROBE declined id=\(pendingID)")
-            for s in [1, 5, 10] {
-                try await Task.sleep(for: .seconds(s))
-                print("PROBE +\(s)s live=\(await Self.liveEntitlements())")
-            }
-        } else { print("PROBE clean") }
         XCTAssertEqual(purchases.purchasedProductIDs, [], "a declined purchase grants nothing")
         XCTAssertFalse(entitlements.hasPremium)
     }
