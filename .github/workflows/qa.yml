@@ -22,10 +22,10 @@ concurrency:
   cancel-in-progress: true
 jobs:
   qa:
-    uses: blaineam/ark/.github/workflows/apple-qa.yml@a0a1e9ffe3c3bd939a70d20da3528b3850de191b
+    uses: blaineam/ark/.github/workflows/apple-qa.yml@a6535d0a35d8f9f117231e903a30448f48dd0b64
     with:
       app: Mi Speaks
-      ark-ref: a0a1e9ffe3c3bd939a70d20da3528b3850de191b
+      ark-ref: a6535d0a35d8f9f117231e903a30448f48dd0b64
       suites: ${{ inputs.suites || '["unit","coverage","ui","ipad-ui","watch-ui","all-iphone"]' }}
       runner: ${{ inputs.runner || 'xcode-27' }}
       timeout: 180
