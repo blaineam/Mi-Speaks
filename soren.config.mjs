@@ -217,6 +217,7 @@ export default {
         ?? 'platform=iOS Simulator,name=iPhone 17 Pro Max,OS=latest',
       shutdownSimulator: true,
       signing: { team: '8ZVSPZYSVF' },
+      warmup: ['Mi SpeaksTests/PurchaseManagerStoreKitTests/testLoadProductsIsLoadedOnce'],   // as in unit
       extraArgs: ['-only-testing:Mi SpeaksTests', '-only-testing:Mi SpeaksUITests', `-skip-testing:${LAUNCH_TESTS}`, '-parallel-testing-enabled', 'NO'],
       coverageExclude: ['Kokoro'],
       tags: ['ui'],
