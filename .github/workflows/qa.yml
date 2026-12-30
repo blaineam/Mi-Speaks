@@ -1,0 +1,30 @@
+# The app's soren suites on GitHub's free macOS runners (setup shared by every app: blaineam/ark, soren/docs/ci.md).
+# No secrets, so a pull request can't reach any. The signed Mac build (suite `mac`) stays with the release build.
+name: qa
+on:
+  # Started by hand for now. A push to main joins once the release work needs fewer of the account's five Mac jobs.
+  pull_request:
+    paths-ignore: ['docs/**', '**/*.md', '.claude/**']
+  workflow_dispatch:
+    inputs:
+      suites:
+        description: JSON list of soren suites
+        default: '["unit","coverage","ui","ipad-ui","watch-ui","all-iphone"]'
+      runner:
+        description: GitHub runner label
+        default: xcode-27
+permissions:
+  contents: read
+concurrency:
+  group: qa-${{ github.ref }}-${{ github.event_name == 'workflow_dispatch' && github.run_id || 'auto' }}
+  cancel-in-progress: true
+jobs:
+  qa:
+    uses: blaineam/ark/.github/workflows/apple-qa.yml@1df3e08295dbca0391de9d8cdc8028f68fea63a1
+    with:
+      app: Mi Speaks
+      ark-ref: 1df3e08295dbca0391de9d8cdc8028f68fea63a1
+      suites: ${{ inputs.suites || '["unit","coverage","ui","ipad-ui","watch-ui","all-iphone"]' }}
+      runner: ${{ inputs.runner || 'xcode-27' }}
+      timeout: 180
+      max-parallel: 1   # one of the account's five Mac jobs, so other apps' builds aren't held up

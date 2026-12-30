@@ -155,3 +155,10 @@ watch, speech is muted and animations are off. `-UITestPremium`,
 run them on dedicated simulators.
 
 See [CHANGELOG.md](CHANGELOG.md) for release notes.
+
+## License
+
+Mi Speaks is free software under the [GNU AGPL, version 3 or later](LICENSE). Copyright (C) Blaine Miller.
+The name, icon and artwork are not part of that license: see [TRADEMARKS.md](TRADEMARKS.md).
+Third-party parts keep their own licenses: see [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+Outside contributions need the [contributor agreement](CLA.md).

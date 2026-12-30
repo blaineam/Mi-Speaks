@@ -35,13 +35,16 @@ function dedicatedSimulator(name, deviceType, platform = 'iOS') {
       const hit = devs.find((d) => d.name === name && d.isAvailable);
       if (hit) return `platform=${platform} Simulator,id=${hit.udid}`;
     }
-    const runtime = list('runtimes').runtimes
+    // Newest runtime first, then the next one: some runtimes serve a single device model only (27.2 comes in two, one just
+    // for the newest iPhone), and creating any other device on those fails.
+    const runtimes = list('runtimes').runtimes
       .filter((r) => r.platform === platform && r.isAvailable)
-      .sort((x, y) => x.version.localeCompare(y.version, undefined, { numeric: true }))
-      .pop();
-    if (runtime) {
-      const udid = execFileSync('xcrun', ['simctl', 'create', name, deviceType, runtime.identifier], { encoding: 'utf8' }).trim();
-      return `platform=${platform} Simulator,id=${udid}`;
+      .sort((x, y) => y.version.localeCompare(x.version, undefined, { numeric: true }));
+    for (const runtime of runtimes) {
+      try {
+        const udid = execFileSync('xcrun', ['simctl', 'create', name, deviceType, runtime.identifier], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+        return `platform=${platform} Simulator,id=${udid}`;
+      } catch { /* this runtime can't host the device: try the next */ }
     }
   } catch { /* no simctl on this host — fall through */ }
   return null;
@@ -64,6 +67,9 @@ export default {
   name: 'Mi Speaks',
   root: fileURLToPath(new URL('.', import.meta.url)),
 
+  // Results of the GitHub runs join the QA board through `soren pull`.
+  github: { repo: 'blaineam/Mi-Speaks', workflow: 'qa.yml' },
+
   suites: {
     // ── The hermetic unit suite: SentenceParser (the single source of truth for
     //    sentence splitting, shared by the reader, the intents and the watch —
@@ -84,6 +90,8 @@ export default {
         ?? 'platform=iOS Simulator,name=iPhone 17 Pro Max,OS=latest',
       shutdownSimulator: true,
       extraArgs: ['-only-testing:Mi SpeaksTests', '-parallel-testing-enabled', 'NO'],
+      // GitHub's machines only: StoreKit testing's first call can hang there for good (see soren/docs/config.md).
+      warmup: ['Mi SpeaksTests/PurchaseManagerStoreKitTests/testLoadProductsIsLoadedOnce'],
       description: 'Mi SpeaksTests — parser, TTS renderer, intents, sync, purchases',
     },
 
@@ -125,6 +133,7 @@ export default {
     //    speeches library comes up empty and list/restore assertions fail for
     //    reasons unrelated to the code under test.
     ui: {
+      buildGroup: 'ui',   // one compile shared by ui, ipad-ui, all-iphone (same scheme, platform, signing)
       type: 'xcodebuild-test',
       project: 'Mi Speaks.xcodeproj',
       scheme: 'Mi Speaks',
@@ -162,6 +171,7 @@ export default {
     //    size classes. Opt-in and slow (tagged 'ui'); run it on its own, never
     //    alongside `ui`, so only one simulator is up at a time.
     'ipad-ui': {
+      buildGroup: 'ui',   // one compile shared by ui, ipad-ui, all-iphone (same scheme, platform, signing)
       type: 'xcodebuild-test',
       project: 'Mi Speaks.xcodeproj',
       scheme: 'Mi Speaks',
@@ -199,6 +209,7 @@ export default {
     //    process in the simulator (reference: MLX Aborts in the Simulator), so
     //    1370 of its 1621 lines can never execute here.
     'all-iphone': {
+      buildGroup: 'ui',   // one compile shared by ui, ipad-ui, all-iphone (same scheme, platform, signing)
       type: 'xcodebuild-test',
       project: 'Mi Speaks.xcodeproj',
       scheme: 'Mi Speaks',
@@ -206,6 +217,7 @@ export default {
         ?? 'platform=iOS Simulator,name=iPhone 17 Pro Max,OS=latest',
       shutdownSimulator: true,
       signing: { team: '8ZVSPZYSVF' },
+      warmup: ['Mi SpeaksTests/PurchaseManagerStoreKitTests/testLoadProductsIsLoadedOnce'],   // as in unit
       extraArgs: ['-only-testing:Mi SpeaksTests', '-only-testing:Mi SpeaksUITests', `-skip-testing:${LAUNCH_TESTS}`, '-parallel-testing-enabled', 'NO'],
       coverageExclude: ['Kokoro'],
       tags: ['ui'],
