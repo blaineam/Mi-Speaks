@@ -270,6 +270,17 @@ final class PurchaseManagerStoreKitTests: XCTestCase {
         await waitForStoreKit(toReport: [])
         await purchases.updatePurchasedProducts()
 
+        if !purchases.purchasedProductIDs.isEmpty {
+            for await r in Transaction.currentEntitlements {
+                if case .verified(let x) = r { print("PROBE entitled id=\(x.id) orig=\(x.originalID) \(x.productID) bought=\(x.purchaseDate) exp=\(String(describing: x.expirationDate)) reason=\(x.reason) rev=\(String(describing: x.revocationDate))") }
+            }
+            for x in session.allTransactions() { print("PROBE session id=\(x.identifier) \(x.productIdentifier) state=\(x.state.rawValue) pendingAsk=\(x.pendingAskToBuyConfirmation) hasIssue=\(x.hasPurchaseIssue) bought=\(x.purchaseDate) cancel=\(String(describing: x.cancelDate)) exp=\(String(describing: x.expirationDate))") }
+            print("PROBE declined id=\(pendingID)")
+            for s in [1, 5, 10] {
+                try await Task.sleep(for: .seconds(s))
+                print("PROBE +\(s)s live=\(await Self.liveEntitlements())")
+            }
+        } else { print("PROBE clean") }
         XCTAssertEqual(purchases.purchasedProductIDs, [], "a declined purchase grants nothing")
         XCTAssertFalse(entitlements.hasPremium)
     }
