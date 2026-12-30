@@ -1,0 +1,16 @@
+# Updates are grouped, and a new release waits a week before it is offered.
+# Swift packages are pinned by hand (MLX in Packages/Kokoro is exact on purpose), so only actions are watched.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      all:
+        patterns: ["*"]
+    cooldown:
+      default-days: 7
+    ignore:
+      # qa.yml pins ark twice (the workflow and its ark-ref input); they move together, by hand.
+      - dependency-name: "blaineam/ark*"
