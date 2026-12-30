@@ -117,7 +117,7 @@ final class LibraryUITests: MiSpeaksUITestCase {
         let remove = app.buttons["Remove Prepared Audio"]
         assertExists(remove, "the menu manages prepared audio")
         XCTAssertTrue(app.buttons["Attach PDF…"].exists, "and the PDF")
-        remove.tap()
+        choose(remove)
         let confirm = app.buttons["Remove"]
         assertExists(confirm, "removing asks first")
         XCTAssertTrue(staticText(containing: "of prepared audio?").exists)
@@ -135,7 +135,7 @@ final class LibraryUITests: MiSpeaksUITestCase {
         assertExists(attach)
         XCTAssertTrue(app.staticTexts["Not prepared"].exists || app.buttons["Not prepared"].exists,
                       "the menu says what is kept for this document")
-        attach.tap()
+        choose(attach)
         // The system document picker: present, then cancel.
         let cancel = app.buttons["Cancel"]
         assertExists(cancel, timeout: 15, "the document picker opens")

@@ -119,6 +119,16 @@ class MiSpeaksUITestCase: XCTestCase {
         }
     }
 
+    /// Turn a switch. In a list that is still loading, the row can move away
+    /// under the tap; while the value hasn't changed, tap again. A switch that
+    /// doesn't work still fails in the assertion that follows.
+    func flip(_ knob: XCUIElement, of toggle: XCUIElement, to value: String) {
+        for _ in 0..<3 {
+            knob.tap()
+            if wait(for: toggle, "value == %@", value, timeout: 3) { return }
+        }
+    }
+
     // MARK: - Waiting
 
     @discardableResult
