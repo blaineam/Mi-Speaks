@@ -132,7 +132,9 @@ class PurchaseManager: NSObject, ObservableObject {
     }
 
     private func observeTransactionUpdates() -> Task<Void, Never> {
-        Task(priority: .background) { [weak self] in
+        // Not at background priority: on a busy device that work can wait for
+        // minutes, and an approved or restored purchase would stay locked.
+        Task { [weak self] in
             for await result in Transaction.updates {
                 guard case .verified(let transaction) = result else {
                     await self?.updatePurchasedProducts()
