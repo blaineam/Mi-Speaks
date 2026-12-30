@@ -265,6 +265,9 @@ final class PurchaseManagerStoreKitTests: XCTestCase {
         }
         let pendingID = try XCTUnwrap(pending, "StoreKit recorded no pending Ask to Buy transaction")
         try await offMain { try session.declineAskToBuyTransaction(identifier: pendingID) }
+        // As after an approval: for a moment StoreKit testing can still list
+        // the declined product as owned (GitHub's Macs, 2026-12-30).
+        await waitForStoreKit(toReport: [])
         await purchases.updatePurchasedProducts()
 
         XCTAssertEqual(purchases.purchasedProductIDs, [], "a declined purchase grants nothing")
