@@ -169,7 +169,38 @@ fi
 rm -rf "$XCRESULT"
 cd "$ROOT"
 LOG="/tmp/mispeaks-coverage-$$.log"
-if ! xcodebuild test \
+
+# GitHub's 3-core Macs only (SOREN_BUILD_FIRST, set by the shared workflow): compile before the simulator's first
+# start, then wait until that start has calmed down. Tests begun at a load of several hundred time out. The same
+# tests and the same gate run afterwards; nothing is skipped.
+ACTION=test
+if [ "${SOREN_BUILD_FIRST:-}" = "1" ]; then
+    if ! xcodebuild build-for-testing \
+            -project "Mi Speaks.xcodeproj" \
+            -scheme "$SCHEME" \
+            -destination "generic/platform=iOS Simulator" \
+            -enableCodeCoverage YES \
+            -derivedDataPath "$DD" \
+            "${SIGN_ARGS[@]}" \
+            > "$LOG" 2>&1; then
+        echo "  BUILD FAILED — log: $LOG"
+        grep -E "error:" "$LOG" | head -20 || true
+        tail -30 "$LOG"
+        exit 1
+    fi
+    xcrun simctl boot "$SIM_UDID" 2>/dev/null || true
+    xcrun simctl bootstatus "$SIM_UDID" > /dev/null 2>&1 || true
+    limit=$(( $(sysctl -n hw.ncpu) * 4 ))
+    for _ in $(seq 1 120); do      # 20 minutes at most
+        load="$(sysctl -n vm.loadavg | awk '{print int($2)}')"
+        [ "$load" -le "$limit" ] && break
+        sleep 10
+    done
+    echo "  built first; load $load when the tests start"
+    ACTION=test-without-building
+fi
+
+if ! xcodebuild "$ACTION" \
         -project "Mi Speaks.xcodeproj" \
         -scheme "$SCHEME" \
         -only-testing:"$TEST_TARGET" \
@@ -186,6 +217,7 @@ if ! xcodebuild test \
         "${SIGN_ARGS[@]}" \
         > "$LOG" 2>&1; then
     echo "  UNIT TESTS FAILED — log: $LOG"
+    grep -E "error: -\[" "$LOG" | cut -c1-400 | head -20 || true
     tail -30 "$LOG"
     exit 1
 fi
