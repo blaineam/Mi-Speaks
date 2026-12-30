@@ -267,7 +267,7 @@ final class PurchaseManagerStoreKitTests: XCTestCase {
         try await offMain { try session.declineAskToBuyTransaction(identifier: pendingID) }
         await purchases.updatePurchasedProducts()
 
-        XCTAssertTrue(purchases.purchasedProductIDs.isEmpty)
+        XCTAssertEqual(purchases.purchasedProductIDs, [], "a declined purchase grants nothing")
         XCTAssertFalse(entitlements.hasPremium)
     }
 
@@ -304,7 +304,8 @@ final class PurchaseManagerStoreKitTests: XCTestCase {
             try await offMain { session.clearTransactions() }
             await waitForStoreKit(toReport: [])
         }
-        XCTAssertTrue(live, "the Transaction.updates listener never received a canary purchase")
+        let reported = await Self.liveEntitlements()
+        XCTAssertTrue(live, "the Transaction.updates listener never received a canary purchase; StoreKit now reports \(reported)")
         entitlements.hasPremium = false
     }
 
