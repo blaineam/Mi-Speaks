@@ -147,7 +147,7 @@ final class SpeedMenuUITests: MiSpeaksUITestCase {
         let half = app.buttons["0.5x"]
         assertExists(half, "the speed menu lists its speeds")
         XCTAssertTrue(app.buttons["Turbo (1.25x)"].exists)
-        half.tap()
+        choose(half)
         assertExists(staticText(containing: "Mi Speaks Premium"), timeout: 15, "a premium speed opens the paywall")
         dismissSheet()
         assertGone(staticText(containing: "Mi Speaks Premium"))
@@ -159,7 +159,7 @@ final class SpeedMenuUITests: MiSpeaksUITestCase {
         let menu = button("reader.speedMenu")
         menu.tap()
         assertExists(app.buttons["0.75x"], "the speed menu opens")
-        app.buttons["0.75x"].tap()
+        choose(app.buttons["0.75x"])
         assertWait(menu, "value == %@", "0.75x", "the chosen speed shows on the menu")
 
         menu.tap()
@@ -167,12 +167,12 @@ final class SpeedMenuUITests: MiSpeaksUITestCase {
         assertExists(app.buttons["1.25x"])
         XCTAssertTrue(app.buttons["1.75x"].exists)
         assertExists(app.buttons["Turbo (1.25x)"])
-        app.buttons["Turbo (1.25x)"].tap()
+        choose(app.buttons["Turbo (1.25x)"])
         assertWait(menu, "value == %@", "turbo", "Turbo replaces the speed")
 
         menu.tap()
         assertExists(app.buttons["2x"], "the speed menu opens again")
-        app.buttons["2x"].tap()
+        choose(app.buttons["2x"])
         assertWait(menu, "value == %@", "2x", "a speed turns Turbo off")
     }
 }
