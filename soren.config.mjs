@@ -64,6 +64,9 @@ export default {
   name: 'Mi Speaks',
   root: fileURLToPath(new URL('.', import.meta.url)),
 
+  // Results of the GitHub runs join the QA board through `soren pull`.
+  github: { repo: 'blaineam/Mi-Speaks', workflow: 'qa.yml' },
+
   suites: {
     // ── The hermetic unit suite: SentenceParser (the single source of truth for
     //    sentence splitting, shared by the reader, the intents and the watch —
@@ -125,6 +128,7 @@ export default {
     //    speeches library comes up empty and list/restore assertions fail for
     //    reasons unrelated to the code under test.
     ui: {
+      buildGroup: 'ui',   // one compile shared by ui, ipad-ui, all-iphone (same scheme, platform, signing)
       type: 'xcodebuild-test',
       project: 'Mi Speaks.xcodeproj',
       scheme: 'Mi Speaks',
@@ -162,6 +166,7 @@ export default {
     //    size classes. Opt-in and slow (tagged 'ui'); run it on its own, never
     //    alongside `ui`, so only one simulator is up at a time.
     'ipad-ui': {
+      buildGroup: 'ui',   // one compile shared by ui, ipad-ui, all-iphone (same scheme, platform, signing)
       type: 'xcodebuild-test',
       project: 'Mi Speaks.xcodeproj',
       scheme: 'Mi Speaks',
@@ -199,6 +204,7 @@ export default {
     //    process in the simulator (reference: MLX Aborts in the Simulator), so
     //    1370 of its 1621 lines can never execute here.
     'all-iphone': {
+      buildGroup: 'ui',   // one compile shared by ui, ipad-ui, all-iphone (same scheme, platform, signing)
       type: 'xcodebuild-test',
       project: 'Mi Speaks.xcodeproj',
       scheme: 'Mi Speaks',
