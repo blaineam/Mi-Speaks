@@ -4,7 +4,7 @@ name: paywall checks
 on:
   push:
     branches: [review-and-plans-fix]
-    paths: ['.github/workflows/paywall-checks.yml', 'ci/paywall-checks/**']
+    paths: ['.github/workflows/paywall-checks.yml', 'ci/**']
   workflow_dispatch:
 permissions: { contents: read }
 concurrency:
@@ -24,11 +24,11 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with: { ref: 904c90a5ae9fa361f0f3aec54fc47eec702e5900, path: last-release, persist-credentials: false }
+        with: { ref: 7c97dfed0f13f2f8fdda136e37bf57b9243be3d0, path: last-release, persist-credentials: false }
       - name: Add the temporary tests
         run: |
           for d in . last-release; do
-            mkdir -p "$d/Resources/StudioVoices"
+            bash ci/stub-private-files.sh "$d"
             ( cd "$d/Mi SpeaksUITests" && { echo 'import StoreKitTest'; cat ReaderUITests.swift "$GITHUB_WORKSPACE/ci/paywall-checks/Upgrade.swift"; } > up.tmp && mv up.tmp ReaderUITests.swift )
           done
           echo "IPHONE=$(xcrun simctl create 'Checks iPhone' 'iPhone 17 Pro Max')" >> "$GITHUB_ENV"

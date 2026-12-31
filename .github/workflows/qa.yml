@@ -1,4 +1,5 @@
-# The app's soren suites on GitHub's free macOS runners (setup shared by every app: blaineam/ark, soren/docs/ci.md).
+# The app's soren suites on GitHub's free macOS runners. The steps are blaineam/ark's shared apple-qa.yml (soren/docs/ci.md)
+# at the commit pinned below, copied here for one extra step: this project lists files that are not in git.
 # No secrets, so a pull request can't reach any. The signed Mac build (suite `mac`) stays with the release build.
 name: qa
 on:
@@ -19,12 +20,59 @@ concurrency:
   group: qa-${{ github.ref }}-${{ github.event_name == 'workflow_dispatch' && github.run_id || 'auto' }}
   cancel-in-progress: true
 jobs:
-  qa:
-    uses: blaineam/ark/.github/workflows/apple-qa.yml@1df3e08295dbca0391de9d8cdc8028f68fea63a1
-    with:
-      app: Mi Speaks
-      ark-ref: 1df3e08295dbca0391de9d8cdc8028f68fea63a1
-      suites: ${{ inputs.suites || '["unit","coverage","ui","ipad-ui","watch-ui","all-iphone"]' }}
-      runner: ${{ inputs.runner || 'xcode-27' }}
-      timeout: 180
+  suite:
+    name: ${{ matrix.suite }}
+    strategy:
+      fail-fast: false
       max-parallel: 1   # one of the account's five Mac jobs, so other apps' builds aren't held up
+      matrix:
+        suite: ${{ fromJSON(inputs.suites || '["unit","coverage","ui","ipad-ui","watch-ui","all-iphone"]') }}
+    runs-on: ${{ inputs.runner || 'xcode-27' }}
+    timeout-minutes: 180
+    steps:
+      # Side by side, the layout soren and the apps' local package paths expect: <Apps>/<App> and <Apps>/_shared.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: Mi Speaks
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: blaineam/ark
+          ref: 1df3e08295dbca0391de9d8cdc8028f68fea63a1
+          path: _shared
+          persist-credentials: false
+      - name: Stand-ins for the files that are not in git
+        run: bash "Mi Speaks/ci/stub-private-files.sh" "Mi Speaks"
+      - name: Machine
+        run: |
+          sw_vers; xcodebuild -version; node --version
+          xcrun simctl list runtimes available
+          df -h /
+      - name: Stop indexing the disk
+        run: sudo mdutil -a -i off || true
+      - name: Run ${{ matrix.suite }}
+        env:
+          APP: Mi Speaks
+          SUITE: ${{ matrix.suite }}
+          # No signing identity here, and none is ever added: simulator builds embed their entitlements with ad-hoc signing.
+          SOREN_ADHOC_SIGN: '1'
+          # Three cores: compile before a simulator is running, not beside its first start.
+          SOREN_BUILD_FIRST: '1'
+          SIGN_ADHOC: '1'
+          GATE_IN_GUEST: github
+          SOREN_JSON: ${{ runner.temp }}/soren/soren-results.json
+        run: |
+          mkdir -p "$RUNNER_TEMP/soren"
+          cd "$APP"
+          node ../_shared/soren/soren.mjs ci "$APP" "$SUITE" --junit "$RUNNER_TEMP/soren/soren-junit.xml"
+      - name: Load at the end
+        if: always()
+        run: uptime; df -h /
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: soren-results-${{ matrix.suite }}
+          path: ${{ runner.temp }}/soren/
+          if-no-files-found: ignore
+          overwrite: true
+          retention-days: 14
