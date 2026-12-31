@@ -31,8 +31,7 @@ jobs:
             mkdir -p "$d/Resources/StudioVoices"
             ( cd "$d/Mi SpeaksUITests" && { echo 'import StoreKitTest'; cat ReaderUITests.swift "$GITHUB_WORKSPACE/ci/paywall-checks/Upgrade.swift"; } > up.tmp && mv up.tmp ReaderUITests.swift )
           done
-          runtime=$(xcrun simctl list runtimes available | grep -oE 'com.apple.CoreSimulator.SimRuntime.iOS-[0-9-]+' | tail -1)
-          echo "IPHONE=$(xcrun simctl create 'Checks iPhone' 'iPhone 17 Pro Max' $runtime)" >> "$GITHUB_ENV"
+          echo "IPHONE=$(xcrun simctl create 'Checks iPhone' 'iPhone 17 Pro Max')" >> "$GITHUB_ENV"
       - name: The last release makes real data
         run: |
           xcrun simctl bootstatus "$IPHONE" -b
