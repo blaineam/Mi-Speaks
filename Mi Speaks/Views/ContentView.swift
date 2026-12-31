@@ -9,6 +9,7 @@ import SwiftUI
 import PhotosUI
 import Combine
 import AVFoundation
+import MillerSuite
 
 /// Shown in the voice status strip when the Studio voice data failed to load.
 ///
@@ -1860,6 +1861,15 @@ extension ContentView {
         readerBody
     }
 
+    /// The way to the plans, up with the title: away from the text and the playback controls, so it is never in the
+    /// way of someone speaking with the app. A small quiet icon once Premium is on, and it never moves or pulses.
+    private var plansButton: some View {
+        SuitePlansButton(owned: entitlementManager.hasPremium,
+                         colors: [Color(red: 0.784, green: 0.082, blue: 0.565), Color(red: 0.769, green: 0.086, blue: 0.247)],
+                         compact: true) { showPremium = true }
+            .transaction { $0.animation = nil; $0.disablesAnimations = true }
+    }
+
     @ViewBuilder private var logoHeader: some View {
             // The logo header is portrait-only; in landscape a small mark sits
             // in the control row instead.
@@ -1873,6 +1883,8 @@ extension ContentView {
                         .accessibilityIdentifier("reader.title")
                 }
                 .font(.title)
+                .frame(maxWidth: .infinity)
+                .overlay(alignment: .trailing) { plansButton.padding(.trailing, 16) }
             }
     }
 
@@ -1964,6 +1976,11 @@ extension ContentView {
                 .accessibilityLabel("Clear Text")
                 .accessibilityIdentifier("reader.clear")
                 Spacer()
+                // In landscape there is no title row, so the plans button sits at the end of this one.
+                if isCompactHeight {
+                    plansButton
+                    Spacer()
+                }
             }
             .font(isCompactHeight ? .title3 : .title)
     }
@@ -2418,6 +2435,8 @@ extension ContentView {
                     .font(.title)
                     .accessibilityIdentifier("reader.title")
             }
+            .frame(maxWidth: .infinity)
+            .overlay(alignment: .trailing) { plansButton }
         }
     }
 

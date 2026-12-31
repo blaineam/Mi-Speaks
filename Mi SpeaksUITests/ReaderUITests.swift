@@ -139,6 +139,27 @@ final class ReaderUITests: MiSpeaksUITestCase {
 }
 
 @MainActor
+final class PlansButtonUITests: MiSpeaksUITestCase {
+
+    func testThePlansButtonOpensThePlansAndStaysOutOfTheControls() throws {
+        launch()
+        let plans = button("SuitePlansButton")
+        assertExists(plans, "a free user sees the way to the plans")
+        XCTAssertLessThan(plans.frame.maxY, button("reader.playPause").frame.minY, "never among the playback controls")
+        XCTAssertLessThanOrEqual(plans.frame.maxY, button("reader.library").frame.minY, "up with the title")
+        plans.tap()
+        assertExists(paywall, timeout: 15, "the button opens the plans")
+        button("SuiteShowcaseClose").tap()
+        assertGone(paywall)
+    }
+
+    func testAPremiumUserKeepsASmallWayToThePlans() throws {
+        launch(UILaunch(premium: true))
+        assertExists(button("SuitePlansButton"))
+    }
+}
+
+@MainActor
 final class SpeedMenuUITests: MiSpeaksUITestCase {
 
     func testFreeUsersAreOfferedPremiumForOtherSpeeds() throws {
