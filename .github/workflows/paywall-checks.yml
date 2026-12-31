@@ -1,0 +1,44 @@
+# The last release's saved document and lifetime purchase, opened by this build. No secrets; the purchase is against a
+# made-up store file.
+name: paywall checks
+on:
+  push:
+    branches: [review-and-plans-fix]
+    paths: ['.github/workflows/paywall-checks.yml', 'ci/paywall-checks/**']
+  workflow_dispatch:
+permissions: { contents: read }
+concurrency:
+  group: paywall-checks-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  # The StoreKitTest import added to the UI tests here trips on a deprecation in Apple's header.
+  COMMON: >-
+    -skipPackagePluginValidation -skipMacroValidation -parallel-testing-enabled NO -collect-test-diagnostics never
+    GCC_TREAT_WARNINGS_AS_ERRORS=NO SWIFT_TREAT_WARNINGS_AS_ERRORS=NO
+    CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= PROVISIONING_PROFILE_SPECIFIER=
+jobs:
+  upgrade:
+    runs-on: xcode-27
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { ref: 904c90a5ae9fa361f0f3aec54fc47eec702e5900, path: last-release, persist-credentials: false }
+      - name: Add the temporary tests
+        run: |
+          for d in . last-release; do
+            mkdir -p "$d/Resources/StudioVoices"
+            ( cd "$d/Mi SpeaksUITests" && { echo 'import StoreKitTest'; cat ReaderUITests.swift "$GITHUB_WORKSPACE/ci/paywall-checks/Upgrade.swift"; } > up.tmp && mv up.tmp ReaderUITests.swift )
+          done
+          runtime=$(xcrun simctl list runtimes available | grep -oE 'com.apple.CoreSimulator.SimRuntime.iOS-[0-9-]+' | tail -1)
+          echo "IPHONE=$(xcrun simctl create 'Checks iPhone' 'iPhone 17 Pro Max' $runtime)" >> "$GITHUB_ENV"
+      - name: The last release makes real data
+        run: |
+          xcrun simctl bootstatus "$IPHONE" -b
+          cd last-release && TEST_RUNNER_REVIEW_STOREKIT="$GITHUB_WORKSPACE/ci/paywall-checks/review.storekit" xcodebuild test -project "Mi Speaks.xcodeproj" -scheme "Mi Speaks" \
+            -destination "platform=iOS Simulator,id=$IPHONE" -only-testing:"Mi SpeaksUITests/UpgradeSeed" $COMMON -derivedDataPath "$RUNNER_TEMP/dd-old"
+      - name: This build opens over it
+        run: |
+          xcodebuild test -project "Mi Speaks.xcodeproj" -scheme "Mi Speaks" -destination "platform=iOS Simulator,id=$IPHONE" \
+            -only-testing:"Mi SpeaksUITests/UpgradeVerify" $COMMON -derivedDataPath "$RUNNER_TEMP/dd"
