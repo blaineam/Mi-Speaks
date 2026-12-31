@@ -1,0 +1,14 @@
+{
+  "versions": [{"file": "Mi Speaks.xcodeproj/project.pbxproj", "match": "MARKETING_VERSION = (\\d+\\.\\d+\\.\\d+);"}],
+  "workflows": ["apple-release.yml"],
+  "stages": "pipeline",
+  "storeText": {"apple": ["appstore-metadata*.md"]},
+  "apple": {
+    "bundleId": "com.blaineam.Mi-Speaks",
+    "platforms": ["IOS"],
+    "builder": "github",
+    "project": "Mi Speaks.xcodeproj",
+    "scheme": "Mi Speaks",
+    "githubRelease": true
+  }
+}
