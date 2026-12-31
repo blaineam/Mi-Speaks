@@ -29,13 +29,17 @@ jobs:
         run: |
           for d in . last-release; do
             bash ci/stub-private-files.sh "$d"
-            ( cd "$d/Mi SpeaksUITests" && { echo 'import StoreKitTest'; cat ReaderUITests.swift "$GITHUB_WORKSPACE/ci/paywall-checks/Upgrade.swift"; } > up.tmp && mv up.tmp ReaderUITests.swift )
+            cat ci/paywall-checks/Upgrade.swift >> "$d/Mi SpeaksUITests/ReaderUITests.swift"
           done
+          cat ci/paywall-checks/BuyLifetime.swift >> "last-release/Mi SpeaksTests/PurchaseManagerStoreKitTests.swift"
           echo "IPHONE=$(xcrun simctl create 'Checks iPhone' 'iPhone 17 Pro Max')" >> "$GITHUB_ENV"
       - name: The last release makes real data
         run: |
           xcrun simctl bootstatus "$IPHONE" -b
-          cd last-release && TEST_RUNNER_REVIEW_STOREKIT="$GITHUB_WORKSPACE/ci/paywall-checks/review.storekit" xcodebuild test -project "Mi Speaks.xcodeproj" -scheme "Mi Speaks" \
+          cd last-release
+          xcodebuild test -project "Mi Speaks.xcodeproj" -scheme "Mi Speaks" -destination "platform=iOS Simulator,id=$IPHONE" \
+            -only-testing:"Mi SpeaksTests/BuyLifetime" $COMMON -derivedDataPath "$RUNNER_TEMP/dd-old"
+          xcodebuild test -project "Mi Speaks.xcodeproj" -scheme "Mi Speaks" \
             -destination "platform=iOS Simulator,id=$IPHONE" -only-testing:"Mi SpeaksUITests/UpgradeSeed" $COMMON -derivedDataPath "$RUNNER_TEMP/dd-old"
       - name: This build opens over it
         run: |

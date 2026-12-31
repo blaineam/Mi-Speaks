@@ -4,27 +4,8 @@
 final class UpgradeSeed: XCTestCase {
     func testSeed() async throws {
         continueAfterFailure = false
-        let path = try XCTUnwrap(ProcessInfo.processInfo.environment["REVIEW_STOREKIT"])
-        let session = try SKTestSession(contentsOf: URL(fileURLWithPath: path))
-        session.resetToDefaultState()
-        session.clearTransactions()
-        session.disableDialogs = true
-
         let app = XCUIApplication()
         app.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
-        app.launch()
-        XCTAssertTrue(app.buttons["reader.library"].firstMatch.waitForExistence(timeout: 60))
-        // Bought inside the released app: the test runner itself may not buy for it.
-        app.buttons["reader.library"].firstMatch.tap()
-        let free = app.buttons["library.freeSlotsButton"].firstMatch
-        XCTAssertTrue(free.waitForExistence(timeout: 20))
-        free.tap()
-        let buy = app.buttons.matching(NSPredicate(format: "label CONTAINS '$99.99'")).firstMatch
-        XCTAssertTrue(buy.waitForExistence(timeout: 30), "the lifetime purchase is on sale")
-        for _ in 0..<6 where !buy.isHittable { app.swipeUp() }
-        buy.tap()
-        sleep(8)
-        app.terminate()
         app.launch()
         XCTAssertTrue(app.buttons["reader.library"].firstMatch.waitForExistence(timeout: 60))
         let clear = app.buttons["reader.clear"].firstMatch
