@@ -1862,12 +1862,12 @@ extension ContentView {
     }
 
     /// The way to the plans, up with the title: away from the text and the playback controls, so it is never in the
-    /// way of someone speaking with the app. A small quiet icon once Premium is on, and it never moves or pulses.
+    /// way of someone speaking with the app. `still` is always set, so it never wiggles here. A gem in the logo's
+    /// colors until Premium is on, then a small gray outline.
     private var plansButton: some View {
         SuitePlansButton(owned: entitlementManager.hasPremium,
-                         colors: [Color(red: 0.784, green: 0.082, blue: 0.565), Color(red: 0.769, green: 0.086, blue: 0.247)],
-                         compact: true) { showPremium = true }
-            .transaction { $0.animation = nil; $0.disablesAnimations = true }
+                         colors: [Color(red: 0.96, green: 0.25, blue: 0.82), Color(red: 0.73, green: 0.04, blue: 0.11)],
+                         still: true) { showPremium = true }
     }
 
     @ViewBuilder private var logoHeader: some View {

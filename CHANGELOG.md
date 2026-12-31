@@ -9,8 +9,9 @@ All notable changes to Mi Speaks are documented here.
 - A new plans screen. It shows what Premium gives you as pictures, with the
   price, trial and renewal terms from the App Store always in view, and Miller
   Suite and Ultimate on the same screen.
-- A small button beside the title leads to the plans. It stays away from the
-  text and the playback controls, and turns into a quiet icon once Premium is on.
+- A small gem beside the title leads to the plans. It stays away from the text
+  and the playback controls, never moves, and turns into a gray outline once
+  Premium is on.
 - The plans screen no longer waits forever when the App Store does not answer.
 - The first listen of three minutes or more earns the first Premium offer, after
   it ends. Repeats are as before: weeks apart, three in all, never to anyone who
