@@ -2,7 +2,7 @@
 
 All notable changes to Mi Speaks are documented here.
 
-## [2.1.3] — Unreleased
+## [2.1.4] — Unreleased
 
 ### Changed
 
