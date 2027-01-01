@@ -183,6 +183,7 @@
 		F80B598E265E214D0CABE4F0 /* MillerKit in Frameworks */ = {isa = PBXBuildFile; productRef = A78DF890EC908604B3F15DDE /* MillerKit */; };
 		E1E7E000000000000000D002 /* ElevenLabsVoice in Frameworks */ = {isa = PBXBuildFile; productRef = E1E7E000000000000000D001 /* ElevenLabsVoice */; };
 		F978A25C41A5316EE5C0EEB9 /* AppRouter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10DD7EDA0025D32B18D7A5F8 /* AppRouter.swift */; };
+		12E01C00B87E619175A8E5F0 /* Acknowledgements.txt in Resources */ = {isa = PBXBuildFile; fileRef = EE8F83FEF56D6B63F0CCAB2A /* Acknowledgements.txt */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -473,6 +474,7 @@
 		F955257051E254026B17F586 /* UITestMode.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = UITestMode.swift; sourceTree = "<group>"; };
 		FC93B1E06904086C416EE81C /* Mi Speaks Watch.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "Mi Speaks Watch.app"; sourceTree = BUILT_PRODUCTS_DIR; };
 		FF55B88F76177C5F07B8639B /* TTSRendererTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TTSRendererTests.swift; sourceTree = "<group>"; };
+		EE8F83FEF56D6B63F0CCAB2A /* Acknowledgements.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = Acknowledgements.txt; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -571,6 +573,7 @@
 			children = (
 				0D2F44D62A662DB6006A5C05 /* Mi Speaks.storekit */,
 				B11D0010AB10C0DE0010AB10 /* phoneme-supplement.tsv */,
+				EE8F83FEF56D6B63F0CCAB2A /* Acknowledgements.txt */,
 			);
 			path = Resources;
 			sourceTree = "<group>";
@@ -1152,6 +1155,7 @@
 				0DC7D7C02A6355A50065EE97 /* Assets.xcassets in Resources */,
 				D4FFC2702B4B9A96F199B3C9 /* Localizable.xcstrings in Resources */,
 				0DA5C9022E7810B300AB1234 /* AppShortcuts.xcstrings in Resources */,
+				12E01C00B87E619175A8E5F0 /* Acknowledgements.txt in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
