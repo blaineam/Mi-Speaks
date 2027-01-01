@@ -18,7 +18,7 @@
 		0D2F44DC2A663216006A5C05 /* PremiumView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0D2F44DB2A663216006A5C05 /* PremiumView.swift */; };
 		E1E7E000000000000000B002 /* ElevenLabsVoiceViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = E1E7E000000000000000B001 /* ElevenLabsVoiceViews.swift */; };
 		0D4F51422BB5196F00E4B84B /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 0D4F51412BB5196F00E4B84B /* PrivacyInfo.xcprivacy */; };
-		0D4F51432BB5196F00E4B84B /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 0D4F51412BB5196F00E4B84B /* PrivacyInfo.xcprivacy */; };
+		0D4F51432BB5196F00E4B84B /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = A4598F72C715456F6437CEB4 /* PrivacyInfo.xcprivacy */; };
 		0D52A28B2A63C68F0066A298 /* Logo.png in Resources */ = {isa = PBXBuildFile; fileRef = 0D52A28A2A63C68F0066A298 /* Logo.png */; };
 		0D64F2D12A64509900AC9862 /* SpeakEasy.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0D64F2D02A64509900AC9862 /* SpeakEasy.swift */; };
 		0D80B1EE2A6590FD00224DB8 /* ShareViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0D80B1ED2A6590FD00224DB8 /* ShareViewController.swift */; };
@@ -195,6 +195,10 @@
 		5A17E5000000000000000201 /* MiSpeaksPaywallContent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A17E5000000000000000101 /* MiSpeaksPaywallContent.swift */; };
 		5A17E5000000000000000202 /* Paywall.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 5A17E5000000000000000102 /* Paywall.xcassets */; };
 		5A17E5000000000000000203 /* PaywallIcons.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 5A17E5000000000000000103 /* PaywallIcons.xcassets */; };
+		54522E8C0A906291839C3890 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 461B6AEA388283B98DEC590B /* PrivacyInfo.xcprivacy */; };
+		13EB17B63720942D940429FC /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 9BBFEFAAE915F78A558AE19B /* PrivacyInfo.xcprivacy */; };
+		CBB0D72165342B3BF14FE4E7 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 9ECC97615BACAD89B6A47870 /* PrivacyInfo.xcprivacy */; };
+		B0320542D1818957C1DBC77D /* PrivacyManifestTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E0CE8A68075298727DBC25D0 /* PrivacyManifestTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -496,6 +500,11 @@
 		5A17E5000000000000000101 /* MiSpeaksPaywallContent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MiSpeaksPaywallContent.swift; sourceTree = "<group>"; };
 		5A17E5000000000000000102 /* Paywall.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Paywall.xcassets; sourceTree = "<group>"; };
 		5A17E5000000000000000103 /* PaywallIcons.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = PaywallIcons.xcassets; sourceTree = "<group>"; };
+		A4598F72C715456F6437CEB4 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		461B6AEA388283B98DEC590B /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		9BBFEFAAE915F78A558AE19B /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		9ECC97615BACAD89B6A47870 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		E0CE8A68075298727DBC25D0 /* PrivacyManifestTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PrivacyManifestTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -640,6 +649,7 @@
 				0D80B1ED2A6590FD00224DB8 /* ShareViewController.swift */,
 				0D80B1EF2A6590FD00224DB8 /* MainInterface.storyboard */,
 				A7E84ADDB69E5C5130B44347 /* ShareContent.swift */,
+				A4598F72C715456F6437CEB4 /* PrivacyInfo.xcprivacy */,
 			);
 			path = "Mi Speaks Share";
 			sourceTree = "<group>";
@@ -768,6 +778,7 @@
 				E738E9D3BA981B142BCC4CCB /* MiSpeaksWidgets.swift */,
 				62016D294878577F39C266AD /* Info.plist */,
 				6E404DB53A41371BB01024D6 /* Mi Speaks Widgets.entitlements */,
+				461B6AEA388283B98DEC590B /* PrivacyInfo.xcprivacy */,
 			);
 			path = "Mi Speaks Widgets";
 			sourceTree = "<group>";
@@ -784,6 +795,7 @@
 				9A3948F1C404AEFA3BA2C439 /* Info.plist */,
 				A626265870517A573A6BC266 /* Mi Speaks Watch.entitlements */,
 				7F4B2B84BCD9AA830EE652DD /* Assets.xcassets */,
+				9BBFEFAAE915F78A558AE19B /* PrivacyInfo.xcprivacy */,
 			);
 			path = "Mi Speaks Watch";
 			sourceTree = "<group>";
@@ -825,6 +837,7 @@
 				EB36ED6C2E3A254B44245691 /* AssetDownloader.swift */,
 				C6AD2B5D613E9E814FB72075 /* Info.plist */,
 				BBAD6CBA39BA42257611A0E2 /* Mi Speaks Assets.entitlements */,
+				9ECC97615BACAD89B6A47870 /* PrivacyInfo.xcprivacy */,
 			);
 			name = "Mi Speaks Assets";
 			path = "Mi Speaks Assets";
@@ -882,6 +895,7 @@
 				F603452C666961B138CA5A70 /* UITestModeTests.swift */,
 				A63B99ACB497501D5DA30903 /* ShareViewControllerTests.swift */,
 				9D8A2F55FAA36E5317F4BC4D /* ResumeReadingWidgetViewTests.swift */,
+				E0CE8A68075298727DBC25D0 /* PrivacyManifestTests.swift */,
 			);
 			path = "Mi SpeaksTests";
 			sourceTree = "<group>";
@@ -1211,6 +1225,7 @@
 				D1BB62CB76370EDBFF766742 /* Assets.xcassets in Resources */,
 				D1BB62CC76370EDBFF766743 /* Assets.xcassets in Resources */,
 				0DFACE01A0000000000CA7E5 /* Localizable.xcstrings in Resources */,
+				13EB17B63720942D940429FC /* PrivacyInfo.xcprivacy in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -1220,6 +1235,7 @@
 			files = (
 				D1BB62CD76370EDBFF766744 /* Assets.xcassets in Resources */,
 				0DFACE02A0000000000CA7E6 /* Localizable.xcstrings in Resources */,
+				54522E8C0A906291839C3890 /* PrivacyInfo.xcprivacy in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -1234,6 +1250,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				CBB0D72165342B3BF14FE4E7 /* PrivacyInfo.xcprivacy in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -1424,6 +1441,7 @@
 				19EE09977947583CA341AB50 /* ShareViewController.swift in Sources */,
 				94638340A8A5FB22CF05B5A2 /* MiSpeaksWidgets.swift in Sources */,
 				8F7BFC1D70A122F177B3ED71 /* ResumeReadingWidgetViewTests.swift in Sources */,
+				B0320542D1818957C1DBC77D /* PrivacyManifestTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

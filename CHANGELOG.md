@@ -4,6 +4,10 @@ All notable changes to Mi Speaks are documented here.
 
 ## [2.1.4] — Unreleased
 
+### Privacy
+
+- The app's privacy manifest now lists every system API it uses, for the app and its extensions.
+
 ### Changed
 
 - A new plans screen. It shows what Premium gives you as pictures, with the
