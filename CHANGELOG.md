@@ -4,6 +4,11 @@ All notable changes to Mi Speaks are documented here.
 
 ## [2.1.4] — Unreleased
 
+### Security
+
+- Plan purchases: refunds are noticed, a purchase stays valid after Apple's signing certificate expires, and
+  receipts must carry Apple's App Store marks.
+
 ### Privacy
 
 - The app's privacy manifest now lists every system API it uses, for the app and its extensions.
