@@ -1,0 +1,38 @@
+# Pictures of the plans screen as members and others see it, on an iPhone and an iPad. No secrets.
+name: member screens
+on:
+  push:
+    branches: [review-and-plans-fix]
+    paths: ['.github/workflows/member-screens.yml']
+  workflow_dispatch:
+permissions: { contents: read }
+concurrency:
+  group: member-screens-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  screens:
+    runs-on: xcode-27
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - name: Stand-ins for the files that are not in git
+        run: bash ci/stub-private-files.sh .
+      - name: Draw them
+        run: |
+          for device in "iPhone 17 Pro Max" "iPad Pro 13-inch (M5)"; do
+            U=$(xcrun simctl create "Screens" "$device"); xcrun simctl bootstatus "$U" -b
+            xcodebuild test -project "Mi Speaks.xcodeproj" -scheme "Mi Speaks" -destination "platform=iOS Simulator,id=$U" \
+              -only-testing:"Mi SpeaksUITests/MemberScreenUITests" \
+              -only-testing:"Mi SpeaksTests/PurchaseManagerStoreKitTests/testThePlansScreenTurnsIntoTheMemberScreenAfterAPurchase" \
+              -parallel-testing-enabled NO -collect-test-diagnostics never -skipPackagePluginValidation -skipMacroValidation \
+              -test-timeouts-enabled YES -default-test-execution-time-allowance 300 \
+              CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO -derivedDataPath "$RUNNER_TEMP/dd" || failed=1
+            xcrun simctl shutdown "$U"; xcrun simctl delete "$U"
+          done
+          [ -z "${failed:-}" ]
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: member-screens
+          path: /tmp/mispeaks-member-shots/

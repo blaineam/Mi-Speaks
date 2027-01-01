@@ -337,17 +337,18 @@ final class PaywallScreenTests: XCTestCase {
         try await draw(SuiteShowcaseView(store: FixedShowcaseStore([]), content: .miSpeaks(), style: .miSpeaks))
     }
 
-    func testTheAppsOwnPaywallAndSuiteRowDraw() async throws {
+    func testTheAppsOwnPaywallAndMemberCardDraw() async throws {
         try await draw(MiSpeaksShowcase())
         try await draw(MiSpeaksPaywallSheet())
-        try await draw(MiSpeaksSuiteRow().padding())
+        try await draw(MiSpeaksMemberCard().environmentObject(PurchaseManager(entitlementManager: EntitlementManager())))
         let premium = EntitlementManager()
         let had = premium.hasPremium
         defer { premium.hasPremium = had }
         premium.hasPremium = true
-        try await draw(PremiumView().environmentObject(premium))
+        let purchases = PurchaseManager(entitlementManager: premium)
+        try await draw(PremiumView().environmentObject(premium).environmentObject(purchases))
         premium.hasPremium = false
-        try await draw(PremiumView().environmentObject(premium))
+        try await draw(PremiumView().environmentObject(premium).environmentObject(purchases))
     }
 
     func testNobodyIsSoldWhatTheyAlreadyHave() {

@@ -3,11 +3,12 @@
 //  Mi Speaks
 //
 //  The plans screen: Premium (monthly, yearly, lifetime), Miller Suite and Ultimate on the shared showcase paywall
-//  (what it shows is in MiSpeaksPaywallContent.swift), and the Miller Suite row for someone who already has Premium.
+//  (what it shows is in MiSpeaksPaywallContent.swift), and the card above it for someone who already has Premium.
 //  Prices never appear here; StoreKit supplies them.
 //
 
 import SwiftUI
+import StoreKit
 import MillerSuite
 
 /// The showcase paywall with Mi Speaks' purchases. A purchase or restore re-reads the Suite answer and Premium.
@@ -55,53 +56,81 @@ struct MiSpeaksPaywallSheet: View {
     var body: some View { MiSpeaksShowcase() }
 }
 
-/// The "Miller Suite" row in PremiumView: opens the paywall, or shows the status and a manage link
-/// when the Suite is what provides Premium.
+/// What someone who has Premium sees above the showcase: thanks, where their Premium comes from, and the way to manage it.
+/// The showcase under it marks what is theirs and sells none of it again.
 @MainActor
-struct MiSpeaksSuiteRow: View {
+struct MiSpeaksMemberCard: View {
     @ObservedObject private var suite = MiSpeaksSuite.shared
-    @State private var showingPaywall = false
+    @EnvironmentObject private var purchases: PurchaseManager
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.colorScheme) private var scheme
+
+    private var theme: SuiteTheme { scheme == .dark ? SuiteShowcaseStyle.miSpeaks.dark : SuiteShowcaseStyle.miSpeaks.light }
+
+    /// The showcase's colors are written as "#RRGGBB"; the package keeps its own reader to itself.
+    private static func color(_ hex: String) -> Color {
+        let value = UInt32(hex.dropFirst(), radix: 16) ?? 0
+        return Color(red: Double(value >> 16 & 0xFF) / 255, green: Double(value >> 8 & 0xFF) / 255, blue: Double(value & 0xFF) / 255)
+    }
+
+    /// The plans bought in Mi Speaks, named as the App Store names them.
+    private var ownPlans: [Product] { purchases.products.filter { purchases.purchasedProductIDs.contains($0.id) } }
 
     var body: some View {
+        let ink = Self.color(theme.textPrimary), soft = Self.color(theme.textSecondary)
+        let accent = LinearGradient(colors: theme.accent.map(Self.color), startPoint: .topLeading, endPoint: .bottomTrailing)
         VStack(alignment: .leading, spacing: 8) {
-            if suite.covers {
-                Label(String(localized: "Premium is included with Miller Suite"), systemImage: "checkmark.seal.fill")
+            HStack(alignment: .top, spacing: 12) {
+                Image(systemName: "checkmark.seal.fill")
+                    .font(.system(size: 30))
+                    .foregroundStyle(accent)
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("You have Premium")
+                        .font(.system(.headline, design: .rounded, weight: .bold))
+                        .foregroundStyle(ink)
+                        .accessibilityIdentifier("premium.owned")
+                    Text("Thank you — every feature of Mi Speaks is unlocked.")
+                        .font(.footnote)
+                        .foregroundStyle(soft)
+                }
+                .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 0)
+                Button("Done") { dismiss() }
                     .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(Color.accentColor)
+                    .buttonStyle(.bordered)
+                    .buttonBorderShape(.capsule)
+                    .accessibilityIdentifier("premium.done")
+            }
+            if suite.covers {
+                Text("Premium is included with Miller Suite")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(ink)
                     .accessibilityIdentifier("premium.suite.status")
+            }
+            ForEach(ownPlans) { plan in
+                Text(plan.displayName)
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(ink)
+                    .accessibilityIdentifier("premium.plan")
+            }
+            if suite.covers || ownPlans.contains(where: { $0.type == .autoRenewable }) {
                 Link(destination: MiSpeaksSuiteConfig.manageSubscriptionsURL) {
-                    Label(String(localized: "Manage subscription"), systemImage: "creditcard")
-                        .font(.subheadline)
+                    Label("Manage subscription", systemImage: "creditcard")
+                        .font(.footnote.weight(.semibold))
                 }
                 .accessibilityIdentifier("premium.suite.manage")
-            } else {
-                Button {
-                    showingPaywall = true
-                } label: {
-                    HStack(spacing: 12) {
-                        Image(systemName: "square.stack.3d.up.fill")
-                            .font(.title3)
-                            .foregroundStyle(Color.accentColor)
-                            .frame(width: 28)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(String(localized: "Miller Suite"))
-                                .font(.subheadline.weight(.semibold))
-                            Text(String(localized: "One subscription for Premium here and in every Miller app."))
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                        }
-                        Spacer(minLength: 0)
-                        Image(systemName: "chevron.right")
-                            .font(.footnote.weight(.semibold))
-                            .foregroundStyle(.tertiary)
-                    }
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityIdentifier("premium.suite.row")
             }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .sheet(isPresented: $showingPaywall) { MiSpeaksPaywallSheet() }
+        .padding(14)
+        .frame(maxWidth: 640, alignment: .leading)
+        .background(Self.color(theme.surface), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .overlay { RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(Self.color(theme.surfaceStroke)) }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 10)
+        .frame(maxWidth: .infinity)
+        .background(Self.color(theme.background.first ?? "#000000").ignoresSafeArea(edges: .top))
+        .tint(Self.color(theme.accent.first ?? "#C81590"))
+        .task { try? await purchases.loadProducts() }
     }
 }

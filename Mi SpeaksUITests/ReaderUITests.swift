@@ -159,6 +159,65 @@ final class PlansButtonUITests: MiSpeaksUITestCase {
     }
 }
 
+/// The plans screen as someone with Premium sees it, and as someone without, in both appearances.
+@MainActor
+final class MemberScreenUITests: MiSpeaksUITestCase {
+
+    private func openPlans(suiteMember: Bool, premium: Bool) {
+        let app = XCUIApplication()
+        app.launchArguments = UILaunch(premium: premium).arguments + (suiteMember ? ["-MISPEAKS_SUITE_FORCE_PRO"] : [])
+        app.launch()
+        self.app = app
+        assertExists(button("SuitePlansButton"), timeout: 30, "the way to the plans")
+        button("SuitePlansButton").tap()
+        assertExists(paywall, timeout: 15, "everyone gets the showcase, members too")
+    }
+
+    private func keep(_ name: String) {
+        Thread.sleep(forTimeInterval: 3)   // pictures and prices arrive after the headline
+        let shot = XCUIScreen.main.screenshot()
+        let attachment = XCTAttachment(screenshot: shot)
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
+        let folder = URL(fileURLWithPath: "/tmp/mispeaks-member-shots")
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try? shot.pngRepresentation.write(to: folder.appendingPathComponent("\(isPad ? "ipad" : "iphone")-\(name).png"))
+    }
+
+    private func check(_ appearance: XCUIDevice.Appearance, _ look: String) {
+        XCUIDevice.shared.appearance = appearance
+        defer { XCUIDevice.shared.appearance = .light }
+
+        openPlans(suiteMember: true, premium: true)
+        assertExists(element("premium.owned"), "a Suite member is thanked")
+        assertExists(element("premium.suite.status"), "and told the Suite is why")
+        assertExists(element("premium.suite.manage"))
+        XCTAssertFalse(element("SuiteOffer.Mi_Speaks.Premium_Yearly").exists, "the app's own plans are not sold to a member")
+        XCTAssertFalse(element("SuiteOffer.Mi_Speaks.Premium_Lifetime").exists)
+        keep("suite-member-\(look)")
+        button("premium.done").tap()
+        assertGone(paywall)
+        app.terminate()
+
+        openPlans(suiteMember: false, premium: true)
+        assertExists(element("premium.owned"), "someone who bought Premium here is thanked")
+        XCTAssertFalse(element("premium.suite.status").exists, "no Suite claimed for them")
+        XCTAssertFalse(element("SuiteOffer.Mi_Speaks.Premium_Yearly").exists)
+        keep("bought-here-\(look)")
+        app.terminate()
+
+        openPlans(suiteMember: false, premium: false)
+        XCTAssertFalse(element("premium.owned").exists, "no thank-you card without Premium")
+        XCTAssertFalse(element("premium.done").exists)
+        keep("free-\(look)")
+        app.terminate()
+    }
+
+    func testMembersAndOthersGetTheShowcaseInLight() throws { check(.light, "light") }
+    func testMembersAndOthersGetTheShowcaseInDark() throws { check(.dark, "dark") }
+}
+
 @MainActor
 final class SpeedMenuUITests: MiSpeaksUITestCase {
 

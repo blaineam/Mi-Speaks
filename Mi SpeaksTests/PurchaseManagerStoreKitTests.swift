@@ -15,6 +15,7 @@
 
 import StoreKit
 import StoreKitTest
+import SwiftUI
 import XCTest
 @testable import Mi_Speaks
 
@@ -183,6 +184,37 @@ final class PurchaseManagerStoreKitTests: XCTestCase {
 
         XCTAssertEqual(purchases.purchasedProductIDs, [Self.lifetime])
         XCTAssertTrue(entitlements.hasPremium)
+    }
+
+    // MARK: The member screen
+
+    /// The plans screen is open when the purchase happens: the thank-you card arrives above the same showcase,
+    /// naming the plan that gives Premium.
+    func testThePlansScreenTurnsIntoTheMemberScreenAfterAPurchase() async throws {
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let window = UIWindow(windowScene: scene)
+        window.rootViewController = UIHostingController(rootView: PremiumView()
+            .environmentObject(entitlements).environmentObject(purchases))
+        window.isHidden = false
+        defer { window.isHidden = true; window.rootViewController = nil }
+        func picture(_ name: String) async throws {
+            try await Task.sleep(for: .seconds(2))
+            let image = UIGraphicsImageRenderer(bounds: window.bounds).image { _ in
+                _ = window.drawHierarchy(in: window.bounds, afterScreenUpdates: true)
+            }
+            let attachment = XCTAttachment(image: image)
+            attachment.name = name
+            attachment.lifetime = .keepAlways
+            add(attachment)
+            let folder = URL(fileURLWithPath: "/tmp/mispeaks-member-shots")
+            try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            let device = UIDevice.current.userInterfaceIdiom == .pad ? "ipad" : "iphone"
+            try? image.pngData()?.write(to: folder.appendingPathComponent("\(device)-\(name).png"))
+        }
+        try await picture("before-buying")
+        try await buy(Self.lifetime)
+        XCTAssertTrue(entitlements.hasPremium)
+        try await picture("bought-lifetime-here")
     }
 
     // MARK: Losing it again
