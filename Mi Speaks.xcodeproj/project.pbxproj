@@ -110,6 +110,7 @@
 		B11D0005AB10C0DE0005AB10 /* VoiceCatalogTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0DE0003AB10C0DE0003AB10 /* VoiceCatalogTests.swift */; };
 		B11D0006AB10C0DE0006AB10 /* VoicePreviewerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0DE0004AB10C0DE0004AB10 /* VoicePreviewerTests.swift */; };
 		B11D0011AB10C0DE0011AB10 /* phoneme-supplement.tsv in Resources */ = {isa = PBXBuildFile; fileRef = B11D0010AB10C0DE0010AB10 /* phoneme-supplement.tsv */; };
+		12E01C00B87E619175A8E5F0 /* Acknowledgements.txt in Resources */ = {isa = PBXBuildFile; fileRef = EE8F83FEF56D6B63F0CCAB2A /* Acknowledgements.txt */; };
 		B11D0013AB10C0DE0013AB10 /* PhonemeSupplement.swift in Sources */ = {isa = PBXBuildFile; fileRef = B11D0012AB10C0DE0012AB10 /* PhonemeSupplement.swift */; };
 		B11D0015AB10C0DE0015AB10 /* PhonemeSupplementTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B11D0014AB10C0DE0014AB10 /* PhonemeSupplementTests.swift */; };
 		B11D0021AB10C0DE0021AB10 /* SpeechEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = B11D0020AB10C0DE0020AB10 /* SpeechEngine.swift */; };
@@ -183,7 +184,6 @@
 		F80B598E265E214D0CABE4F0 /* MillerKit in Frameworks */ = {isa = PBXBuildFile; productRef = A78DF890EC908604B3F15DDE /* MillerKit */; };
 		E1E7E000000000000000D002 /* ElevenLabsVoice in Frameworks */ = {isa = PBXBuildFile; productRef = E1E7E000000000000000D001 /* ElevenLabsVoice */; };
 		F978A25C41A5316EE5C0EEB9 /* AppRouter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10DD7EDA0025D32B18D7A5F8 /* AppRouter.swift */; };
-		12E01C00B87E619175A8E5F0 /* Acknowledgements.txt in Resources */ = {isa = PBXBuildFile; fileRef = EE8F83FEF56D6B63F0CCAB2A /* Acknowledgements.txt */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -378,6 +378,7 @@
 		AB10C0DE9002AB10C0DE9002 /* WidgetBridgeTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = WidgetBridgeTests.swift; sourceTree = "<group>"; };
 		B053830EB31D2EBCFAF9B4F2 /* DocumentUITests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = DocumentUITests.swift; sourceTree = "<group>"; };
 		B11D0010AB10C0DE0010AB10 /* phoneme-supplement.tsv */ = {isa = PBXFileReference; lastKnownFileType = "text.tab-separated-values"; path = "phoneme-supplement.tsv"; sourceTree = "<group>"; };
+		EE8F83FEF56D6B63F0CCAB2A /* Acknowledgements.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = Acknowledgements.txt; sourceTree = "<group>"; };
 		B11D0012AB10C0DE0012AB10 /* PhonemeSupplement.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PhonemeSupplement.swift; sourceTree = "<group>"; };
 		B11D0014AB10C0DE0014AB10 /* PhonemeSupplementTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PhonemeSupplementTests.swift; sourceTree = "<group>"; };
 		B11D0020AB10C0DE0020AB10 /* SpeechEngine.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SpeechEngine.swift; sourceTree = "<group>"; };
@@ -474,7 +475,6 @@
 		F955257051E254026B17F586 /* UITestMode.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = UITestMode.swift; sourceTree = "<group>"; };
 		FC93B1E06904086C416EE81C /* Mi Speaks Watch.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "Mi Speaks Watch.app"; sourceTree = BUILT_PRODUCTS_DIR; };
 		FF55B88F76177C5F07B8639B /* TTSRendererTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = TTSRendererTests.swift; sourceTree = "<group>"; };
-		EE8F83FEF56D6B63F0CCAB2A /* Acknowledgements.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = Acknowledgements.txt; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -1150,12 +1150,12 @@
 				0DC7D7C32A6355A50065EE97 /* Preview Assets.xcassets in Resources */,
 				0D2F44D72A662DB6006A5C05 /* Mi Speaks.storekit in Resources */,
 				B11D0011AB10C0DE0011AB10 /* phoneme-supplement.tsv in Resources */,
+				12E01C00B87E619175A8E5F0 /* Acknowledgements.txt in Resources */,
 				0DC5CD602E790CB100CBEE89 /* MiSpeaks.icon in Resources */,
 				0D4F51422BB5196F00E4B84B /* PrivacyInfo.xcprivacy in Resources */,
 				0DC7D7C02A6355A50065EE97 /* Assets.xcassets in Resources */,
 				D4FFC2702B4B9A96F199B3C9 /* Localizable.xcstrings in Resources */,
 				0DA5C9022E7810B300AB1234 /* AppShortcuts.xcstrings in Resources */,
-				12E01C00B87E619175A8E5F0 /* Acknowledgements.txt in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
