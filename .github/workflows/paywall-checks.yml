@@ -24,7 +24,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with: { ref: 7c97dfed0f13f2f8fdda136e37bf57b9243be3d0, path: last-release, persist-credentials: false }
+        with: { ref: 22abe393737427066adf72d3aa8e8b904777039b, path: last-release, persist-credentials: false }
       - name: Add the temporary tests
         run: |
           for d in . last-release; do
