@@ -271,9 +271,10 @@ print(f"  app-logic coverage: {pct:.2f}% ({cov}/{ex} lines, {len(files)} files)"
 print(f"  raw total (no exclusions): {d['lineCoverage']*100:.2f}%")
 if pct < min_cov:
     print(f"  FAIL: below MIN_COVERAGE={min_cov:.0f}%")
-    worst = sorted(files.values(), key=lambda f: f["lineCoverage"])[:8]
+    # The files with the most lines no test runs: where new tests count.
+    worst = sorted(files.values(), key=lambda f: f["coveredLines"] - f["executableLines"])[:40]
     for f in worst:
-        print(f"    {f['lineCoverage']*100:5.1f}%  {f['path'].rsplit('/',1)[-1]}")
+        print(f"    {f['lineCoverage']*100:5.1f}%  {f['coveredLines']:5}/{f['executableLines']:<5}  {f['path'].rsplit('/',1)[-1]}")
     sys.exit(1)
 print(f"  OK: >= MIN_COVERAGE={min_cov:.0f}%")
 PYEOF
