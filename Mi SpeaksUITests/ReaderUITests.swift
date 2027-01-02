@@ -188,6 +188,17 @@ final class MemberScreenUITests: MiSpeaksUITestCase {
         try? shot.pngRepresentation.write(to: folder.appendingPathComponent("\(isPad ? "ipad" : "iphone")-\(name).png"))
     }
 
+    /// Past the time the screen gives the App Store. This test store has no bundles, so their prices stay missing.
+    private func waitOutThePrices() { Thread.sleep(forTimeInterval: 15) }
+
+    /// Someone with a plan is never shown a price error or asked to try again.
+    private func expectNoPriceTrouble() {
+        waitOutThePrices()
+        XCTAssertFalse(element("SuiteShowcaseMessage").exists, "no price error for a member")
+        XCTAssertFalse(element("SuiteShowcaseRetry").exists, "and nothing to retry")
+        XCTAssertNotEqual(button("SuiteShowcaseBuy").label, "Try again")
+    }
+
     private func check(dark: Bool, _ look: String) {
         self.dark = dark
 
@@ -197,6 +208,7 @@ final class MemberScreenUITests: MiSpeaksUITestCase {
         assertExists(element("premium.suite.manage"))
         XCTAssertFalse(element("SuiteOffer.Mi_Speaks.Premium_Yearly").exists, "the app's own plans are not sold to a member")
         XCTAssertFalse(element("SuiteOffer.Mi_Speaks.Premium_Lifetime").exists)
+        expectNoPriceTrouble()
         keep("suite-member-\(look)")
         button("premium.done").tap()
         assertGone(paywall)
@@ -206,6 +218,7 @@ final class MemberScreenUITests: MiSpeaksUITestCase {
         assertExists(element("premium.owned"), "someone who bought Premium here is thanked")
         XCTAssertFalse(element("premium.suite.status").exists, "no Suite claimed for them")
         XCTAssertFalse(element("SuiteOffer.Mi_Speaks.Premium_Yearly").exists)
+        expectNoPriceTrouble()
         keep("bought-here-\(look)")
         app.terminate()
 
@@ -213,6 +226,8 @@ final class MemberScreenUITests: MiSpeaksUITestCase {
         XCTAssertFalse(element("premium.owned").exists, "no thank-you card without Premium")
         XCTAssertFalse(element("premium.done").exists)
         keep("free-\(look)")
+        // The same wait does tell someone without a plan, so the checks above saw the slow case.
+        assertExists(element("SuiteShowcaseMessage"), timeout: 20, "a free user hears that prices are missing")
         app.terminate()
     }
 

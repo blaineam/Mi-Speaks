@@ -12,6 +12,7 @@ public struct SuiteShowcaseView: View {
     private let focus: String?
     private let onBought: (@MainActor (String) -> Void)?
     private let banner: AnyViewBox?
+    private let member: Bool
     private let closeIdentifier: String
 
     @State private var choice = SuiteShowcaseSelection()
@@ -31,11 +32,12 @@ public struct SuiteShowcaseView: View {
     ///   - focus: the product behind the locked feature the person tapped, so that one is selected.
     ///   - onBought: called with the product id after a purchase. The default closes the screen.
     ///   - banner: the app's own view under the headline, for example a thank-you for someone who already has a plan.
+    ///   - member: the person has a plan already. Missing prices are then no error to show them.
     ///   - closeIdentifier: the accessibility identifier of the close button, for an app whose tests name it.
     public init(store: any SuiteShowcaseStore, content: SuiteShowcaseContent, style: SuiteShowcaseStyle, focus: String? = nil,
-                onBought: (@MainActor (String) -> Void)? = nil, banner: AnyViewBox? = nil, closeIdentifier: String = "SuiteShowcaseClose") {
+                onBought: (@MainActor (String) -> Void)? = nil, banner: AnyViewBox? = nil, closeIdentifier: String = "SuiteShowcaseClose", member: Bool = false) {
         _store = State(initialValue: store); self.content = content; self.style = style; self.focus = focus; self.onBought = onBought
-        self.banner = banner; self.closeIdentifier = closeIdentifier
+        self.banner = banner; self.closeIdentifier = closeIdentifier; self.member = member
     }
 
     private var theme: SuiteTheme { style.theme(scheme) }
@@ -72,9 +74,11 @@ public struct SuiteShowcaseView: View {
         return store.offers.isEmpty || packs.contains { !$0.included && offer($0.productID) == nil }
             || (!content.bundles.isEmpty && !store.offers.contains { $0.bundle != nil })
     }
-    /// The App Store has had its time and prices are still missing: say so and offer to ask again.
-    private var stuck: Bool { waited && unpriced }
-    private var waiting: Bool { acting || (store.busy && !stuck) }
+    /// The App Store has had its time and prices are still missing.
+    private var slow: Bool { waited && unpriced }
+    /// Then say so and offer to ask again, but never to someone with a plan: they have nothing they need a price for.
+    private var stuck: Bool { slow && !member }
+    private var waiting: Bool { acting || (store.busy && !slow) }
 
     private func reload() async {
         waited = false
@@ -513,7 +517,7 @@ public struct SuiteShowcaseView: View {
 
     private var buyTitle: String {
         if let current { return SuiteShowcaseCopy.button(current) }
-        return !store.offers.isEmpty && store.offers.allSatisfy(\.owned) ? SuiteShowcaseCopy.text("allYours") : " "
+        return member || (!store.offers.isEmpty && store.offers.allSatisfy(\.owned)) ? SuiteShowcaseCopy.text("allYours") : " "
     }
 
     @ViewBuilder private var termsLine: some View {
@@ -524,7 +528,8 @@ public struct SuiteShowcaseView: View {
     }
 
     @ViewBuilder private var message: some View {
-        if let m = stuck ? SuiteShowcaseCopy.text("slow") : store.message {
+        // With nothing on sale, a member is not told that the App Store could not be reached either.
+        if let m = stuck ? SuiteShowcaseCopy.text("slow") : member && store.offers.isEmpty ? nil : store.message {
             VStack(spacing: 4) {
                 Text(m).font(words(.footnote)).foregroundStyle(soft).multilineTextAlignment(.center).frame(maxWidth: .infinity).accessibilityIdentifier("SuiteShowcaseMessage")
                 // With nothing to buy the main button asks again; otherwise the question is asked from here.

@@ -19,6 +19,8 @@ struct MiSpeaksShowcase: View {
     @State private var store: SuiteModelShowcaseStore
     /// Someone with Premium: the thank-you card goes under the headline.
     private let member: Bool
+    /// Premium can arrive while the screen is up (a restore, the Suite's answer).
+    @AppStorage("hasPremium", store: EntitlementManager.userDefaults) private var premium = false
 
     init(member: Bool = false, onBought: (@MainActor (String) -> Void)? = nil) {
         self.member = member
@@ -51,7 +53,8 @@ struct MiSpeaksShowcase: View {
     var body: some View {
         SuiteShowcaseView(store: store, content: .miSpeaks(member: member), style: .miSpeaks, onBought: onBought,
                           banner: member ? AnyViewBox(MiSpeaksMemberCard()) : nil,
-                          closeIdentifier: member ? "premium.done" : "SuiteShowcaseClose")
+                          closeIdentifier: member ? "premium.done" : "SuiteShowcaseClose",
+                          member: member || premium)
     }
 }
 
