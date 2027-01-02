@@ -1,4 +1,4 @@
-# Last run for build 94 (final).
+# Last run for build 94 (member card inside the showcase).
 # The app and its extensions compile for the Mac (Designed for iPad). Compile only, unsigned: no identity is ever added here,
 # and the signed Mac build stays with the release build.
 name: mac build

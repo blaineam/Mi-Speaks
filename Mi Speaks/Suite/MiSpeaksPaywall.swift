@@ -17,8 +17,11 @@ struct MiSpeaksShowcase: View {
     /// Nil closes the screen after a purchase.
     private let onBought: (@MainActor (String) -> Void)?
     @State private var store: SuiteModelShowcaseStore
+    /// Someone with Premium: the thank-you card goes under the headline.
+    private let member: Bool
 
-    init(onBought: (@MainActor (String) -> Void)? = nil) {
+    init(member: Bool = false, onBought: (@MainActor (String) -> Void)? = nil) {
+        self.member = member
         #if CAPTURE_STOREKIT
         // Capture rig only (never set in a shipping build): serves product prices from a local StoreKit test file.
         SuiteCaptureStoreKit.start(path: ProcessInfo.processInfo.environment["SUITE_STOREKIT"] ?? "")
@@ -46,7 +49,9 @@ struct MiSpeaksShowcase: View {
     }
 
     var body: some View {
-        SuiteShowcaseView(store: store, content: .miSpeaks(), style: .miSpeaks, onBought: onBought)
+        SuiteShowcaseView(store: store, content: .miSpeaks(), style: .miSpeaks, onBought: onBought,
+                          banner: member ? AnyViewBox(MiSpeaksMemberCard()) : nil,
+                          closeIdentifier: member ? "premium.done" : "SuiteShowcaseClose")
     }
 }
 
@@ -56,13 +61,12 @@ struct MiSpeaksPaywallSheet: View {
     var body: some View { MiSpeaksShowcase() }
 }
 
-/// What someone who has Premium sees above the showcase: thanks, where their Premium comes from, and the way to manage it.
+/// What someone who has Premium sees on the showcase, under its headline: thanks, where their Premium comes from, and the way to manage it.
 /// The showcase under it marks what is theirs and sells none of it again.
 @MainActor
 struct MiSpeaksMemberCard: View {
     @ObservedObject private var suite = MiSpeaksSuite.shared
     @EnvironmentObject private var purchases: PurchaseManager
-    @Environment(\.dismiss) private var dismiss
     @Environment(\.colorScheme) private var scheme
 
     private var theme: SuiteTheme { scheme == .dark ? SuiteShowcaseStyle.miSpeaks.dark : SuiteShowcaseStyle.miSpeaks.light }
@@ -96,11 +100,6 @@ struct MiSpeaksMemberCard: View {
                 }
                 .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 0)
-                Button("Done") { dismiss() }
-                    .font(.subheadline.weight(.semibold))
-                    .buttonStyle(.bordered)
-                    .buttonBorderShape(.capsule)
-                    .accessibilityIdentifier("premium.done")
             }
             if suite.covers {
                 Text("Premium is included with Miller Suite")
@@ -122,14 +121,12 @@ struct MiSpeaksMemberCard: View {
                 .accessibilityIdentifier("premium.suite.manage")
             }
         }
+        .multilineTextAlignment(.leading)
         .padding(14)
         .frame(maxWidth: 640, alignment: .leading)
         .background(Self.color(theme.surface), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
         .overlay { RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(Self.color(theme.surfaceStroke)) }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 10)
         .frame(maxWidth: .infinity)
-        .background(Self.color(theme.background.first ?? "#000000").ignoresSafeArea(edges: .top))
         .tint(Self.color(theme.accent.first ?? "#C81590"))
         .task { try? await purchases.loadProducts() }
     }

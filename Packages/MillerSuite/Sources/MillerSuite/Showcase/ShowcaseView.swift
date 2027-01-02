@@ -11,6 +11,8 @@ public struct SuiteShowcaseView: View {
     private let style: SuiteShowcaseStyle
     private let focus: String?
     private let onBought: (@MainActor (String) -> Void)?
+    private let banner: AnyViewBox?
+    private let closeIdentifier: String
 
     @State private var choice = SuiteShowcaseSelection()
     @State private var scrolled = false
@@ -28,9 +30,12 @@ public struct SuiteShowcaseView: View {
     /// - Parameters:
     ///   - focus: the product behind the locked feature the person tapped, so that one is selected.
     ///   - onBought: called with the product id after a purchase. The default closes the screen.
+    ///   - banner: the app's own view under the headline, for example a thank-you for someone who already has a plan.
+    ///   - closeIdentifier: the accessibility identifier of the close button, for an app whose tests name it.
     public init(store: any SuiteShowcaseStore, content: SuiteShowcaseContent, style: SuiteShowcaseStyle, focus: String? = nil,
-                onBought: (@MainActor (String) -> Void)? = nil) {
+                onBought: (@MainActor (String) -> Void)? = nil, banner: AnyViewBox? = nil, closeIdentifier: String = "SuiteShowcaseClose") {
         _store = State(initialValue: store); self.content = content; self.style = style; self.focus = focus; self.onBought = onBought
+        self.banner = banner; self.closeIdentifier = closeIdentifier
     }
 
     private var theme: SuiteTheme { style.theme(scheme) }
@@ -128,6 +133,7 @@ public struct SuiteShowcaseView: View {
         ScrollView {
             VStack(spacing: 18) {
                 header(height)
+                if let banner { banner.make().padding(.horizontal, side) }
                 if inline { VStack(spacing: 10) { ForEach(tiles) { tile($0, row: true) }; message; termsLine }.padding(.horizontal, side) }
                 if let pick = content.freePick { freePickNote(pick).padding(.horizontal, side) }
                 ForEach(Array(content.sections.enumerated()), id: \.offset) { _, s in section(s, side: side).modifier(Reveal(on: moves)) }
@@ -575,7 +581,7 @@ public struct SuiteShowcaseView: View {
             Image(systemName: "xmark").font(.system(size: 14, weight: .bold)).foregroundStyle(ink).frame(width: 34, height: 34)
                 .background(ground.opacity(0.55), in: Circle()).background(.ultraThinMaterial, in: Circle()).frame(width: 44, height: 44).contentShape(Circle())
         }
-        .buttonStyle(.plain).accessibilityLabel(SuiteShowcaseCopy.text("close")).accessibilityIdentifier("SuiteShowcaseClose")
+        .buttonStyle(.plain).accessibilityLabel(SuiteShowcaseCopy.text("close")).accessibilityIdentifier(closeIdentifier)
         #if !os(tvOS)
         .keyboardShortcut(.cancelAction)
         #endif
