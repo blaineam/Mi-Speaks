@@ -16,7 +16,7 @@ import MillerSuite
 struct MiSpeaksShowcase: View {
     /// Nil closes the screen after a purchase.
     private let onBought: (@MainActor (String) -> Void)?
-    @State private var store: SuiteModelShowcaseStore
+    @State private var store: any SuiteShowcaseStore
     /// Someone with Premium: the thank-you card goes under the headline.
     private let member: Bool
     /// Premium can arrive while the screen is up (a restore, the Suite's answer).
@@ -29,6 +29,12 @@ struct MiSpeaksShowcase: View {
         SuiteCaptureStoreKit.start(path: ProcessInfo.processInfo.environment["SUITE_STOREKIT"] ?? "")
         #endif
         self.onBought = onBought
+        #if DEBUG
+        if UITestMode.pricesUnreachable {
+            _store = State(initialValue: UnreachableShowcaseStore())
+            return
+        }
+        #endif
         _store = State(initialValue: Self.makeStore())
     }
 
@@ -57,6 +63,19 @@ struct MiSpeaksShowcase: View {
                           member: member || premium)
     }
 }
+
+#if DEBUG
+/// UI tests only: what the screen gets when the App Store cannot be reached. A real one cannot be counted on to fail.
+@MainActor @Observable
+final class UnreachableShowcaseStore: SuiteShowcaseStore {
+    let offers: [SuiteShowcaseOffer] = []
+    let busy = false
+    let message: String? = "Could not reach the App Store. Try again later."
+    func load() async {}
+    func buy(_ id: String) async -> SuiteShowcaseOutcome { .failed }
+    func restore() async {}
+}
+#endif
 
 /// The paywall as a sheet of its own.
 @MainActor

@@ -164,11 +164,12 @@ final class PlansButtonUITests: MiSpeaksUITestCase {
 final class MemberScreenUITests: MiSpeaksUITestCase {
 
     private var dark = false
+    private var noPrices = false
 
     private func openPlans(suiteMember: Bool, premium: Bool) {
         let app = XCUIApplication()
         app.launchArguments = UILaunch(premium: premium).arguments + (suiteMember ? ["-MISPEAKS_SUITE_FORCE_PRO"] : [])
-            + (dark ? ["-UITestDark"] : [])
+            + (dark ? ["-UITestDark"] : []) + (noPrices ? ["-UITestNoPrices"] : [])
         app.launch()
         self.app = app
         assertExists(button("SuitePlansButton"), timeout: 30, "the way to the plans")
@@ -188,17 +189,6 @@ final class MemberScreenUITests: MiSpeaksUITestCase {
         try? shot.pngRepresentation.write(to: folder.appendingPathComponent("\(isPad ? "ipad" : "iphone")-\(name).png"))
     }
 
-    /// Past the time the screen gives the App Store. This test store has no bundles, so their prices stay missing.
-    private func waitOutThePrices() { Thread.sleep(forTimeInterval: 15) }
-
-    /// Someone with a plan is never shown a price error or asked to try again.
-    private func expectNoPriceTrouble() {
-        waitOutThePrices()
-        XCTAssertFalse(element("SuiteShowcaseMessage").exists, "no price error for a member")
-        XCTAssertFalse(element("SuiteShowcaseRetry").exists, "and nothing to retry")
-        XCTAssertNotEqual(button("SuiteShowcaseBuy").label, "Try again")
-    }
-
     private func check(dark: Bool, _ look: String) {
         self.dark = dark
 
@@ -208,7 +198,6 @@ final class MemberScreenUITests: MiSpeaksUITestCase {
         assertExists(element("premium.suite.manage"))
         XCTAssertFalse(element("SuiteOffer.Mi_Speaks.Premium_Yearly").exists, "the app's own plans are not sold to a member")
         XCTAssertFalse(element("SuiteOffer.Mi_Speaks.Premium_Lifetime").exists)
-        expectNoPriceTrouble()
         keep("suite-member-\(look)")
         button("premium.done").tap()
         assertGone(paywall)
@@ -218,7 +207,6 @@ final class MemberScreenUITests: MiSpeaksUITestCase {
         assertExists(element("premium.owned"), "someone who bought Premium here is thanked")
         XCTAssertFalse(element("premium.suite.status").exists, "no Suite claimed for them")
         XCTAssertFalse(element("SuiteOffer.Mi_Speaks.Premium_Yearly").exists)
-        expectNoPriceTrouble()
         keep("bought-here-\(look)")
         app.terminate()
 
@@ -226,9 +214,27 @@ final class MemberScreenUITests: MiSpeaksUITestCase {
         XCTAssertFalse(element("premium.owned").exists, "no thank-you card without Premium")
         XCTAssertFalse(element("premium.done").exists)
         keep("free-\(look)")
-        // The same wait does tell someone without a plan, so the checks above saw the slow case.
-        assertExists(element("SuiteShowcaseMessage"), timeout: 20, "a free user hears that prices are missing")
         app.terminate()
+    }
+
+    /// Someone with a plan is never shown a price error or asked to try again, with the App Store out of reach.
+    func testOnlySomeoneWithoutAPlanHearsThatPricesAreMissing() throws {
+        noPrices = true
+
+        openPlans(suiteMember: false, premium: false)
+        // The screen gives the App Store 12 seconds before it calls the prices missing.
+        assertExists(element("SuiteShowcaseMessage"), timeout: 30, "a free user hears that prices are missing")
+        XCTAssertEqual(button("SuiteShowcaseBuy").label, "Try again")
+        app.terminate()
+
+        for suiteMember in [true, false] {
+            openPlans(suiteMember: suiteMember, premium: true)
+            Thread.sleep(forTimeInterval: 15)
+            XCTAssertFalse(element("SuiteShowcaseMessage").exists, "no price error for a member")
+            XCTAssertFalse(element("SuiteShowcaseRetry").exists, "and nothing to retry")
+            XCTAssertNotEqual(button("SuiteShowcaseBuy").label, "Try again")
+            app.terminate()
+        }
     }
 
     func testMembersAndOthersGetTheShowcaseInLight() throws { check(dark: false, "light") }

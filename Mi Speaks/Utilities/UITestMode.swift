@@ -68,6 +68,8 @@ enum UITestMode {
 
     static var grantsPremium: Bool { isActive && arguments.contains("-UITestPremium") }
 
+    /// `-UITestNoPrices`: the App Store answers the plans screen with nothing.
+    static var pricesUnreachable: Bool { isActive && arguments.contains("-UITestNoPrices") }
     static var keepsState: Bool { arguments.contains("-UITestKeepState") }
 
     /// Whether the simulator Studio stand-in stays on. Off by default in test
