@@ -123,6 +123,7 @@ enum UITestMode {
         SystemFallbackVoice.preferredKey,
         "MiSpeaks.didDismissVoiceQualityBanner",
         SpeechCloudStore.mirrorStateDefaultsKey,
+        MiSpeaksSuite.lastKnownKey,   // a run staged as a Suite member must not carry into the next
     ] }
 
     // MARK: - Fixtures

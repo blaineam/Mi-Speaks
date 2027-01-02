@@ -163,11 +163,15 @@ final class PlansButtonUITests: MiSpeaksUITestCase {
 @MainActor
 final class MemberScreenUITests: MiSpeaksUITestCase {
 
+    private var appearance = XCUIDevice.Appearance.light
+
     private func openPlans(suiteMember: Bool, premium: Bool) {
         let app = XCUIApplication()
         app.launchArguments = UILaunch(premium: premium).arguments + (suiteMember ? ["-MISPEAKS_SUITE_FORCE_PRO"] : [])
         app.launch()
         self.app = app
+        // Set with the app running: set before the launch, a fresh simulator kept the old look.
+        XCUIDevice.shared.appearance = appearance
         assertExists(button("SuitePlansButton"), timeout: 30, "the way to the plans")
         button("SuitePlansButton").tap()
         assertExists(paywall, timeout: 15, "everyone gets the showcase, members too")
@@ -186,7 +190,7 @@ final class MemberScreenUITests: MiSpeaksUITestCase {
     }
 
     private func check(_ appearance: XCUIDevice.Appearance, _ look: String) {
-        XCUIDevice.shared.appearance = appearance
+        self.appearance = appearance
         defer { XCUIDevice.shared.appearance = .light }
 
         openPlans(suiteMember: true, premium: true)
