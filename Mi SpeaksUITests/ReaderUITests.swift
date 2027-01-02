@@ -224,7 +224,7 @@ final class MemberScreenUITests: MiSpeaksUITestCase {
         openPlans(suiteMember: false, premium: false)
         // The screen gives the App Store 12 seconds before it calls the prices missing.
         assertExists(element("SuiteShowcaseMessage"), timeout: 30, "a free user hears that prices are missing")
-        XCTAssertEqual(button("SuiteShowcaseBuy").label, "Try again")
+        assertWait(button("SuiteShowcaseBuy"), "label == %@", "Try again", timeout: 30, "and is offered another try")
         app.terminate()
 
         for suiteMember in [true, false] {
