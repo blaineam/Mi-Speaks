@@ -14,6 +14,7 @@ env:
   # The StoreKitTest import added to the UI tests here trips on a deprecation in Apple's header.
   COMMON: >-
     -skipPackagePluginValidation -skipMacroValidation -parallel-testing-enabled NO -collect-test-diagnostics never
+    -test-timeouts-enabled YES -default-test-execution-time-allowance 600
     GCC_TREAT_WARNINGS_AS_ERRORS=NO SWIFT_TREAT_WARNINGS_AS_ERRORS=NO
     CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= PROVISIONING_PROFILE_SPECIFIER=
 jobs:

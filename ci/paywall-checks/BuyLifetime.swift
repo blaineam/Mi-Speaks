@@ -1,7 +1,6 @@
-/// Capture-only, appended to the released build's purchase tests: its own manager buys lifetime inside the app's process
-/// (a UI test runner's StoreKit session does not reach the app), the same way that build's own passing purchase tests do:
-/// the session is reset off the main actor and seen to be empty before the manager buys. The transaction is left in place
-/// for the launches after it.
+/// Capture-only, appended to the released build's purchase tests: lifetime is bought inside the app's process (a UI test
+/// runner's StoreKit session does not reach the app) and read by that build's own manager. The session is reset off the
+/// main actor and seen to be empty first. The transaction is left in place for the launches after it.
 @MainActor
 final class BuyLifetime: XCTestCase {
     func testBuy() async throws {
@@ -15,20 +14,20 @@ final class BuyLifetime: XCTestCase {
             if await Self.owned().isEmpty { break }
             try await Task.sleep(for: .milliseconds(100))
         }
-        let entitlements = EntitlementManager()
-        entitlements.hasPremium = false
-        let purchases = PurchaseManager(entitlementManager: entitlements)
-        try await purchases.loadProducts()
-        let lifetime = try XCTUnwrap(purchases.products.first { $0.id == "Mi_Speaks.Premium_Lifetime" })
-        try await purchases.purchase(lifetime)
-        XCTAssertTrue(entitlements.hasPremium)
-        // StoreKit applies a purchase asynchronously; the launches after this one need to find it.
+        // Bought through the test session, not the manager: in a fresh process StoreKit's purchase() waited on the
+        // machines here until the run was stopped.
+        _ = try await session.buyProduct(identifier: "Mi_Speaks.Premium_Lifetime")
+        // StoreKit applies it asynchronously. The released build's manager then reads it, as it does at launch.
         for _ in 0..<600 {
-            if await Self.owned().contains(lifetime.id) { break }
+            if await Self.owned().contains("Mi_Speaks.Premium_Lifetime") { break }
             try await Task.sleep(for: .milliseconds(100))
         }
         let owned = await Self.owned()
-        XCTAssertTrue(owned.contains(lifetime.id), "the purchase is not in current entitlements: \(owned)")
+        XCTAssertTrue(owned.contains("Mi_Speaks.Premium_Lifetime"), "the purchase is not in current entitlements: \(owned)")
+        let entitlements = EntitlementManager()
+        let purchases = PurchaseManager(entitlementManager: entitlements)
+        await purchases.updatePurchasedProducts()
+        XCTAssertTrue(entitlements.hasPremium)
         withExtendedLifetime(session) {}
     }
 
