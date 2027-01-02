@@ -20,7 +20,9 @@ final class UpgradeSeed: XCTestCase {
         sleep(3)
         app.buttons["reader.library"].firstMatch.tap()
         let row = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'library.row.' AND label CONTAINS 'Kept through'")).firstMatch
-        XCTAssertTrue(row.waitForExistence(timeout: 10), "the released build saved the document")
+        let saved = row.waitForExistence(timeout: 10)
+        if !saved { print(app.debugDescription) } // what was on the screen instead
+        XCTAssertTrue(saved, "the released build saved the document")
         XCTAssertFalse(app.buttons["library.freeSlotsButton"].exists, "the released build honours the lifetime purchase")
         sleep(5)
         app.terminate()
