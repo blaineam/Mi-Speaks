@@ -8,8 +8,11 @@ final class UpgradeSeed: XCTestCase {
         app.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
         app.launch()
         XCTAssertTrue(app.buttons["reader.library"].firstMatch.waitForExistence(timeout: 60))
-        let clear = app.buttons["reader.clear"].firstMatch
-        if clear.waitForExistence(timeout: 5) { clear.tap() }
+        // Only a document started from the library is saved to it; typing over the welcome text is not.
+        app.buttons["reader.library"].firstMatch.tap()
+        let new = app.buttons["library.new"].firstMatch
+        XCTAssertTrue(new.waitForExistence(timeout: 10))
+        new.tap()
         let editor = app.textViews["SpeechEditor"]
         XCTAssertTrue(editor.waitForExistence(timeout: 10))
         editor.tap()
