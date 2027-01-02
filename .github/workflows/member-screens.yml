@@ -23,6 +23,13 @@ jobs:
         run: |
           for device in "iPhone 17 Pro Max" "iPad Pro 13-inch (M5)"; do
             U=$(xcrun simctl create "Screens" "$device"); xcrun simctl bootstatus "$U" -b
+            # A new simulator's first test purchase never returns. One throwaway purchase goes first; the run after it
+            # still has to pass every test.
+            xcodebuild test -project "Mi Speaks.xcodeproj" -scheme "Mi Speaks" -destination "platform=iOS Simulator,id=$U" \
+              -only-testing:"Mi SpeaksTests/PurchaseManagerStoreKitTests/testBuyingLifetimeGrantsPremium" \
+              -parallel-testing-enabled NO -collect-test-diagnostics never -skipPackagePluginValidation -skipMacroValidation \
+              -test-timeouts-enabled YES -maximum-test-execution-time-allowance 60 \
+              CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO -derivedDataPath "$RUNNER_TEMP/dd" >/dev/null 2>&1 || true
             xcodebuild test -project "Mi Speaks.xcodeproj" -scheme "Mi Speaks" -destination "platform=iOS Simulator,id=$U" \
               -only-testing:"Mi SpeaksUITests/MemberScreenUITests" \
               -only-testing:"Mi SpeaksTests/PurchaseManagerStoreKitTests" \

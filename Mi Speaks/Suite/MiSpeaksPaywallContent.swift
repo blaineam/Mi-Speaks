@@ -16,22 +16,43 @@ extension SuiteShowcaseStyle {
                                   textPrimary: "#FFFFFF", textSecondary: "#EBC3D8", titleDesign: .rounded))
 }
 
-/// The phone-shaped hero with the empty sky above its drawing trimmed, for a frame too short to show all of it.
+/// The headline's picture when the member card takes some of its room: the drawing stays whole.
 private struct RaisedHero: View {
-    private static let size = CGSize(width: 1118, height: 1352)
-    /// Rows of the picture above the app icon.
-    private static let sky: CGFloat = 235
-
     var body: some View {
         GeometryReader { g in
-            let scale = max(g.size.width / Self.size.width, g.size.height / Self.size.height)
-            let width = Self.size.width * scale, height = Self.size.height * scale
-            Image("Paywall-hero").resizable()
-                .frame(width: width, height: height)
-                .offset(x: (g.size.width - width) / 2, y: -min(Self.sky * scale, height - g.size.height))
-                .frame(width: g.size.width, height: g.size.height, alignment: .topLeading)
-                .clipped()
+            if g.size.width >= 520 { wide(g.size) } else { narrow(g.size) }
         }
+    }
+
+    /// Phones: the tall picture, without the sky above the app icon.
+    private func narrow(_ frame: CGSize) -> some View {
+        let scale = max(frame.width / 1118, frame.height / 1352)
+        return Image("Paywall-hero").resizable()
+            .frame(width: 1118 * scale, height: 1352 * scale)
+            .offset(x: (frame.width - 1118 * scale) / 2, y: -min(235 * scale, 1352 * scale - frame.height))
+            .frame(width: frame.width, height: frame.height, alignment: .topLeading)
+            .clipped()
+    }
+
+    /// iPad and Mac: filling the width would put the headline across the drawing, so the wide picture is sized to sit
+    /// above it, its sides faded into the same colors.
+    private func wide(_ frame: CGSize) -> some View {
+        // Rows 85 to 648 of the 1800 by 1120 picture hold the drawing.
+        let scale = min((frame.height - 72) / 563, max(frame.width / 1800, 0.3))
+        return ZStack(alignment: .top) {
+            LinearGradient(colors: [Color(red: 0.99, green: 0.43, blue: 0.87), Color(red: 0.89, green: 0.13, blue: 0.51),
+                                    Color(red: 0.71, green: 0, blue: 0.19)], startPoint: .topLeading, endPoint: .bottomTrailing)
+            Image("Paywall-hero-wide").resizable()
+                .frame(width: 1800 * scale, height: 1120 * scale)
+                .mask {
+                    LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.18),
+                                           .init(color: .black, location: 0.82), .init(color: .clear, location: 1)],
+                                   startPoint: .leading, endPoint: .trailing)
+                }
+                .offset(y: 8 - 85 * scale)
+        }
+        .frame(width: frame.width, height: frame.height, alignment: .top)
+        .clipped()
     }
 }
 
