@@ -1,4 +1,4 @@
-# Last run for build 94 (member hero raised).
+# Last run for build 94 (shared banner layout, ark 7fa832f).
 # The app and its extensions compile for the Mac (Designed for iPad). Compile only, unsigned: no identity is ever added here,
 # and the signed Mac build stays with the release build.
 name: mac build
