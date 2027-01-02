@@ -212,13 +212,7 @@ final class PurchaseManagerStoreKitTests: XCTestCase {
             try? image.pngData()?.write(to: folder.appendingPathComponent("\(device)-\(name).png"))
         }
         try await picture("before-buying")
-        // Bought through the test session: a purchase started from a manager with a window up waits on StoreKit's
-        // own sheet on GitHub's machines and never returns.
-        try await purchases.loadProducts()
-        let session = try XCTUnwrap(self.session)
-        _ = try await session.buyProduct(identifier: Self.lifetime)
-        await waitForStoreKit(toReport: [Self.lifetime])
-        await purchases.updatePurchasedProducts()
+        try await buy(Self.lifetime)
         XCTAssertTrue(entitlements.hasPremium)
         XCTAssertEqual(purchases.purchasedProductIDs, [Self.lifetime])
         try await picture("bought-lifetime-here")

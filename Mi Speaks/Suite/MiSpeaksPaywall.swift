@@ -49,7 +49,7 @@ struct MiSpeaksShowcase: View {
     }
 
     var body: some View {
-        SuiteShowcaseView(store: store, content: .miSpeaks(), style: .miSpeaks, onBought: onBought,
+        SuiteShowcaseView(store: store, content: .miSpeaks(member: member), style: .miSpeaks, onBought: onBought,
                           banner: member ? AnyViewBox(MiSpeaksMemberCard()) : nil,
                           closeIdentifier: member ? "premium.done" : "SuiteShowcaseClose")
     }

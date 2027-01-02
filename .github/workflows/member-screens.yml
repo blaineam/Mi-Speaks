@@ -18,13 +18,14 @@ jobs:
         with: { persist-credentials: false }
       - name: Stand-ins for the files that are not in git
         run: bash ci/stub-private-files.sh .
+      # The purchase tests run as a class: a lone first purchase in a fresh process did not complete on these machines.
       - name: Draw them
         run: |
           for device in "iPhone 17 Pro Max" "iPad Pro 13-inch (M5)"; do
             U=$(xcrun simctl create "Screens" "$device"); xcrun simctl bootstatus "$U" -b
             xcodebuild test -project "Mi Speaks.xcodeproj" -scheme "Mi Speaks" -destination "platform=iOS Simulator,id=$U" \
               -only-testing:"Mi SpeaksUITests/MemberScreenUITests" \
-              -only-testing:"Mi SpeaksTests/PurchaseManagerStoreKitTests/testThePlansScreenTurnsIntoTheMemberScreenAfterAPurchase" \
+              -only-testing:"Mi SpeaksTests/PurchaseManagerStoreKitTests" \
               -parallel-testing-enabled NO -collect-test-diagnostics never -skipPackagePluginValidation -skipMacroValidation \
               -test-timeouts-enabled YES -default-test-execution-time-allowance 300 \
               CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO -derivedDataPath "$RUNNER_TEMP/dd" || failed=1

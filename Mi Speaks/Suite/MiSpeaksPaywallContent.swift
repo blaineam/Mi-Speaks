@@ -16,17 +16,37 @@ extension SuiteShowcaseStyle {
                                   textPrimary: "#FFFFFF", textSecondary: "#EBC3D8", titleDesign: .rounded))
 }
 
+/// The phone-shaped hero with the empty sky above its drawing trimmed, for a frame too short to show all of it.
+private struct RaisedHero: View {
+    private static let size = CGSize(width: 1118, height: 1352)
+    /// Rows of the picture above the app icon.
+    private static let sky: CGFloat = 235
+
+    var body: some View {
+        GeometryReader { g in
+            let scale = max(g.size.width / Self.size.width, g.size.height / Self.size.height)
+            let width = Self.size.width * scale, height = Self.size.height * scale
+            Image("Paywall-hero").resizable()
+                .frame(width: width, height: height)
+                .offset(x: (g.size.width - width) / 2, y: -min(Self.sky * scale, height - g.size.height))
+                .frame(width: g.size.width, height: g.size.height, alignment: .topLeading)
+                .clipped()
+        }
+    }
+}
+
 extension SuiteShowcaseContent {
     /// - Parameters:
     ///   - thanks: takes the place of the "free for everyone" line, for example for someone who bought the app before it went free.
     ///   - freePick: only for an app that gives one pack away, and only until it is used.
-    @MainActor static func miSpeaks(thanks: String? = nil, freePick: FreePick? = nil) -> SuiteShowcaseContent {
+    @MainActor static func miSpeaks(member: Bool = false, thanks: String? = nil, freePick: FreePick? = nil) -> SuiteShowcaseContent {
         func picture(_ name: String, from: CGFloat = 520) -> AnyViewBox { AnyViewBox(PaywallPicture(narrow: "Paywall-\(name)", wide: "Paywall-\(name)-wide", from: from)) }
         return SuiteShowcaseContent(
             appName: "Mi Speaks",
             headline: String(localized: "Your whole library,\nread aloud"),
             subheadline: String(localized: "Keep every book and article, on every device, and take them with you as audio."),
-            hero: picture("hero"),
+            // The picture is shorter when the member card is there, so it is raised to keep its drawing whole.
+            hero: member ? AnyViewBox(RaisedHero()) : picture("hero"),
             sections: [
                 .card(.init(title: String(localized: "Room for everything"),
                             detail: String(localized: "Free keeps three. Premium keeps every one, with your place marked."),

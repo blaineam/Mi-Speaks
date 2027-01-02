@@ -163,15 +163,14 @@ final class PlansButtonUITests: MiSpeaksUITestCase {
 @MainActor
 final class MemberScreenUITests: MiSpeaksUITestCase {
 
-    private var appearance = XCUIDevice.Appearance.light
+    private var dark = false
 
     private func openPlans(suiteMember: Bool, premium: Bool) {
         let app = XCUIApplication()
         app.launchArguments = UILaunch(premium: premium).arguments + (suiteMember ? ["-MISPEAKS_SUITE_FORCE_PRO"] : [])
+            + (dark ? ["-UITestDark"] : [])
         app.launch()
         self.app = app
-        // Set with the app running: set before the launch, a fresh simulator kept the old look.
-        XCUIDevice.shared.appearance = appearance
         assertExists(button("SuitePlansButton"), timeout: 30, "the way to the plans")
         button("SuitePlansButton").tap()
         assertExists(paywall, timeout: 15, "everyone gets the showcase, members too")
@@ -189,9 +188,8 @@ final class MemberScreenUITests: MiSpeaksUITestCase {
         try? shot.pngRepresentation.write(to: folder.appendingPathComponent("\(isPad ? "ipad" : "iphone")-\(name).png"))
     }
 
-    private func check(_ appearance: XCUIDevice.Appearance, _ look: String) {
-        self.appearance = appearance
-        defer { XCUIDevice.shared.appearance = .light }
+    private func check(dark: Bool, _ look: String) {
+        self.dark = dark
 
         openPlans(suiteMember: true, premium: true)
         assertExists(element("premium.owned"), "a Suite member is thanked")
@@ -218,8 +216,8 @@ final class MemberScreenUITests: MiSpeaksUITestCase {
         app.terminate()
     }
 
-    func testMembersAndOthersGetTheShowcaseInLight() throws { check(.light, "light") }
-    func testMembersAndOthersGetTheShowcaseInDark() throws { check(.dark, "dark") }
+    func testMembersAndOthersGetTheShowcaseInLight() throws { check(dark: false, "light") }
+    func testMembersAndOthersGetTheShowcaseInDark() throws { check(dark: true, "dark") }
 }
 
 @MainActor

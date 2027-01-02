@@ -299,6 +299,8 @@ extension View {
         #if DEBUG
         if UITestMode.isActive {
             transaction { $0.disablesAnimations = true }
+                // The dark screens: a simulator did not always take the appearance the test runner set.
+                .preferredColorScheme(UITestMode.arguments.contains("-UITestDark") ? .dark : nil)
         } else {
             self
         }
